@@ -146,7 +146,7 @@ export function UIComponentsSection() {
         <h3 className="text-lg font-semibold mb-6">Tooltips</h3>
         <div className="flex gap-4">
           <Tooltip>
-            <TooltipTrigger asChild>
+            <TooltipTrigger>
               <Button variant="outline" size="icon">
                 <Zap className="h-4 w-4" />
               </Button>

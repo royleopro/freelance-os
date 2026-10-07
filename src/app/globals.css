@@ -18,11 +18,6 @@
   --color-sidebar-primary: var(--sidebar-primary);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar: var(--sidebar);
-  --color-chart-5: var(--chart-5);
-  --color-chart-4: var(--chart-4);
-  --color-chart-3: var(--chart-3);
-  --color-chart-2: var(--chart-2);
-  --color-chart-1: var(--chart-1);
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
@@ -51,6 +46,11 @@
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
+  /* NEW: Status semantic colors */
+  --color-status-success: #10b981;
+  --color-status-warning: #fbbf24;
+  --color-status-error: #f87171;
+  --color-status-info: #60a5fa;
 }
 
 :root {
@@ -83,11 +83,6 @@
   --border: rgba(255,255,255,0.06);
   --input: rgba(255,255,255,0.08);
   --ring: #0ACF83;
-  --chart-1: #0ACF83;
-  --chart-2: #1A1A1A;
-  --chart-3: rgba(10,207,131,0.5);
-  --chart-4: #767676;
-  --chart-5: #0F0F0F;
   --radius: 0.75rem;
   --sidebar: #0A0A0A;
   --sidebar-foreground: #FFFFFF;
@@ -97,6 +92,16 @@
   --sidebar-accent-foreground: #0ACF83;
   --sidebar-border: rgba(255,255,255,0.06);
   --sidebar-ring: #0ACF83;
+
+  /* Status semantic colors */
+  --status-success-light: rgba(16,185,129,0.2);
+  --status-success-dark: #10b981;
+  --status-error-light: rgba(239,68,68,0.2);
+  --status-error-dark: #f87171;
+  --status-warning-light: rgba(217,119,6,0.2);
+  --status-warning-dark: #fbbf24;
+  --status-info-light: rgba(59,130,246,0.2);
+  --status-info-dark: #60a5fa;
 }
 
 /* Dark mode uses the same values (dark-only app) */
@@ -119,11 +124,6 @@
   --border: rgba(255,255,255,0.06);
   --input: rgba(255,255,255,0.08);
   --ring: #0ACF83;
-  --chart-1: #0ACF83;
-  --chart-2: #1A1A1A;
-  --chart-3: rgba(10,207,131,0.5);
-  --chart-4: #767676;
-  --chart-5: #0F0F0F;
   --sidebar: #0A0A0A;
   --sidebar-foreground: #FFFFFF;
   --sidebar-primary: #0ACF83;
@@ -132,6 +132,16 @@
   --sidebar-accent-foreground: #0ACF83;
   --sidebar-border: rgba(255,255,255,0.06);
   --sidebar-ring: #0ACF83;
+  
+  /* Status */
+  --status-success-light: rgba(16,185,129,0.2);
+  --status-success-dark: #10b981;
+  --status-error-light: rgba(239,68,68,0.2);
+  --status-error-dark: #f87171;
+  --status-warning-light: rgba(217,119,6,0.2);
+  --status-warning-dark: #fbbf24;
+  --status-info-light: rgba(59,130,246,0.2);
+  --status-info-dark: #60a5fa;
 }
 
 @layer base {
@@ -143,5 +153,28 @@
   }
   html {
     @apply font-sans;
+  }
+}
+
+/* ============ STATUS COMPONENT CLASSES ============ */
+@layer components {
+  /* Success status badge */
+  .status-success {
+    @apply bg-emerald-500/20 text-emerald-400 border-emerald-500/30;
+  }
+  
+  /* Error status badge */
+  .status-error {
+    @apply bg-red-500/20 text-red-400 border-red-500/30;
+  }
+  
+  /* Warning status badge */
+  .status-warning {
+    @apply bg-amber-500/20 text-amber-400 border-amber-500/30;
+  }
+  
+  /* Info status badge */
+  .status-info {
+    @apply bg-blue-500/20 text-blue-400 border-blue-500/30;
   }
 }
