@@ -170,3 +170,24 @@ export interface SousTache {
   ordre: number;
   created_at: string;
 }
+
+export type PublicationStatut = "brouillon" | "planifie" | "publie" | "archive";
+
+export interface PublicationLinkedIn {
+  id: string;
+  titre: string;
+  contenu: string;
+  lien_figma: string | null;
+  theme: string;
+  statut: PublicationStatut;
+  date_planifiee: string | null;
+  date_publication: string | null;
+  lien_linkedin: string | null;
+  projet_id: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PublicationLinkedInAvecProjet extends PublicationLinkedIn {
+  projets: { nom: string } | null;
+}

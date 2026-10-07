@@ -16,6 +16,8 @@ import {
   FileBarChart,
   Settings,
   LogOut,
+  Share2,
+  Palette,
 } from "lucide-react";
 import {
   Sidebar,
@@ -36,10 +38,12 @@ const navItems = [
   { title: "Heures", href: "/heures", icon: Clock },
   { title: "Calendrier", href: "/calendrier", icon: CalendarDays },
   { title: "Tâches", href: "/taches", icon: CheckSquare },
+  { title: "LinkedIn", href: "/linkedin", icon: Share2 },
   { title: "Objectifs", href: "/objectifs", icon: Target },
   { title: "Simulateur", href: "/simulateur", icon: Calculator },
   { title: "Tresorerie", href: "/abonnements", icon: Landmark },
   { title: "Rapport", href: "/rapport", icon: FileBarChart },
+  { title: "Styleguide", href: "/styleguide", icon: Palette },
   { title: "Paramètres", href: "/parametres", icon: Settings },
 ];
 
