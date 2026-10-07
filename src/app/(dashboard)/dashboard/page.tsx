@@ -813,7 +813,7 @@ export default function DashboardPage() {
                       />
                       <TooltipContent
                         side="right"
-                        className="max-w-xs !bg-[var(--card)] !text-white border border-[#2A2A2A] !px-3 !py-2"
+                        className="max-w-xs !bg-[var(--card)] !text-white border border-[var(--muted-foreground)] !px-3 !py-2"
                       >
                         <div className="space-y-1 min-w-[180px]">
                           <p className="text-[11px] font-medium text-[var(--muted-foreground)] mb-1.5">

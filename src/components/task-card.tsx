@@ -42,7 +42,7 @@ export const TaskCard = forwardRef<HTMLDivElement, TaskCardProps>(
         onClick={onClick}
         className={`
           p-3 bg-[var(--card)] border border-[var(--border)] rounded-lg cursor-pointer
-          hover:border-[rgba(255,255,255,0.12)] hover:shadow-lg transition-all
+          hover:border-[white/10] hover:shadow-lg transition-all
           ${isDone ? "opacity-60" : ""}
         `}
       >

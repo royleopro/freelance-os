@@ -464,7 +464,7 @@ export default function ProjetsPage() {
                   {filteredProjets.map((projet) => {
                     const config = statutConfig[projet.statut];
                     const isClient = projet.type === "client";
-                    const naCell = <span style={{ color: "rgb(82, 82, 82)" }}>—</span>;
+                    const naCell = <span style={{ color: "var(--muted-foreground)" }}>—</span>;
                     return (
                       <TableRow key={projet.id} className="group">
                         <TableCell>

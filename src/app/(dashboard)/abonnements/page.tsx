@@ -64,10 +64,10 @@ const CATEGORIES = [
 
 const DONUT_COLORS = [
   "rgba(10,207,131,1)",
-  "rgba(10,207,131,0.7)",
-  "rgba(10,207,131,0.5)",
-  "rgba(10,207,131,0.35)",
-  "rgba(10,207,131,0.22)",
+  "emerald-500/70",
+  "emerald-500/50",
+  "emerald-500/30",
+  "emerald-500/20",
   "rgba(10,207,131,0.14)",
   "rgba(10,207,131,0.08)",
   "rgba(10,180,220,0.6)",
@@ -137,7 +137,7 @@ function ProjectionTooltip({
         {d.frais > 0 && (
           <div className="flex justify-between gap-4">
             <span className="text-[var(--muted-foreground)]">Frais mensuels</span>
-            <span className="text-[#EF4444]">-{fmt(d.frais)}</span>
+            <span className="text-[var(--destructive)]">-{fmt(d.frais)}</span>
           </div>
         )}
         {d.provisionsMonth > 0 && (
@@ -151,18 +151,18 @@ function ProjectionTooltip({
             <span className="text-[var(--muted-foreground)]">
               {d.isCurrentMonth ? "URSSAF provisionnee" : "URSSAF"}
             </span>
-            <span className="text-[#EF4444]">-{fmt(d.urssaf)}</span>
+            <span className="text-[var(--destructive)]">-{fmt(d.urssaf)}</span>
           </div>
         )}
         {d.salaire > 0 && (
           <div className="flex justify-between gap-4">
             <span className="text-[var(--muted-foreground)]">Salaire simule</span>
-            <span className="text-[#EF4444]">-{fmt(d.salaire)}</span>
+            <span className="text-[var(--destructive)]">-{fmt(d.salaire)}</span>
           </div>
         )}
         <div className="border-t border-[var(--border)] mt-1.5 pt-1.5 flex justify-between gap-4">
           <span className="text-[var(--muted-foreground)] font-medium">Solde fin</span>
-          <span className={`font-bold ${d.soldeFin >= 0 ? "text-[var(--brand-accent)]" : "text-[#EF4444]"}`}>
+          <span className={`font-bold ${d.soldeFin >= 0 ? "text-[var(--brand-accent)]" : "text-[var(--destructive)]"}`}>
             {fmt(d.soldeFin)}
           </span>
         </div>
@@ -983,7 +983,7 @@ export default function AbonnementsPage() {
                   className={`mt-1.5 text-[11px] ${
                     syncMessage.type === "success"
                       ? "text-[var(--brand-accent)]"
-                      : "text-[#EF4444]"
+                      : "text-[var(--destructive)]"
                   }`}
                 >
                   {syncMessage.text}
@@ -1048,7 +1048,7 @@ export default function AbonnementsPage() {
                 Salaire max viable sur 6 mois
               </div>
               {tresorerieInsuffisante ? (
-                <div className="mt-1 text-lg font-semibold text-[#EF4444]">
+                <div className="mt-1 text-lg font-semibold text-[var(--destructive)]">
                   Attention : tresorerie insuffisante
                 </div>
               ) : (
@@ -1115,12 +1115,12 @@ export default function AbonnementsPage() {
                 <linearGradient id="projFillGradient" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="0%" stopColor="var(--brand-accent)" stopOpacity={0.2} />
                   <stop offset={`${gradientOffset * 100}%`} stopColor="var(--brand-accent)" stopOpacity={0.02} />
-                  <stop offset={`${gradientOffset * 100}%`} stopColor="#EF4444" stopOpacity={0.02} />
-                  <stop offset="100%" stopColor="#EF4444" stopOpacity={0.2} />
+                  <stop offset={`${gradientOffset * 100}%`} stopColor="var(--destructive)" stopOpacity={0.02} />
+                  <stop offset="100%" stopColor="var(--destructive)" stopOpacity={0.2} />
                 </linearGradient>
                 <linearGradient id="projStrokeGradient" x1="0" y1="0" x2="0" y2="1">
                   <stop offset={`${gradientOffset * 100}%`} stopColor="var(--brand-accent)" />
-                  <stop offset={`${gradientOffset * 100}%`} stopColor="#EF4444" />
+                  <stop offset={`${gradientOffset * 100}%`} stopColor="var(--destructive)" />
                 </linearGradient>
               </defs>
               <CartesianGrid
@@ -1152,7 +1152,7 @@ export default function AbonnementsPage() {
                       x={xn}
                       y={yn + 14}
                       textAnchor="middle"
-                      fill={isCurrent ? "#5A5A5A" : "var(--muted-foreground)"}
+                      fill={isCurrent ? "gray-600" : "var(--muted-foreground)"}
                       fontSize={12}
                       fontStyle={isCurrent ? "italic" : "normal"}
                     >
@@ -1172,7 +1172,7 @@ export default function AbonnementsPage() {
                   return `${v}`;
                 }}
               />
-              <ReferenceLine y={0} stroke="#EF4444" strokeDasharray="6 4" strokeOpacity={0.4} />
+              <ReferenceLine y={0} stroke="var(--destructive)" strokeDasharray="6 4" strokeOpacity={0.4} />
               <Tooltip content={<ProjectionTooltip />} cursor={{ stroke: "white/10" }} />
               <Area
                 type="monotone"
@@ -1187,7 +1187,7 @@ export default function AbonnementsPage() {
                     ? "var(--muted-foreground)"
                     : (payload?.soldeFin ?? 0) >= 0
                       ? "var(--brand-accent)"
-                      : "#EF4444";
+                      : "var(--destructive)";
                   return (
                     <circle
                       key={index}
@@ -1207,7 +1207,7 @@ export default function AbonnementsPage() {
                     ? "var(--muted-foreground)"
                     : (payload?.soldeFin ?? 0) >= 0
                       ? "var(--brand-accent)"
-                      : "#EF4444";
+                      : "var(--destructive)";
                   return (
                     <circle
                       cx={cx}

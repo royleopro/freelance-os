@@ -87,7 +87,7 @@ export function DebtSection() {
 
   return (
     <div className="space-y-8">
-      <div className="p-4 bg-[rgba(239,68,68,0.1)] border border-[var(--destructive)] rounded-lg">
+      <div className="p-4 bg-[red-500/10] border border-[var(--destructive)] rounded-lg">
         <div className="flex gap-3">
           <AlertCircle className="h-5 w-5 text-[var(--destructive)] flex-shrink-0 mt-0.5" />
           <div>

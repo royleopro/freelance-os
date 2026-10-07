@@ -62,7 +62,7 @@ export default function StyleguidePage() {
       </div>
 
       {/* Footer Info */}
-      <Card className="mt-12 bg-[rgba(10,207,131,0.05)] border-[rgba(10,207,131,0.3)]">
+      <Card className="mt-12 bg-[rgba(10,207,131,0.05)] border-[emerald-500/30]">
         <div className="p-6">
           <h3 className="font-medium mb-2">Design System Status</h3>
           <ul className="space-y-1 text-sm text-[var(--muted-foreground)]">

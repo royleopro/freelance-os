@@ -271,7 +271,7 @@ function EventModal({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md rounded-xl border border-[#2A2A2A] bg-[#111111] p-5 shadow-2xl"
+        className="w-full max-w-md rounded-xl border border-[var(--muted-foreground)] bg-[var(--card)] p-5 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between mb-4">
@@ -280,7 +280,7 @@ function EventModal({
           </h3>
           <button
             onClick={onClose}
-            className="text-[#666] hover:text-white transition"
+            className="text-[var(--muted-foreground)] hover:text-white transition"
           >
             <X className="h-4 w-4" />
           </button>
@@ -288,7 +288,7 @@ function EventModal({
 
         {/* Recurring warning */}
         {event?.recurringEventId && (
-          <div className="mb-3 flex items-center gap-2 rounded-lg bg-[white/5] border border-[#2A2A2A] px-3 py-2">
+          <div className="mb-3 flex items-center gap-2 rounded-lg bg-[white/5] border border-[var(--muted-foreground)] px-3 py-2">
             <Repeat className="h-3.5 w-3.5 text-[gray-500] shrink-0" />
             <span className="text-[11px] text-[gray-500]">
               Cet événement fait partie d&apos;une série récurrente — seule
@@ -305,7 +305,7 @@ function EventModal({
             value={summary}
             onChange={(e) => setSummary(e.target.value)}
             autoFocus
-            className="w-full rounded-lg border border-[#2A2A2A] bg-[var(--background)] px-3 py-2 text-sm text-white placeholder-[#555] outline-none focus:border-[var(--brand-accent)] transition"
+            className="w-full rounded-lg border border-[var(--muted-foreground)] bg-[var(--background)] px-3 py-2 text-sm text-white placeholder-[gray-600] outline-none focus:border-[var(--brand-accent)] transition"
           />
 
           {/* Date */}
@@ -313,45 +313,45 @@ function EventModal({
             type="date"
             value={date}
             onChange={(e) => setDate(e.target.value)}
-            className="w-full rounded-lg border border-[#2A2A2A] bg-[var(--background)] px-3 py-2 text-sm text-white outline-none focus:border-[var(--brand-accent)] transition [color-scheme:dark]"
+            className="w-full rounded-lg border border-[var(--muted-foreground)] bg-[var(--background)] px-3 py-2 text-sm text-white outline-none focus:border-[var(--brand-accent)] transition [color-scheme:dark]"
           />
 
           {/* Journée entière toggle */}
           <label className="flex items-center gap-2 cursor-pointer">
             <div
-              className={`relative h-5 w-9 rounded-full transition ${allDay ? "bg-[var(--brand-accent)]" : "bg-[#2A2A2A]"}`}
+              className={`relative h-5 w-9 rounded-full transition ${allDay ? "bg-[var(--brand-accent)]" : "bg-[var(--muted-foreground)]"}`}
               onClick={() => setAllDay(!allDay)}
             >
               <div
                 className={`absolute top-0.5 h-4 w-4 rounded-full bg-white transition-transform ${allDay ? "translate-x-4" : "translate-x-0.5"}`}
               />
             </div>
-            <span className="text-xs text-[#999]">Journée entière</span>
+            <span className="text-xs text-[var(--muted-foreground)]">Journée entière</span>
           </label>
 
           {/* Time pickers */}
           {!allDay && (
             <div className="flex gap-2">
               <div className="flex-1">
-                <label className="text-[10px] text-[#666] mb-1 block">
+                <label className="text-[10px] text-[var(--muted-foreground)] mb-1 block">
                   Début
                 </label>
                 <input
                   type="time"
                   value={startTime}
                   onChange={(e) => setStartTime(e.target.value)}
-                  className="w-full rounded-lg border border-[#2A2A2A] bg-[var(--background)] px-3 py-2 text-sm text-white outline-none focus:border-[var(--brand-accent)] transition [color-scheme:dark]"
+                  className="w-full rounded-lg border border-[var(--muted-foreground)] bg-[var(--background)] px-3 py-2 text-sm text-white outline-none focus:border-[var(--brand-accent)] transition [color-scheme:dark]"
                 />
               </div>
               <div className="flex-1">
-                <label className="text-[10px] text-[#666] mb-1 block">
+                <label className="text-[10px] text-[var(--muted-foreground)] mb-1 block">
                   Fin
                 </label>
                 <input
                   type="time"
                   value={endTime}
                   onChange={(e) => setEndTime(e.target.value)}
-                  className="w-full rounded-lg border border-[#2A2A2A] bg-[var(--background)] px-3 py-2 text-sm text-white outline-none focus:border-[var(--brand-accent)] transition [color-scheme:dark]"
+                  className="w-full rounded-lg border border-[var(--muted-foreground)] bg-[var(--background)] px-3 py-2 text-sm text-white outline-none focus:border-[var(--brand-accent)] transition [color-scheme:dark]"
                 />
               </div>
             </div>
@@ -363,7 +363,7 @@ function EventModal({
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             rows={2}
-            className="w-full rounded-lg border border-[#2A2A2A] bg-[var(--background)] px-3 py-2 text-sm text-white placeholder-[#555] outline-none focus:border-[var(--brand-accent)] transition resize-none"
+            className="w-full rounded-lg border border-[var(--muted-foreground)] bg-[var(--background)] px-3 py-2 text-sm text-white placeholder-[gray-600] outline-none focus:border-[var(--brand-accent)] transition resize-none"
           />
 
           {/* Conference link (read-only in edit mode) */}
@@ -383,15 +383,15 @@ function EventModal({
           {!isEdit && (
             <label className="flex items-center gap-2 cursor-pointer">
               <div
-                className={`relative h-5 w-9 rounded-full transition ${addMeet ? "bg-[var(--brand-accent)]" : "bg-[#2A2A2A]"}`}
+                className={`relative h-5 w-9 rounded-full transition ${addMeet ? "bg-[var(--brand-accent)]" : "bg-[var(--muted-foreground)]"}`}
                 onClick={() => setAddMeet(!addMeet)}
               >
                 <div
                   className={`absolute top-0.5 h-4 w-4 rounded-full bg-white transition-transform ${addMeet ? "translate-x-4" : "translate-x-0.5"}`}
                 />
               </div>
-              <Video className="h-3.5 w-3.5 text-[#999]" />
-              <span className="text-xs text-[#999]">
+              <Video className="h-3.5 w-3.5 text-[var(--muted-foreground)]" />
+              <span className="text-xs text-[var(--muted-foreground)]">
                 Ajouter un lien Google Meet
               </span>
             </label>
@@ -403,7 +403,7 @@ function EventModal({
             {isEdit && !confirmDelete && (
               <button
                 onClick={() => setConfirmDelete(true)}
-                className="flex items-center gap-1.5 text-xs text-[#EF4444] hover:text-[red-400] transition"
+                className="flex items-center gap-1.5 text-xs text-[var(--destructive)] hover:text-[red-400] transition"
               >
                 <Trash2 className="h-3.5 w-3.5" />
                 Supprimer
@@ -413,7 +413,7 @@ function EventModal({
             {/* Delete confirmation */}
             {isEdit && confirmDelete && (
               <div className="flex items-center gap-2">
-                <span className="text-xs text-[#EF4444]">
+                <span className="text-xs text-[var(--destructive)]">
                   Supprimer cet événement ?
                 </span>
                 <button
@@ -425,7 +425,7 @@ function EventModal({
                 <button
                   onClick={handleDelete}
                   disabled={deleting}
-                  className="rounded bg-[#EF4444] px-2 py-1 text-xs font-medium text-white transition hover:bg-[#dc2626] disabled:opacity-40"
+                  className="rounded bg-[var(--destructive)] px-2 py-1 text-xs font-medium text-white transition hover:bg-[red-600] disabled:opacity-40"
                 >
                   {deleting ? "..." : "Confirmer"}
                 </button>
@@ -472,7 +472,7 @@ function EventPill({
       className={`w-full truncate rounded px-1.5 py-0.5 text-left text-[11px] leading-tight transition flex items-center gap-1 cursor-pointer ${
         today
           ? "bg-[emerald-500/20] text-[var(--brand-accent)]"
-          : "bg-[var(--card)] border border-[#2A2A2A] text-white"
+          : "bg-[var(--card)] border border-[var(--muted-foreground)] text-white"
       }`}
     >
       {event.conferenceLink && (
@@ -480,7 +480,7 @@ function EventPill({
       )}
       <span className="truncate">
         {!event.allDay && (
-          <span className="text-[#666] mr-1">{formatTime(event.start)}</span>
+          <span className="text-[var(--muted-foreground)] mr-1">{formatTime(event.start)}</span>
         )}
         {event.summary}
       </span>
@@ -521,11 +521,11 @@ function MonthView({
   const weeks = getMonthGrid(year, month);
 
   return (
-    <div className="grid grid-cols-7 gap-px bg-[var(--card)] rounded-lg overflow-hidden border border-[#2A2A2A]">
+    <div className="grid grid-cols-7 gap-px bg-[var(--card)] rounded-lg overflow-hidden border border-[var(--muted-foreground)]">
       {DAYS.map((day) => (
         <div
           key={day}
-          className="bg-[var(--background)] px-2 py-2 text-center text-xs font-medium text-[#666]"
+          className="bg-[var(--background)] px-2 py-2 text-center text-xs font-medium text-[var(--muted-foreground)]"
         >
           {day}
         </div>
@@ -540,7 +540,7 @@ function MonthView({
           <div
             key={i}
             onClick={() => onClickDay(date)}
-            className={`bg-[var(--background)] min-h-[100px] p-1.5 cursor-pointer hover:bg-[#111] transition ${
+            className={`bg-[var(--background)] min-h-[100px] p-1.5 cursor-pointer hover:bg-[var(--card)] transition ${
               !isCurrentMonth ? "opacity-30" : ""
             } ${today ? "!bg-[var(--card)] ring-1 ring-inset ring-[var(--brand-accent)]" : ""}`}
           >
@@ -567,7 +567,7 @@ function MonthView({
                 </div>
               ))}
               {dayEvents.length > maxVisible && (
-                <span className="text-[10px] text-[#666] pl-1">
+                <span className="text-[10px] text-[var(--muted-foreground)] pl-1">
                   +{dayEvents.length - maxVisible}
                 </span>
               )}
@@ -594,21 +594,21 @@ function WeekView({
   const days = getWeekDays(monday);
 
   return (
-    <div className="rounded-lg border border-[#2A2A2A] overflow-hidden">
+    <div className="rounded-lg border border-[var(--muted-foreground)] overflow-hidden">
       {/* Header */}
       <div className="grid grid-cols-[60px_repeat(7,1fr)] bg-[var(--background)]">
-        <div className="border-b border-r border-[#2A2A2A] p-2" />
+        <div className="border-b border-r border-[var(--muted-foreground)] p-2" />
         {days.map((date, i) => {
           const today = isToday(date);
           const dayEvents = eventsForDay(events, date).filter((e) => e.allDay);
           return (
             <div
               key={i}
-              className={`border-b border-r border-[#2A2A2A] p-2 text-center last:border-r-0 ${
+              className={`border-b border-r border-[var(--muted-foreground)] p-2 text-center last:border-r-0 ${
                 today ? "bg-[var(--card)]" : ""
               }`}
             >
-              <div className="text-[10px] text-[#666] uppercase">{DAYS[i]}</div>
+              <div className="text-[10px] text-[var(--muted-foreground)] uppercase">{DAYS[i]}</div>
               <div
                 className={`text-sm font-medium ${
                   today ? "text-[var(--brand-accent)]" : "text-white"
@@ -620,7 +620,7 @@ function WeekView({
                 <button
                   key={e.id}
                   onClick={() => onClickEvent(e)}
-                  className="mt-1 w-full truncate rounded bg-[rgba(10,207,131,0.15)] px-1 py-0.5 text-[10px] text-[var(--brand-accent)] cursor-pointer"
+                  className="mt-1 w-full truncate rounded bg-[emerald-500/10] px-1 py-0.5 text-[10px] text-[var(--brand-accent)] cursor-pointer"
                 >
                   {e.summary}
                 </button>
@@ -637,9 +637,9 @@ function WeekView({
           {HOURS.map((hour) => (
             <div
               key={hour}
-              className="h-14 border-b border-r border-[#2A2A2A] flex items-start justify-end pr-2 pt-0.5"
+              className="h-14 border-b border-r border-[var(--muted-foreground)] flex items-start justify-end pr-2 pt-0.5"
             >
-              <span className="text-[10px] text-[#555]">
+              <span className="text-[10px] text-[gray-600]">
                 {hour.toString().padStart(2, "0")}h
               </span>
             </div>
@@ -663,7 +663,7 @@ function WeekView({
                 <div
                   key={hour}
                   onClick={() => onClickSlot(date, hour)}
-                  className="h-14 border-b border-r border-[#2A2A2A] last:border-r-0 cursor-pointer hover:bg-[rgba(10,207,131,0.04)] transition"
+                  className="h-14 border-b border-r border-[var(--muted-foreground)] last:border-r-0 cursor-pointer hover:bg-[emerald-500/5] transition"
                 />
               ))}
 
@@ -686,7 +686,7 @@ function WeekView({
                     className={`absolute left-0.5 right-0.5 rounded px-1.5 py-0.5 text-left overflow-hidden transition-opacity hover:opacity-90 cursor-pointer ${
                       today
                         ? "bg-[emerald-500/20] border border-[var(--brand-accent)]"
-                        : "bg-[var(--card)] border border-[#2A2A2A]"
+                        : "bg-[var(--card)] border border-[var(--muted-foreground)]"
                     }`}
                     style={{ top: `${top}px`, height: `${height}px` }}
                   >
@@ -727,7 +727,7 @@ function GoogleConnectionStatus({
 }) {
   if (status === "loading") {
     return (
-      <div className="flex items-center gap-2 rounded-lg bg-[var(--card)] border border-[#2A2A2A] px-3 py-2">
+      <div className="flex items-center gap-2 rounded-lg bg-[var(--card)] border border-[var(--muted-foreground)] px-3 py-2">
         <div className="h-2 w-2 rounded-full bg-[gray-500] animate-pulse" />
         <span className="text-xs text-[gray-500]">Vérification...</span>
       </div>
@@ -736,7 +736,7 @@ function GoogleConnectionStatus({
 
   if (session?.accessToken) {
     return (
-      <div className="flex items-center gap-2 rounded-lg bg-[emerald-500/10] border border-[rgba(10,207,131,0.3)] px-3 py-2">
+      <div className="flex items-center gap-2 rounded-lg bg-[emerald-500/10] border border-[emerald-500/30] px-3 py-2">
         <Wifi className="h-3.5 w-3.5 text-[var(--brand-accent)]" />
         <span className="text-xs text-[var(--brand-accent)] font-medium">
           Connecté à Google Calendar
@@ -757,16 +757,16 @@ function GoogleConnectionStatus({
   }
 
   return (
-    <div className="flex items-center justify-between rounded-lg bg-[rgba(239,68,68,0.1)] border border-[rgba(239,68,68,0.3)] px-3 py-2">
+    <div className="flex items-center justify-between rounded-lg bg-[red-500/10] border border-[red-500/30] px-3 py-2">
       <div className="flex items-center gap-2">
-        <WifiOff className="h-3.5 w-3.5 text-[#EF4444]" />
-        <span className="text-xs text-[#EF4444] font-medium">
+        <WifiOff className="h-3.5 w-3.5 text-[var(--destructive)]" />
+        <span className="text-xs text-[var(--destructive)] font-medium">
           Non connecté à Google Calendar
         </span>
       </div>
       <button
         onClick={() => signIn("google")}
-        className="text-xs text-[#EF4444] hover:text-[red-400] transition underline font-medium"
+        className="text-xs text-[var(--destructive)] hover:text-[red-400] transition underline font-medium"
       >
         Connecter
       </button>
@@ -940,7 +940,7 @@ export default function CalendrierPage() {
       <div className="space-y-4">
         <GoogleConnectionStatus session={session} status={status} />
         <div className="flex items-center justify-center h-[60vh]">
-          <div className="animate-pulse text-[#666] text-sm">Chargement...</div>
+          <div className="animate-pulse text-[var(--muted-foreground)] text-sm">Chargement...</div>
         </div>
       </div>
     );
@@ -951,8 +951,8 @@ export default function CalendrierPage() {
       <div className="space-y-4">
         <GoogleConnectionStatus session={session} status={status} />
         <div className="flex flex-col items-center justify-center h-[60vh] gap-4">
-          <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[var(--card)] border border-[#2A2A2A]">
-            <CalendarDays className="h-8 w-8 text-[#666]" />
+          <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[var(--card)] border border-[var(--muted-foreground)]">
+            <CalendarDays className="h-8 w-8 text-[var(--muted-foreground)]" />
           </div>
           <div className="text-center">
             <h2 className="text-lg font-semibold text-white mb-1">
@@ -1030,7 +1030,7 @@ export default function CalendrierPage() {
             </>
           )}
           {loading && (
-            <span className="text-xs text-[#666] animate-pulse">
+            <span className="text-xs text-[var(--muted-foreground)] animate-pulse">
               Chargement...
             </span>
           )}
@@ -1045,7 +1045,7 @@ export default function CalendrierPage() {
             Événement
           </button>
 
-          <div className="flex rounded-lg bg-[var(--card)] border border-[#2A2A2A] p-0.5">
+          <div className="flex rounded-lg bg-[var(--card)] border border-[var(--muted-foreground)] p-0.5">
             <button
               onClick={() => setView("month")}
               className={`rounded-md px-3 py-1.5 text-xs font-medium transition ${

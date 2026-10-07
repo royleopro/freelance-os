@@ -12,9 +12,9 @@ const buttonVariants = cva(
       variant: {
         default: "bg-brand-accent text-[var(--background)] font-semibold hover:bg-brand-accent-hover [a]:hover:bg-brand-accent-hover",
         outline:
-          "border-[rgba(255,255,255,0.12)] bg-transparent text-white hover:bg-[white/5] hover:text-white aria-expanded:bg-[white/5]",
+          "border-[white/10] bg-transparent text-white hover:bg-[white/5] hover:text-white aria-expanded:bg-[white/5]",
         secondary:
-          "bg-[var(--card)] text-white border-[var(--border)] hover:bg-[#222222] aria-expanded:bg-[#222222]",
+          "bg-[var(--card)] text-white border-[var(--border)] hover:bg-[var(--card)] aria-expanded:bg-[var(--card)]",
         ghost:
           "hover:bg-[white/5] hover:text-white aria-expanded:bg-[white/5]",
         destructive:

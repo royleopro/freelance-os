@@ -227,7 +227,7 @@ export default function LinkedInPage() {
         </div>
         <Button
           onClick={handleOpenDialog}
-          className="gap-2 bg-brand-accent text-[#0A0A0A] hover:bg-[emerald-500]"
+          className="gap-2 bg-brand-accent text-[var(--background)] hover:bg-[emerald-500]"
         >
           <Plus className="w-4 h-4" />
           Nouvelle publication
@@ -236,7 +236,7 @@ export default function LinkedInPage() {
 
       {/* Dashboard Cards */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <Card className="border-[rgba(255,255,255,0.06)]">
+        <Card className="border-[var(--border)]">
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium text-brand-muted">
               Total publications
@@ -247,7 +247,7 @@ export default function LinkedInPage() {
           </CardContent>
         </Card>
 
-        <Card className="border-[rgba(255,255,255,0.06)]">
+        <Card className="border-[var(--border)]">
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium text-brand-muted">
               Ce mois-ci
@@ -259,7 +259,7 @@ export default function LinkedInPage() {
           </CardContent>
         </Card>
 
-        <Card className="border-[rgba(255,255,255,0.06)]">
+        <Card className="border-[var(--border)]">
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium text-brand-muted">
               À venir
@@ -279,7 +279,7 @@ export default function LinkedInPage() {
           </CardContent>
         </Card>
 
-        <Card className="border-[rgba(255,255,255,0.06)]">
+        <Card className="border-[var(--border)]">
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium text-brand-muted">
               Brouillons
@@ -296,7 +296,7 @@ export default function LinkedInPage() {
       {!loading && (
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-3">
           <Select value={selectedTheme} onValueChange={setSelectedTheme}>
-            <SelectTrigger className="w-full sm:w-48 bg-[#1A1A1A] border-[rgba(255,255,255,0.06)]">
+            <SelectTrigger className="w-full sm:w-48 bg-[var(--card)] border-[var(--border)]">
               <SelectValue placeholder="Tous les thèmes" />
             </SelectTrigger>
             <SelectContent>
@@ -310,7 +310,7 @@ export default function LinkedInPage() {
           </Select>
 
           <Select value={selectedProjet} onValueChange={setSelectedProjet}>
-            <SelectTrigger className="w-full sm:w-48 bg-[#1A1A1A] border-[rgba(255,255,255,0.06)]">
+            <SelectTrigger className="w-full sm:w-48 bg-[var(--card)] border-[var(--border)]">
               <SelectValue placeholder="Tous les projets" />
             </SelectTrigger>
             <SelectContent>
@@ -347,7 +347,7 @@ export default function LinkedInPage() {
                   {pubs.map((pub) => (
                     <div
                       key={pub.id}
-                      className="group flex items-start justify-between gap-4 rounded-lg border border-[rgba(255,255,255,0.06)] bg-[#1A1A1A] p-4 hover:border-[rgba(255,255,255,0.12)] transition-colors"
+                      className="group flex items-start justify-between gap-4 rounded-lg border border-[var(--border)] bg-[var(--card)] p-4 hover:border-[white/10] transition-colors"
                     >
                       <div className="flex-1 min-w-0">
                         <div className="flex items-start gap-3 mb-2">
@@ -362,25 +362,25 @@ export default function LinkedInPage() {
                         </div>
 
                         <div className="flex flex-wrap gap-2 mt-3">
-                          <span className="inline-block px-2 py-1 rounded text-xs bg-[#0A0A0A] text-gray-300 border border-[rgba(255,255,255,0.06)]">
+                          <span className="inline-block px-2 py-1 rounded text-xs bg-[var(--background)] text-gray-300 border border-[var(--border)]">
                             {pub.theme}
                           </span>
 
                           {pub.projets?.nom && (
-                            <span className="inline-block px-2 py-1 rounded text-xs bg-[#0A0A0A] text-gray-300 border border-[rgba(255,255,255,0.06)]">
+                            <span className="inline-block px-2 py-1 rounded text-xs bg-[var(--background)] text-gray-300 border border-[var(--border)]">
                               {pub.projets.nom}
                             </span>
                           )}
 
                           {pub.date_planifiee && (
-                            <span className="inline-flex items-center gap-1 px-2 py-1 rounded text-xs bg-[#0A0A0A] text-gray-300 border border-[rgba(255,255,255,0.06)]">
+                            <span className="inline-flex items-center gap-1 px-2 py-1 rounded text-xs bg-[var(--background)] text-gray-300 border border-[var(--border)]">
                               <Calendar className="w-3 h-3" />
                               {formatDate(pub.date_planifiee)}
                             </span>
                           )}
 
                           {pub.date_publication && (
-                            <span className="inline-flex items-center gap-1 px-2 py-1 rounded text-xs bg-[#0A0A0A] text-gray-300 border border-[rgba(255,255,255,0.06)]">
+                            <span className="inline-flex items-center gap-1 px-2 py-1 rounded text-xs bg-[var(--background)] text-gray-300 border border-[var(--border)]">
                               <Calendar className="w-3 h-3" />
                               {formatDate(pub.date_publication)}
                             </span>
@@ -401,7 +401,7 @@ export default function LinkedInPage() {
                       </div>
 
                       <DropdownMenu>
-                        <DropdownMenuTrigger className="inline-flex h-8 w-8 items-center justify-center rounded-md opacity-0 group-hover:opacity-100 transition-opacity hover:bg-[rgba(255,255,255,0.08)] cursor-pointer">
+                        <DropdownMenuTrigger className="inline-flex h-8 w-8 items-center justify-center rounded-md opacity-0 group-hover:opacity-100 transition-opacity hover:bg-[white/5] cursor-pointer">
                           <MoreHorizontal className="h-4 w-4" />
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
@@ -461,7 +461,7 @@ export default function LinkedInPage() {
                 <Button
                   onClick={handleOpenDialog}
                   size="sm"
-                  className="mt-4 bg-brand-accent text-[#0A0A0A] hover:bg-[emerald-500]"
+                  className="mt-4 bg-brand-accent text-[var(--background)] hover:bg-[emerald-500]"
                 >
                   <Plus className="w-4 h-4 mr-2" />
                   Créer une publication

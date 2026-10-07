@@ -167,7 +167,7 @@ export function ListView({
             return (
               <TableRow
                 key={tache.id}
-                className="border-b border-[var(--border)] hover:bg-[rgba(255,255,255,0.02)] cursor-pointer"
+                className="border-b border-[var(--border)] hover:bg-[white/5] cursor-pointer"
                 onClick={() => onEdit(tache)}
               >
                 <TableCell className="font-medium">{tache.titre}</TableCell>

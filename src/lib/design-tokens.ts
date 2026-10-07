@@ -11,7 +11,7 @@ export const tokens = {
       primary: "var(--brand-accent)",
       primaryForeground: "var(--background)",
       destructive: "var(--destructive)",
-      destructiveForeground: "#FFFFFF",
+      destructiveForeground: "white",
       border: "var(--border)",
       input: "var(--input)",
       ring: "var(--brand-accent)",

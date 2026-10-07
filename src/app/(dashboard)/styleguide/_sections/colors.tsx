@@ -39,14 +39,14 @@ function ColorSwatch({ token }: { token: ColorToken }) {
         <div className="flex gap-2">
           <button
             onClick={() => handleCopy(token.value)}
-            className="flex items-center gap-1 rounded px-2 py-1 text-xs bg-[var(--input)] hover:bg-[rgba(255,255,255,0.12)] text-[var(--muted-foreground)] transition"
+            className="flex items-center gap-1 rounded px-2 py-1 text-xs bg-[var(--input)] hover:bg-[white/10] text-[var(--muted-foreground)] transition"
           >
             {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
             {token.value.length > 20 ? `${token.value.slice(0, 17)}...` : token.value}
           </button>
           <button
             onClick={() => handleCopy(token.variable)}
-            className="flex items-center gap-1 rounded px-2 py-1 text-xs bg-[var(--input)] hover:bg-[rgba(255,255,255,0.12)] text-[var(--muted-foreground)] transition"
+            className="flex items-center gap-1 rounded px-2 py-1 text-xs bg-[var(--input)] hover:bg-[white/10] text-[var(--muted-foreground)] transition"
           >
             {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
             var

@@ -22,7 +22,7 @@ import {
 } from "@/components/ui/tooltip";
 
 const PROJECT_PALETTE = [
-  "var(--brand-accent)", "#0891B2", "#06B6D4", "#10B981", "#34D399", "#6EE7B7", "#A78BFA",
+  "var(--brand-accent)", "cyan-600", "cyan-400", "emerald-500", "emerald-400", "emerald-300", "violet-400",
 ];
 
 const JOURS = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
@@ -81,7 +81,7 @@ function DayTick(props: any) {
       x={x}
       y={y + 14}
       textAnchor="middle"
-      fill={isToday ? "#ffffff" : "var(--muted-foreground)"}
+      fill={isToday ? "white" : "var(--muted-foreground)"}
       fontSize={11}
       fontWeight={isToday ? 600 : 400}
     >
@@ -128,7 +128,7 @@ function CustomTooltip({
     <div
       style={{
         background: "var(--card)",
-        border: "1px solid #2A2A2A",
+        border: "1px solid var(--muted-foreground)",
         borderRadius: 6,
         padding: 8,
         fontSize: 12,
@@ -141,12 +141,12 @@ function CustomTooltip({
               width: 8,
               height: 8,
               borderRadius: "50%",
-              backgroundColor: colorMap[item.dataKey] || "#999",
+              backgroundColor: colorMap[item.dataKey] || "var(--muted-foreground)",
               flexShrink: 0,
             }}
           />
-          <span style={{ color: "#999", fontSize: 12 }}>{item.dataKey}</span>
-          <span style={{ color: colorMap[item.dataKey] || "#fff", fontSize: 12, fontWeight: 500, marginLeft: "auto" }}>
+          <span style={{ color: "var(--muted-foreground)", fontSize: 12 }}>{item.dataKey}</span>
+          <span style={{ color: colorMap[item.dataKey] || "white", fontSize: 12, fontWeight: 500, marginLeft: "auto" }}>
             {formatHeures(item.value)}
           </span>
         </div>
@@ -306,7 +306,7 @@ export function SemaineChart() {
           >
             <ChevronLeft className="size-4" />
           </button>
-          <span className="text-xs font-medium text-[#999] min-w-[120px] text-center select-none">
+          <span className="text-xs font-medium text-[var(--muted-foreground)] min-w-[120px] text-center select-none">
             {weekLabel(monday)}
           </span>
           <button
@@ -338,7 +338,7 @@ export function SemaineChart() {
               />
               <TooltipContent
                 side="right"
-                className="max-w-xs !bg-[var(--card)] !text-white border border-[#2A2A2A] !px-3 !py-2"
+                className="max-w-xs !bg-[var(--card)] !text-white border border-[var(--muted-foreground)] !px-3 !py-2"
               >
                 <div className="space-y-1 min-w-[180px]">
                   <p className="text-[11px] font-medium text-[var(--muted-foreground)] mb-1.5">

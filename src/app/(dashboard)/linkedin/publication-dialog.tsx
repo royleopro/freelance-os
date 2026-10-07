@@ -243,7 +243,7 @@ export function PublicationDialog({
             </Button>
             <Button
               type="submit"
-              className="bg-brand-accent text-[#0A0A0A] hover:bg-[emerald-500]"
+              className="bg-brand-accent text-[var(--background)] hover:bg-[emerald-500]"
               disabled={loading}
             >
               {loading ? "Enregistrement..." : "Enregistrer"}

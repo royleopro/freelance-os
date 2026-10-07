@@ -71,7 +71,7 @@ export const brandColors: ColorToken[] = [
   },
   {
     name: "Brand Text",
-    value: "#FFFFFF",
+    value: "white",
     variable: "--brand-text",
     category: "brand",
     usage: "Primary text",
@@ -102,7 +102,7 @@ export const semanticColors: ColorToken[] = [
   },
   {
     name: "Foreground",
-    value: "#FFFFFF",
+    value: "white",
     variable: "--foreground",
     category: "semantic",
     usage: "Primary text",
@@ -116,7 +116,7 @@ export const semanticColors: ColorToken[] = [
   },
   {
     name: "Card Foreground",
-    value: "#FFFFFF",
+    value: "white",
     variable: "--card-foreground",
     category: "semantic",
     usage: "Card text",
@@ -248,7 +248,7 @@ export const sidebarColors: ColorToken[] = [
   },
   {
     name: "Sidebar Foreground",
-    value: "#FFFFFF",
+    value: "white",
     variable: "--sidebar-foreground",
     category: "sidebar",
     usage: "Sidebar text",

@@ -97,7 +97,7 @@ function LayeredBar(props: {
           rx={r}
           ry={r}
           fill="var(--card)"
-          stroke="rgb(82, 82, 82)"
+          stroke="var(--muted-foreground)"
           strokeWidth={1}
         />
       )}
@@ -111,7 +111,7 @@ function LayeredBar(props: {
           height={totalSigneH}
           rx={r}
           ry={r}
-          fill="rgba(10,207,131,0.22)"
+          fill="emerald-500/20"
         />
       )}
 
@@ -145,8 +145,8 @@ function LayeredBar(props: {
 
 function CustomLegend() {
   const items = [
-    { label: "Objectif", color: "var(--card)", border: "rgb(82, 82, 82)" },
-    { label: "En attente", color: "rgba(10,207,131,0.22)" },
+    { label: "Objectif", color: "var(--card)", border: "var(--muted-foreground)" },
+    { label: "En attente", color: "emerald-500/20" },
     { label: "Payé", color: "var(--brand-accent)" },
     { label: "Seuil objectif", type: "line" as const },
   ];
@@ -208,7 +208,7 @@ export function CaMensuelChart({ data }: { data: ChartDataItem[] }) {
           />
           <Tooltip
             content={<CustomTooltip />}
-            cursor={{ fill: "rgba(255,255,255,0.02)" }}
+            cursor={{ fill: "white/5" }}
           />
           <Bar
             dataKey="_max"

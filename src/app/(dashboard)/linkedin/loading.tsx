@@ -14,7 +14,7 @@ export default function LinkedInLoading() {
 
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         {Array.from({ length: 4 }).map((_, i) => (
-          <Card key={i} className="border-[rgba(255,255,255,0.06)]">
+          <Card key={i} className="border-[var(--border)]">
             <div className="p-4">
               <Skeleton className="h-4 w-24" />
               <Skeleton className="h-6 w-12 mt-3" />
@@ -35,7 +35,7 @@ export default function LinkedInLoading() {
             {Array.from({ length: 2 }).map((_, j) => (
               <div
                 key={j}
-                className="rounded-lg border border-[rgba(255,255,255,0.06)] bg-[#1A1A1A] p-4"
+                className="rounded-lg border border-[var(--border)] bg-[var(--card)] p-4"
               >
                 <Skeleton className="h-5 w-64" />
                 <Skeleton className="h-4 w-full mt-2" />

@@ -249,7 +249,7 @@ export default function SimulateurPage() {
                       className="h-full"
                       style={{
                         width: `${simulation.pctImpots}%`,
-                        backgroundColor: "#EF4444",
+                        backgroundColor: "var(--destructive)",
                       }}
                     />
                   </div>
@@ -271,7 +271,7 @@ export default function SimulateurPage() {
                     <div className="flex items-center gap-1.5">
                       <div
                         className="size-2 rounded-full"
-                        style={{ backgroundColor: "#EF4444" }}
+                        style={{ backgroundColor: "var(--destructive)" }}
                       />
                       <span className="text-[var(--muted-foreground)]">Impôts</span>
                     </div>
@@ -303,7 +303,7 @@ export default function SimulateurPage() {
                     </span>
                     <span
                       className="text-sm font-medium"
-                      style={{ color: "#EF4444" }}
+                      style={{ color: "var(--destructive)" }}
                     >
                       −{fmt(simulation.impots)}
                     </span>
@@ -342,7 +342,7 @@ export default function SimulateurPage() {
           <CardContent className="space-y-4">
             {/* Mois en cours */}
             {moisEnCours && (
-              <div className="rounded-lg border border-[rgba(10,207,131,0.15)] bg-[rgba(10,207,131,0.04)] p-4">
+              <div className="rounded-lg border border-[emerald-500/10] bg-[emerald-500/5] p-4">
                 <p className="text-xs text-[var(--muted-foreground)] mb-3">
                   {MOIS_LABELS[moisEnCours.mois]} {moisEnCours.annee} (en cours)
                 </p>
@@ -364,7 +364,7 @@ export default function SimulateurPage() {
                     </p>
                     <p
                       className="text-2xl font-bold"
-                      style={{ color: "#EF4444" }}
+                      style={{ color: "var(--destructive)" }}
                     >
                       {fmt(moisEnCours.impots)}
                     </p>
@@ -409,7 +409,7 @@ export default function SimulateurPage() {
                         <Receipt className="size-3.5 text-[var(--muted-foreground)]" />
                         <span
                           className="text-sm font-medium"
-                          style={{ color: "#EF4444" }}
+                          style={{ color: "var(--destructive)" }}
                         >
                           {fmt(m.impots)}
                         </span>

@@ -1126,9 +1126,9 @@ function DonutLegend({ data }: { data: { label: string; value: number }[] }) {
 
   const colors = [
     "var(--brand-accent)",
-    "#2E8AFF",
+    "blue-500",
     "amber-500",
-    "#EF4444",
+    "var(--destructive)",
     "#9333EA",
     "#9CA3AF",
   ];
