@@ -12,56 +12,54 @@
    ============================================================ */
 
 @theme inline {
-  /* Reference semantic tokens from :root */
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-sans);
-  --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-satoshi);
-  --color-sidebar-ring: var(--sidebar-ring);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar: var(--sidebar);
-  --color-ring: var(--ring);
-  --color-input: var(--input);
-  --color-border: var(--border);
-  --color-destructive: var(--destructive);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-accent: var(--accent);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-muted: var(--muted);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-secondary: var(--secondary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-primary: var(--primary);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-popover: var(--popover);
-  --color-card-foreground: var(--card-foreground);
-  --color-card: var(--card);
-  --color-brand-accent: var(--brand-accent);
-  --color-brand-accent-hover: var(--brand-accent-hover);
-  --color-brand-surface: var(--brand-surface);
-  --color-brand-surface-hover: var(--brand-surface-hover);
-  --color-brand-muted: var(--brand-muted);
+  /* Direct values - not var() references */
+  --color-background: #0A0A0A;
+  --color-foreground: #FFFFFF;
+  --font-sans: Satoshi, sans-serif;
+  --font-mono: Geist Mono, monospace;
+  --font-heading: Satoshi, sans-serif;
+  --color-sidebar-ring: #0ACF83;
+  --color-sidebar-border: rgba(255, 255, 255, 0.06);
+  --color-sidebar-accent-foreground: #0ACF83;
+  --color-sidebar-accent: rgba(10, 207, 131, 0.1);
+  --color-sidebar-primary-foreground: #0A0A0A;
+  --color-sidebar-primary: #0ACF83;
+  --color-sidebar-foreground: #FFFFFF;
+  --color-sidebar: #0A0A0A;
+  --color-ring: #0ACF83;
+  --color-input: rgba(255, 255, 255, 0.08);
+  --color-border: rgba(255, 255, 255, 0.06);
+  --color-destructive: #ef4444;
+  --color-accent-foreground: #0A0A0A;
+  --color-accent: #0ACF83;
+  --color-muted-foreground: #6b7280;
+  --color-muted: #1A1A1A;
+  --color-secondary-foreground: #FFFFFF;
+  --color-secondary: transparent;
+  --color-primary-foreground: #0A0A0A;
+  --color-primary: #0ACF83;
+  --color-popover-foreground: #FFFFFF;
+  --color-popover: #1A1A1A;
+  --color-card-foreground: #FFFFFF;
+  --color-card: #1A1A1A;
+  --color-brand-accent: #0ACF83;
+  --color-brand-accent-hover: #08b872;
+  --color-brand-surface: #1A1A1A;
+  --color-brand-surface-hover: #0F0F0F;
+  --color-brand-muted: #6b7280;
   
-  /* Radius: BASE = 0.75rem, then scale via calc */
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
+  --radius-sm: 0.45rem;
+  --radius-md: 0.6rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 1.05rem;
+  --radius-2xl: 1.35rem;
+  --radius-3xl: 1.65rem;
+  --radius-4xl: 1.95rem;
   
-  /* Status: reference Tailwind native colors */
-  --color-status-success: var(--status-success);
-  --color-status-warning: var(--status-warning);
-  --color-status-error: var(--status-error);
-  --color-status-info: var(--status-info);
+  --color-status-success: #10b981;
+  --color-status-warning: #fbbf24;
+  --color-status-error: #f87171;
+  --color-status-info: #60a5fa;
 }
 
 :root {
