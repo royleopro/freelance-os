@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "sync-figma": "node scripts/figma-variables-export.js"
   },
   "dependencies": {
     "@auth/supabase-adapter": "^1.11.1",

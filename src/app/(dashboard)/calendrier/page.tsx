@@ -288,9 +288,9 @@ function EventModal({
 
         {/* Recurring warning */}
         {event?.recurringEventId && (
-          <div className="mb-3 flex items-center gap-2 rounded-lg bg-[rgba(255,255,255,0.04)] border border-[#2A2A2A] px-3 py-2">
-            <Repeat className="h-3.5 w-3.5 text-[#888] shrink-0" />
-            <span className="text-[11px] text-[#888]">
+          <div className="mb-3 flex items-center gap-2 rounded-lg bg-[white/5] border border-[#2A2A2A] px-3 py-2">
+            <Repeat className="h-3.5 w-3.5 text-[gray-500] shrink-0" />
+            <span className="text-[11px] text-[gray-500]">
               Cet événement fait partie d&apos;une série récurrente — seule
               cette occurrence sera modifiée/supprimée
             </span>
@@ -305,7 +305,7 @@ function EventModal({
             value={summary}
             onChange={(e) => setSummary(e.target.value)}
             autoFocus
-            className="w-full rounded-lg border border-[#2A2A2A] bg-[#0A0A0A] px-3 py-2 text-sm text-white placeholder-[#555] outline-none focus:border-[#0ACF83] transition"
+            className="w-full rounded-lg border border-[#2A2A2A] bg-[var(--background)] px-3 py-2 text-sm text-white placeholder-[#555] outline-none focus:border-[var(--brand-accent)] transition"
           />
 
           {/* Date */}
@@ -313,13 +313,13 @@ function EventModal({
             type="date"
             value={date}
             onChange={(e) => setDate(e.target.value)}
-            className="w-full rounded-lg border border-[#2A2A2A] bg-[#0A0A0A] px-3 py-2 text-sm text-white outline-none focus:border-[#0ACF83] transition [color-scheme:dark]"
+            className="w-full rounded-lg border border-[#2A2A2A] bg-[var(--background)] px-3 py-2 text-sm text-white outline-none focus:border-[var(--brand-accent)] transition [color-scheme:dark]"
           />
 
           {/* Journée entière toggle */}
           <label className="flex items-center gap-2 cursor-pointer">
             <div
-              className={`relative h-5 w-9 rounded-full transition ${allDay ? "bg-[#0ACF83]" : "bg-[#2A2A2A]"}`}
+              className={`relative h-5 w-9 rounded-full transition ${allDay ? "bg-[var(--brand-accent)]" : "bg-[#2A2A2A]"}`}
               onClick={() => setAllDay(!allDay)}
             >
               <div
@@ -340,7 +340,7 @@ function EventModal({
                   type="time"
                   value={startTime}
                   onChange={(e) => setStartTime(e.target.value)}
-                  className="w-full rounded-lg border border-[#2A2A2A] bg-[#0A0A0A] px-3 py-2 text-sm text-white outline-none focus:border-[#0ACF83] transition [color-scheme:dark]"
+                  className="w-full rounded-lg border border-[#2A2A2A] bg-[var(--background)] px-3 py-2 text-sm text-white outline-none focus:border-[var(--brand-accent)] transition [color-scheme:dark]"
                 />
               </div>
               <div className="flex-1">
@@ -351,7 +351,7 @@ function EventModal({
                   type="time"
                   value={endTime}
                   onChange={(e) => setEndTime(e.target.value)}
-                  className="w-full rounded-lg border border-[#2A2A2A] bg-[#0A0A0A] px-3 py-2 text-sm text-white outline-none focus:border-[#0ACF83] transition [color-scheme:dark]"
+                  className="w-full rounded-lg border border-[#2A2A2A] bg-[var(--background)] px-3 py-2 text-sm text-white outline-none focus:border-[var(--brand-accent)] transition [color-scheme:dark]"
                 />
               </div>
             </div>
@@ -363,7 +363,7 @@ function EventModal({
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             rows={2}
-            className="w-full rounded-lg border border-[#2A2A2A] bg-[#0A0A0A] px-3 py-2 text-sm text-white placeholder-[#555] outline-none focus:border-[#0ACF83] transition resize-none"
+            className="w-full rounded-lg border border-[#2A2A2A] bg-[var(--background)] px-3 py-2 text-sm text-white placeholder-[#555] outline-none focus:border-[var(--brand-accent)] transition resize-none"
           />
 
           {/* Conference link (read-only in edit mode) */}
@@ -372,7 +372,7 @@ function EventModal({
               href={event.conferenceLink}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center gap-2 rounded-lg bg-[rgba(10,207,131,0.1)] border border-[rgba(10,207,131,0.2)] px-3 py-2 text-xs text-[#0ACF83] transition hover:bg-[rgba(10,207,131,0.2)]"
+              className="flex items-center gap-2 rounded-lg bg-[emerald-500/10] border border-[emerald-500/20] px-3 py-2 text-xs text-[var(--brand-accent)] transition hover:bg-[emerald-500/20]"
             >
               <Video className="h-3.5 w-3.5 shrink-0" />
               <span className="truncate">{event.conferenceLink}</span>
@@ -383,7 +383,7 @@ function EventModal({
           {!isEdit && (
             <label className="flex items-center gap-2 cursor-pointer">
               <div
-                className={`relative h-5 w-9 rounded-full transition ${addMeet ? "bg-[#0ACF83]" : "bg-[#2A2A2A]"}`}
+                className={`relative h-5 w-9 rounded-full transition ${addMeet ? "bg-[var(--brand-accent)]" : "bg-[#2A2A2A]"}`}
                 onClick={() => setAddMeet(!addMeet)}
               >
                 <div
@@ -403,7 +403,7 @@ function EventModal({
             {isEdit && !confirmDelete && (
               <button
                 onClick={() => setConfirmDelete(true)}
-                className="flex items-center gap-1.5 text-xs text-[#EF4444] hover:text-[#f87171] transition"
+                className="flex items-center gap-1.5 text-xs text-[#EF4444] hover:text-[red-400] transition"
               >
                 <Trash2 className="h-3.5 w-3.5" />
                 Supprimer
@@ -418,7 +418,7 @@ function EventModal({
                 </span>
                 <button
                   onClick={() => setConfirmDelete(false)}
-                  className="rounded px-2 py-1 text-xs text-[#888] hover:text-white transition"
+                  className="rounded px-2 py-1 text-xs text-[gray-500] hover:text-white transition"
                 >
                   Annuler
                 </button>
@@ -436,7 +436,7 @@ function EventModal({
             <button
               onClick={handleSave}
               disabled={!summary.trim() || saving}
-              className="ml-auto rounded-lg bg-[#0ACF83] px-4 py-2 text-sm font-medium text-[#0A0A0A] transition hover:bg-[#09b874] disabled:opacity-40 disabled:cursor-not-allowed"
+              className="ml-auto rounded-lg bg-[var(--brand-accent)] px-4 py-2 text-sm font-medium text-[var(--background)] transition hover:bg-[emerald-600] disabled:opacity-40 disabled:cursor-not-allowed"
             >
               {saving
                 ? isEdit
@@ -471,12 +471,12 @@ function EventPill({
       }}
       className={`w-full truncate rounded px-1.5 py-0.5 text-left text-[11px] leading-tight transition flex items-center gap-1 cursor-pointer ${
         today
-          ? "bg-[rgba(10,207,131,0.2)] text-[#0ACF83]"
-          : "bg-[#1A1A1A] border border-[#2A2A2A] text-white"
+          ? "bg-[emerald-500/20] text-[var(--brand-accent)]"
+          : "bg-[var(--card)] border border-[#2A2A2A] text-white"
       }`}
     >
       {event.conferenceLink && (
-        <Video className="h-2.5 w-2.5 shrink-0 text-[#0ACF83]" />
+        <Video className="h-2.5 w-2.5 shrink-0 text-[var(--brand-accent)]" />
       )}
       <span className="truncate">
         {!event.allDay && (
@@ -496,7 +496,7 @@ function JoinButton({ href }: { href: string }) {
       target="_blank"
       rel="noopener noreferrer"
       onClick={(e) => e.stopPropagation()}
-      className="inline-flex items-center gap-1 rounded bg-[#0ACF83] px-1.5 py-0.5 text-[10px] font-medium text-[#0A0A0A] transition hover:bg-[#09b874] shrink-0"
+      className="inline-flex items-center gap-1 rounded bg-[var(--brand-accent)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--background)] transition hover:bg-[emerald-600] shrink-0"
     >
       <Video className="h-2.5 w-2.5" />
       Rejoindre
@@ -521,11 +521,11 @@ function MonthView({
   const weeks = getMonthGrid(year, month);
 
   return (
-    <div className="grid grid-cols-7 gap-px bg-[#1A1A1A] rounded-lg overflow-hidden border border-[#2A2A2A]">
+    <div className="grid grid-cols-7 gap-px bg-[var(--card)] rounded-lg overflow-hidden border border-[#2A2A2A]">
       {DAYS.map((day) => (
         <div
           key={day}
-          className="bg-[#0A0A0A] px-2 py-2 text-center text-xs font-medium text-[#666]"
+          className="bg-[var(--background)] px-2 py-2 text-center text-xs font-medium text-[#666]"
         >
           {day}
         </div>
@@ -540,13 +540,13 @@ function MonthView({
           <div
             key={i}
             onClick={() => onClickDay(date)}
-            className={`bg-[#0A0A0A] min-h-[100px] p-1.5 cursor-pointer hover:bg-[#111] transition ${
+            className={`bg-[var(--background)] min-h-[100px] p-1.5 cursor-pointer hover:bg-[#111] transition ${
               !isCurrentMonth ? "opacity-30" : ""
-            } ${today ? "!bg-[#1A1A1A] ring-1 ring-inset ring-[#0ACF83]" : ""}`}
+            } ${today ? "!bg-[var(--card)] ring-1 ring-inset ring-[var(--brand-accent)]" : ""}`}
           >
             <div
               className={`text-xs mb-1 ${
-                today ? "text-[#0ACF83] font-bold" : "text-[#888]"
+                today ? "text-[var(--brand-accent)] font-bold" : "text-[gray-500]"
               }`}
             >
               {date.getDate()}
@@ -596,7 +596,7 @@ function WeekView({
   return (
     <div className="rounded-lg border border-[#2A2A2A] overflow-hidden">
       {/* Header */}
-      <div className="grid grid-cols-[60px_repeat(7,1fr)] bg-[#0A0A0A]">
+      <div className="grid grid-cols-[60px_repeat(7,1fr)] bg-[var(--background)]">
         <div className="border-b border-r border-[#2A2A2A] p-2" />
         {days.map((date, i) => {
           const today = isToday(date);
@@ -605,13 +605,13 @@ function WeekView({
             <div
               key={i}
               className={`border-b border-r border-[#2A2A2A] p-2 text-center last:border-r-0 ${
-                today ? "bg-[#1A1A1A]" : ""
+                today ? "bg-[var(--card)]" : ""
               }`}
             >
               <div className="text-[10px] text-[#666] uppercase">{DAYS[i]}</div>
               <div
                 className={`text-sm font-medium ${
-                  today ? "text-[#0ACF83]" : "text-white"
+                  today ? "text-[var(--brand-accent)]" : "text-white"
                 }`}
               >
                 {date.getDate()}
@@ -620,7 +620,7 @@ function WeekView({
                 <button
                   key={e.id}
                   onClick={() => onClickEvent(e)}
-                  className="mt-1 w-full truncate rounded bg-[rgba(10,207,131,0.15)] px-1 py-0.5 text-[10px] text-[#0ACF83] cursor-pointer"
+                  className="mt-1 w-full truncate rounded bg-[rgba(10,207,131,0.15)] px-1 py-0.5 text-[10px] text-[var(--brand-accent)] cursor-pointer"
                 >
                   {e.summary}
                 </button>
@@ -633,7 +633,7 @@ function WeekView({
       {/* Time grid */}
       <div className="grid grid-cols-[60px_repeat(7,1fr)] relative">
         {/* Hour labels */}
-        <div className="bg-[#0A0A0A]">
+        <div className="bg-[var(--background)]">
           {HOURS.map((hour) => (
             <div
               key={hour}
@@ -656,7 +656,7 @@ function WeekView({
           return (
             <div
               key={dayIndex}
-              className={`relative ${today ? "bg-[#1A1A1A]" : "bg-[#0A0A0A]"}`}
+              className={`relative ${today ? "bg-[var(--card)]" : "bg-[var(--background)]"}`}
             >
               {/* Hour rows — clickable slots */}
               {HOURS.map((hour) => (
@@ -685,8 +685,8 @@ function WeekView({
                     onClick={() => onClickEvent(event)}
                     className={`absolute left-0.5 right-0.5 rounded px-1.5 py-0.5 text-left overflow-hidden transition-opacity hover:opacity-90 cursor-pointer ${
                       today
-                        ? "bg-[rgba(10,207,131,0.2)] border border-[#0ACF83]"
-                        : "bg-[#1A1A1A] border border-[#2A2A2A]"
+                        ? "bg-[emerald-500/20] border border-[var(--brand-accent)]"
+                        : "bg-[var(--card)] border border-[#2A2A2A]"
                     }`}
                     style={{ top: `${top}px`, height: `${height}px` }}
                   >
@@ -695,10 +695,10 @@ function WeekView({
                         {event.summary}
                       </span>
                       {event.conferenceLink && (
-                        <Video className="h-3 w-3 shrink-0 text-[#0ACF83]" />
+                        <Video className="h-3 w-3 shrink-0 text-[var(--brand-accent)]" />
                       )}
                     </div>
-                    <div className="text-[10px] text-[#888]">
+                    <div className="text-[10px] text-[gray-500]">
                       {formatTime(event.start)} – {formatTime(event.end)}
                     </div>
                     {event.conferenceLink && height >= 56 && (
@@ -727,28 +727,28 @@ function GoogleConnectionStatus({
 }) {
   if (status === "loading") {
     return (
-      <div className="flex items-center gap-2 rounded-lg bg-[#1A1A1A] border border-[#2A2A2A] px-3 py-2">
-        <div className="h-2 w-2 rounded-full bg-[#888] animate-pulse" />
-        <span className="text-xs text-[#888]">Vérification...</span>
+      <div className="flex items-center gap-2 rounded-lg bg-[var(--card)] border border-[#2A2A2A] px-3 py-2">
+        <div className="h-2 w-2 rounded-full bg-[gray-500] animate-pulse" />
+        <span className="text-xs text-[gray-500]">Vérification...</span>
       </div>
     );
   }
 
   if (session?.accessToken) {
     return (
-      <div className="flex items-center gap-2 rounded-lg bg-[rgba(10,207,131,0.1)] border border-[rgba(10,207,131,0.3)] px-3 py-2">
-        <Wifi className="h-3.5 w-3.5 text-[#0ACF83]" />
-        <span className="text-xs text-[#0ACF83] font-medium">
+      <div className="flex items-center gap-2 rounded-lg bg-[emerald-500/10] border border-[rgba(10,207,131,0.3)] px-3 py-2">
+        <Wifi className="h-3.5 w-3.5 text-[var(--brand-accent)]" />
+        <span className="text-xs text-[var(--brand-accent)] font-medium">
           Connecté à Google Calendar
         </span>
         {session?.user?.email && (
-          <span className="text-xs text-[#0ACF83] opacity-70">
+          <span className="text-xs text-[var(--brand-accent)] opacity-70">
             ({session.user.email})
           </span>
         )}
         <button
           onClick={() => signOut()}
-          className="ml-auto text-xs text-[#0ACF83] hover:text-[#09b874] transition underline"
+          className="ml-auto text-xs text-[var(--brand-accent)] hover:text-[emerald-600] transition underline"
         >
           Déconnecter
         </button>
@@ -766,7 +766,7 @@ function GoogleConnectionStatus({
       </div>
       <button
         onClick={() => signIn("google")}
-        className="text-xs text-[#EF4444] hover:text-[#f87171] transition underline font-medium"
+        className="text-xs text-[#EF4444] hover:text-[red-400] transition underline font-medium"
       >
         Connecter
       </button>
@@ -951,20 +951,20 @@ export default function CalendrierPage() {
       <div className="space-y-4">
         <GoogleConnectionStatus session={session} status={status} />
         <div className="flex flex-col items-center justify-center h-[60vh] gap-4">
-          <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[#1A1A1A] border border-[#2A2A2A]">
+          <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[var(--card)] border border-[#2A2A2A]">
             <CalendarDays className="h-8 w-8 text-[#666]" />
           </div>
           <div className="text-center">
             <h2 className="text-lg font-semibold text-white mb-1">
               Google Calendar
             </h2>
-            <p className="text-sm text-[#888]">
+            <p className="text-sm text-[gray-500]">
               Connecte ton compte pour voir tes événements
             </p>
           </div>
           <button
             onClick={() => signIn("google")}
-            className="mt-2 flex items-center gap-2 rounded-lg bg-[#0ACF83] px-5 py-2.5 text-sm font-medium text-[#0A0A0A] transition hover:bg-[#09b874]"
+            className="mt-2 flex items-center gap-2 rounded-lg bg-[var(--brand-accent)] px-5 py-2.5 text-sm font-medium text-[var(--background)] transition hover:bg-[emerald-600]"
           >
             <CalendarDays className="h-4 w-4" />
             Connecter Google Calendar
@@ -996,7 +996,7 @@ export default function CalendrierPage() {
             <>
               <button
                 onClick={prevMonth}
-                className="rounded-md p-1.5 text-[#888] hover:bg-[#1A1A1A] hover:text-white transition"
+                className="rounded-md p-1.5 text-[gray-500] hover:bg-[var(--card)] hover:text-white transition"
               >
                 <ChevronLeft className="h-4 w-4" />
               </button>
@@ -1005,7 +1005,7 @@ export default function CalendrierPage() {
               </h2>
               <button
                 onClick={nextMonth}
-                className="rounded-md p-1.5 text-[#888] hover:bg-[#1A1A1A] hover:text-white transition"
+                className="rounded-md p-1.5 text-[gray-500] hover:bg-[var(--card)] hover:text-white transition"
               >
                 <ChevronRight className="h-4 w-4" />
               </button>
@@ -1014,7 +1014,7 @@ export default function CalendrierPage() {
             <>
               <button
                 onClick={prevWeek}
-                className="rounded-md p-1.5 text-[#888] hover:bg-[#1A1A1A] hover:text-white transition"
+                className="rounded-md p-1.5 text-[gray-500] hover:bg-[var(--card)] hover:text-white transition"
               >
                 <ChevronLeft className="h-4 w-4" />
               </button>
@@ -1023,7 +1023,7 @@ export default function CalendrierPage() {
               </h2>
               <button
                 onClick={nextWeek}
-                className="rounded-md p-1.5 text-[#888] hover:bg-[#1A1A1A] hover:text-white transition"
+                className="rounded-md p-1.5 text-[gray-500] hover:bg-[var(--card)] hover:text-white transition"
               >
                 <ChevronRight className="h-4 w-4" />
               </button>
@@ -1039,19 +1039,19 @@ export default function CalendrierPage() {
         <div className="flex items-center gap-2">
           <button
             onClick={() => openCreateModal()}
-            className="flex items-center gap-1.5 rounded-lg bg-[#0ACF83] px-3 py-1.5 text-xs font-medium text-[#0A0A0A] transition hover:bg-[#09b874]"
+            className="flex items-center gap-1.5 rounded-lg bg-[var(--brand-accent)] px-3 py-1.5 text-xs font-medium text-[var(--background)] transition hover:bg-[emerald-600]"
           >
             <Plus className="h-3.5 w-3.5" />
             Événement
           </button>
 
-          <div className="flex rounded-lg bg-[#1A1A1A] border border-[#2A2A2A] p-0.5">
+          <div className="flex rounded-lg bg-[var(--card)] border border-[#2A2A2A] p-0.5">
             <button
               onClick={() => setView("month")}
               className={`rounded-md px-3 py-1.5 text-xs font-medium transition ${
                 view === "month"
-                  ? "bg-[#0ACF83] text-[#0A0A0A]"
-                  : "text-[#888] hover:text-white"
+                  ? "bg-[var(--brand-accent)] text-[var(--background)]"
+                  : "text-[gray-500] hover:text-white"
               }`}
             >
               Mois
@@ -1060,8 +1060,8 @@ export default function CalendrierPage() {
               onClick={() => setView("week")}
               className={`rounded-md px-3 py-1.5 text-xs font-medium transition ${
                 view === "week"
-                  ? "bg-[#0ACF83] text-[#0A0A0A]"
-                  : "text-[#888] hover:text-white"
+                  ? "bg-[var(--brand-accent)] text-[var(--background)]"
+                  : "text-[gray-500] hover:text-white"
               }`}
             >
               Semaine

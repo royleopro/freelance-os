@@ -227,7 +227,7 @@ export default function LinkedInPage() {
         </div>
         <Button
           onClick={handleOpenDialog}
-          className="gap-2 bg-brand-accent text-[#0A0A0A] hover:bg-[#0aa373]"
+          className="gap-2 bg-brand-accent text-[#0A0A0A] hover:bg-[emerald-500]"
         >
           <Plus className="w-4 h-4" />
           Nouvelle publication
@@ -461,7 +461,7 @@ export default function LinkedInPage() {
                 <Button
                   onClick={handleOpenDialog}
                   size="sm"
-                  className="mt-4 bg-brand-accent text-[#0A0A0A] hover:bg-[#0aa373]"
+                  className="mt-4 bg-brand-accent text-[#0A0A0A] hover:bg-[emerald-500]"
                 >
                   <Plus className="w-4 h-4 mr-2" />
                   Créer une publication

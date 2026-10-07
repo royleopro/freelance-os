@@ -87,10 +87,10 @@ function DonutTooltip({
   if (!active || !payload?.[0]) return null;
   const d = payload[0].payload;
   return (
-    <div className="rounded-lg border border-[rgba(255,255,255,0.06)] bg-[#1A1A1A] px-3 py-2 text-sm shadow-md">
+    <div className="rounded-lg border border-[var(--border)] bg-[var(--card)] px-3 py-2 text-sm shadow-md">
       <p className="font-medium text-white mb-0.5">{d.name}</p>
-      <p className={`text-[#0ACF83]${isHidden ? " blur-sm select-none" : ""}`}>{formatEuro(d.value)}</p>
-      <p className="text-[#767676]">{(d.percent * 100).toFixed(0)}%</p>
+      <p className={`text-[var(--brand-accent)]${isHidden ? " blur-sm select-none" : ""}`}>{formatEuro(d.value)}</p>
+      <p className="text-[var(--muted-foreground)]">{(d.percent * 100).toFixed(0)}%</p>
     </div>
   );
 }
@@ -121,34 +121,34 @@ function ProjectionTooltip({
     <span className={isHidden ? "blur-sm select-none" : ""}>{formatEuroCompact(n)}</span>
   );
   return (
-    <div className="rounded-lg border border-[rgba(255,255,255,0.06)] bg-[#1A1A1A] px-3 py-2.5 text-sm shadow-md min-w-[180px]">
+    <div className="rounded-lg border border-[var(--border)] bg-[var(--card)] px-3 py-2.5 text-sm shadow-md min-w-[180px]">
       <p className="font-medium text-white mb-1.5">{d.label}</p>
       <div className="space-y-0.5 text-xs">
         <div className="flex justify-between gap-4">
-          <span className="text-[#767676]">Solde debut</span>
+          <span className="text-[var(--muted-foreground)]">Solde debut</span>
           <span className="text-white">{fmt(d.soldeDebut)}</span>
         </div>
         {d.caAttendu > 0 && (
           <div className="flex justify-between gap-4">
-            <span className="text-[#767676]">CA attendu</span>
-            <span className="text-[#0ACF83]">+{fmt(d.caAttendu)}</span>
+            <span className="text-[var(--muted-foreground)]">CA attendu</span>
+            <span className="text-[var(--brand-accent)]">+{fmt(d.caAttendu)}</span>
           </div>
         )}
         {d.frais > 0 && (
           <div className="flex justify-between gap-4">
-            <span className="text-[#767676]">Frais mensuels</span>
+            <span className="text-[var(--muted-foreground)]">Frais mensuels</span>
             <span className="text-[#EF4444]">-{fmt(d.frais)}</span>
           </div>
         )}
         {d.provisionsMonth > 0 && (
           <div className="flex justify-between gap-4">
-            <span className="text-[#767676]">Provisions</span>
+            <span className="text-[var(--muted-foreground)]">Provisions</span>
             <span className="text-orange-400">-{fmt(d.provisionsMonth)}</span>
           </div>
         )}
         {d.urssaf > 0 && (
           <div className="flex justify-between gap-4">
-            <span className="text-[#767676]">
+            <span className="text-[var(--muted-foreground)]">
               {d.isCurrentMonth ? "URSSAF provisionnee" : "URSSAF"}
             </span>
             <span className="text-[#EF4444]">-{fmt(d.urssaf)}</span>
@@ -156,13 +156,13 @@ function ProjectionTooltip({
         )}
         {d.salaire > 0 && (
           <div className="flex justify-between gap-4">
-            <span className="text-[#767676]">Salaire simule</span>
+            <span className="text-[var(--muted-foreground)]">Salaire simule</span>
             <span className="text-[#EF4444]">-{fmt(d.salaire)}</span>
           </div>
         )}
-        <div className="border-t border-[rgba(255,255,255,0.06)] mt-1.5 pt-1.5 flex justify-between gap-4">
-          <span className="text-[#767676] font-medium">Solde fin</span>
-          <span className={`font-bold ${d.soldeFin >= 0 ? "text-[#0ACF83]" : "text-[#EF4444]"}`}>
+        <div className="border-t border-[var(--border)] mt-1.5 pt-1.5 flex justify-between gap-4">
+          <span className="text-[var(--muted-foreground)] font-medium">Solde fin</span>
+          <span className={`font-bold ${d.soldeFin >= 0 ? "text-[var(--brand-accent)]" : "text-[#EF4444]"}`}>
             {fmt(d.soldeFin)}
           </span>
         </div>
@@ -887,7 +887,7 @@ export default function AbonnementsPage() {
                             defaultValue={prov.libelle}
                             placeholder="Libelle"
                             className="h-8 bg-transparent border-transparent hover:border-border focus:border-border"
-                            style={isPast ? { color: "#767676" } : undefined}
+                            style={isPast ? { color: "var(--muted-foreground)" } : undefined}
                             onBlur={(e) => {
                               if (e.target.value !== prov.libelle) {
                                 updateProvisionField(prov.id, "libelle", e.target.value);
@@ -895,7 +895,7 @@ export default function AbonnementsPage() {
                             }}
                           />
                           {isPast && (
-                            <Badge variant="outline" className="shrink-0 text-[#767676] border-[#767676]/30">
+                            <Badge variant="outline" className="shrink-0 text-[var(--muted-foreground)] border-[var(--muted-foreground)]/30">
                               Passe
                             </Badge>
                           )}
@@ -920,7 +920,7 @@ export default function AbonnementsPage() {
                           type="date"
                           defaultValue={prov.date_prevue ?? ""}
                           className="h-8 w-36 bg-transparent border-transparent hover:border-border focus:border-border"
-                          style={isPast ? { color: "#767676" } : undefined}
+                          style={isPast ? { color: "var(--muted-foreground)" } : undefined}
                           onBlur={(e) => {
                             if (e.target.value !== (prov.date_prevue ?? "")) {
                               updateProvisionField(prov.id, "date_prevue", e.target.value);
@@ -967,7 +967,7 @@ export default function AbonnementsPage() {
       </Card>
 
       {/* Projection de trésorerie */}
-      <Card className="bg-[#0F0F0F] border-[rgba(255,255,255,0.06)]">
+      <Card className="bg-[var(--brand-surface-hover)] border-[var(--border)]">
         <CardHeader>
           <div className="flex items-start justify-between gap-3">
             <div>
@@ -982,7 +982,7 @@ export default function AbonnementsPage() {
                 <p
                   className={`mt-1.5 text-[11px] ${
                     syncMessage.type === "success"
-                      ? "text-[#0ACF83]"
+                      ? "text-[var(--brand-accent)]"
                       : "text-[#EF4444]"
                   }`}
                 >
@@ -996,7 +996,7 @@ export default function AbonnementsPage() {
               size="sm"
               onClick={handleSyncQonto}
               disabled={syncing}
-              className="h-8 gap-1.5 px-2 text-xs text-[#767676] hover:text-foreground"
+              className="h-8 gap-1.5 px-2 text-xs text-[var(--muted-foreground)] hover:text-foreground"
             >
               <RefreshCw
                 className={`size-3.5 ${syncing ? "animate-spin" : ""}`}
@@ -1006,7 +1006,7 @@ export default function AbonnementsPage() {
           </div>
           <div className="mt-3 flex flex-wrap items-end gap-6">
             <div>
-              <label className="text-xs text-[#767676] block mb-1.5">
+              <label className="text-xs text-[var(--muted-foreground)] block mb-1.5">
                 Salaire mensuel simule
               </label>
               <div className="relative w-48">
@@ -1017,14 +1017,14 @@ export default function AbonnementsPage() {
                   placeholder="0"
                   value={salaireMensuel}
                   onChange={(e) => setSalaireMensuel(e.target.value)}
-                  className="h-9 pr-8 bg-[#0A0A0A] border-[rgba(255,255,255,0.06)] focus:border-[#0ACF83]"
+                  className="h-9 pr-8 bg-[var(--background)] border-[var(--border)] focus:border-[var(--brand-accent)]"
                 />
-                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-[#767676]">
+                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-[var(--muted-foreground)]">
                   €
                 </span>
               </div>
               {salaireDepasse && (
-                <p className="mt-1.5 text-[11px] text-[#EF9F27] max-w-xs leading-snug">
+                <p className="mt-1.5 text-[11px] text-[amber-500] max-w-xs leading-snug">
                   Ce salaire depasse le maximum viable — tu seras a <Amount value={soldeFinProjection} compact /> dans 6 mois
                 </p>
               )}
@@ -1034,7 +1034,7 @@ export default function AbonnementsPage() {
                 checked={inclureCA}
                 onCheckedChange={(v: boolean) => setInclureCA(v)}
               />
-              <label className="text-xs text-[#767676]">
+              <label className="text-xs text-[var(--muted-foreground)]">
                 Inclure les paiements signes et en attente
               </label>
             </div>
@@ -1043,8 +1043,8 @@ export default function AbonnementsPage() {
         <CardContent className="space-y-4">
           <div className="grid gap-3 md:grid-cols-2">
             {/* Salaire max viable sur 6 mois */}
-            <div className="rounded-lg border border-[rgba(255,255,255,0.06)] bg-[#0A0A0A] px-4 py-3">
-              <div className="text-[11px] uppercase tracking-wide text-[#767676]">
+            <div className="rounded-lg border border-[var(--border)] bg-[var(--background)] px-4 py-3">
+              <div className="text-[11px] uppercase tracking-wide text-[var(--muted-foreground)]">
                 Salaire max viable sur 6 mois
               </div>
               {tresorerieInsuffisante ? (
@@ -1056,23 +1056,23 @@ export default function AbonnementsPage() {
                   <div
                     className={`mt-0.5 text-3xl font-bold leading-none ${
                       salaireDepasse
-                        ? "text-[#EF9F27]"
+                        ? "text-[amber-500]"
                         : salaireDansLeBudget
-                          ? "text-[#0ACF83]"
+                          ? "text-[var(--brand-accent)]"
                           : "text-white"
                     }`}
                   >
                     <Amount value={salaireMaxViable} compact />
-                    <span className="ml-1 text-base font-medium text-[#767676]">
+                    <span className="ml-1 text-base font-medium text-[var(--muted-foreground)]">
                       /mois
                     </span>
                   </div>
-                  <div className="mt-1 text-[11px] text-[#767676]">
+                  <div className="mt-1 text-[11px] text-[var(--muted-foreground)]">
                     Pour arriver a 0 € en {moisFinLabel}
                   </div>
                   <div
                     className={`mt-0.5 text-[11px] ${
-                      inclureCA ? "text-[#0ACF83]" : "text-[#767676]"
+                      inclureCA ? "text-[var(--brand-accent)]" : "text-[var(--muted-foreground)]"
                     }`}
                   >
                     {inclureCA
@@ -1084,12 +1084,12 @@ export default function AbonnementsPage() {
             </div>
 
             {/* Objectif de signature : CA a signer pour mois+7 -> mois+12 */}
-            <div className="rounded-lg border border-[rgba(255,255,255,0.06)] bg-[#0A0A0A] px-4 py-3">
-              <div className="text-[11px] uppercase tracking-wide text-[#767676]">
+            <div className="rounded-lg border border-[var(--border)] bg-[var(--background)] px-4 py-3">
+              <div className="text-[11px] uppercase tracking-wide text-[var(--muted-foreground)]">
                 A signer d&apos;ici 6 mois
               </div>
               {objectifSignature.caASigner === 0 ? (
-                <div className="mt-1 text-2xl font-bold leading-none text-[#0ACF83]">
+                <div className="mt-1 text-2xl font-bold leading-none text-[var(--brand-accent)]">
                   Couvert ✓
                 </div>
               ) : (
@@ -1097,13 +1097,13 @@ export default function AbonnementsPage() {
                   <div className="mt-0.5 text-3xl font-bold leading-none text-white">
                     <Amount value={objectifSignature.caASigner} compact />
                   </div>
-                  <div className="mt-1 text-[11px] text-[#767676]">
+                  <div className="mt-1 text-[11px] text-[var(--muted-foreground)]">
                     Pour maintenir <Amount value={objectifSignature.salaire} compact />/mois sur les 6 mois suivants
                   </div>
                 </>
               )}
               {objectifSignature.caDejaPrevu > 0 && (
-                <div className="mt-1 text-[11px] text-[#0ACF83]">
+                <div className="mt-1 text-[11px] text-[var(--brand-accent)]">
                   <Amount value={objectifSignature.caDejaPrevu} compact /> deja signes
                 </div>
               )}
@@ -1113,19 +1113,19 @@ export default function AbonnementsPage() {
             <AreaChart data={projectionData} margin={{ top: 8, right: 8, left: -10, bottom: 0 }}>
               <defs>
                 <linearGradient id="projFillGradient" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#0ACF83" stopOpacity={0.2} />
-                  <stop offset={`${gradientOffset * 100}%`} stopColor="#0ACF83" stopOpacity={0.02} />
+                  <stop offset="0%" stopColor="var(--brand-accent)" stopOpacity={0.2} />
+                  <stop offset={`${gradientOffset * 100}%`} stopColor="var(--brand-accent)" stopOpacity={0.02} />
                   <stop offset={`${gradientOffset * 100}%`} stopColor="#EF4444" stopOpacity={0.02} />
                   <stop offset="100%" stopColor="#EF4444" stopOpacity={0.2} />
                 </linearGradient>
                 <linearGradient id="projStrokeGradient" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset={`${gradientOffset * 100}%`} stopColor="#0ACF83" />
+                  <stop offset={`${gradientOffset * 100}%`} stopColor="var(--brand-accent)" />
                   <stop offset={`${gradientOffset * 100}%`} stopColor="#EF4444" />
                 </linearGradient>
               </defs>
               <CartesianGrid
                 strokeDasharray="3 3"
-                stroke="rgba(255,255,255,0.06)"
+                stroke="var(--border)"
                 vertical={false}
               />
               <XAxis
@@ -1152,7 +1152,7 @@ export default function AbonnementsPage() {
                       x={xn}
                       y={yn + 14}
                       textAnchor="middle"
-                      fill={isCurrent ? "#5A5A5A" : "#767676"}
+                      fill={isCurrent ? "#5A5A5A" : "var(--muted-foreground)"}
                       fontSize={12}
                       fontStyle={isCurrent ? "italic" : "normal"}
                     >
@@ -1164,7 +1164,7 @@ export default function AbonnementsPage() {
                 tickLine={false}
               />
               <YAxis
-                tick={{ fill: "#767676", fontSize: 12 }}
+                tick={{ fill: "var(--muted-foreground)", fontSize: 12 }}
                 axisLine={false}
                 tickLine={false}
                 tickFormatter={(v: number) => {
@@ -1173,7 +1173,7 @@ export default function AbonnementsPage() {
                 }}
               />
               <ReferenceLine y={0} stroke="#EF4444" strokeDasharray="6 4" strokeOpacity={0.4} />
-              <Tooltip content={<ProjectionTooltip />} cursor={{ stroke: "rgba(255,255,255,0.1)" }} />
+              <Tooltip content={<ProjectionTooltip />} cursor={{ stroke: "white/10" }} />
               <Area
                 type="monotone"
                 dataKey="soldeFin"
@@ -1184,9 +1184,9 @@ export default function AbonnementsPage() {
                   const { cx, cy, payload, index } = props as { cx?: number; cy?: number; payload?: { soldeFin: number; isCurrentMonth?: boolean }; index?: number };
                   if (cx == null || cy == null) return <></>;
                   const color = payload?.isCurrentMonth
-                    ? "#767676"
+                    ? "var(--muted-foreground)"
                     : (payload?.soldeFin ?? 0) >= 0
-                      ? "#0ACF83"
+                      ? "var(--brand-accent)"
                       : "#EF4444";
                   return (
                     <circle
@@ -1195,7 +1195,7 @@ export default function AbonnementsPage() {
                       cy={cy}
                       r={4}
                       fill={color}
-                      stroke="#0A0A0A"
+                      stroke="var(--background)"
                       strokeWidth={2}
                     />
                   );
@@ -1204,9 +1204,9 @@ export default function AbonnementsPage() {
                   const { cx, cy, payload } = props as { cx?: number; cy?: number; payload?: { soldeFin: number; isCurrentMonth?: boolean } };
                   if (cx == null || cy == null) return <></>;
                   const color = payload?.isCurrentMonth
-                    ? "#767676"
+                    ? "var(--muted-foreground)"
                     : (payload?.soldeFin ?? 0) >= 0
-                      ? "#0ACF83"
+                      ? "var(--brand-accent)"
                       : "#EF4444";
                   return (
                     <circle
@@ -1214,7 +1214,7 @@ export default function AbonnementsPage() {
                       cy={cy}
                       r={5}
                       fill={color}
-                      stroke="#0A0A0A"
+                      stroke="var(--background)"
                       strokeWidth={2}
                     />
                   );

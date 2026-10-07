@@ -750,7 +750,7 @@ export default function DashboardPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold font-heading">Dashboard</h1>
-          <p className="text-[#767676]">
+          <p className="text-[var(--muted-foreground)]">
             Vue d&apos;ensemble de votre activite freelance.
           </p>
         </div>
@@ -792,7 +792,7 @@ export default function DashboardPage() {
           </CardHeader>
           <CardContent>
             {filteredSessions.length === 0 ? (
-              <p className="text-sm text-[#767676]">
+              <p className="text-sm text-[var(--muted-foreground)]">
                 Aucune heure loguee {sessionPeriod === "today" ? "aujourd'hui" : sessionPeriod === "week" ? "cette semaine" : "ce mois"}
               </p>
             ) : (
@@ -800,23 +800,23 @@ export default function DashboardPage() {
                 <p className="text-2xl font-bold">{totalHeuresPeriod}h</p>
                 {valeurTempsFacturable > 0 && (
                   <div className="flex items-center gap-1.5">
-                    <p className="text-sm" style={{ color: "#0ACF83" }}>
+                    <p className="text-sm" style={{ color: "var(--brand-accent)" }}>
                       Valeur temps facturable : <Amount value={Math.round(valeurTempsFacturable)} />
                     </p>
                     <Tooltip>
                       <TooltipTrigger
                         render={
-                          <button className="text-[#767676] hover:text-[#0ACF83] transition">
+                          <button className="text-[var(--muted-foreground)] hover:text-[var(--brand-accent)] transition">
                             <Info className="size-3.5" />
                           </button>
                         }
                       />
                       <TooltipContent
                         side="right"
-                        className="max-w-xs !bg-[#1A1A1A] !text-white border border-[#2A2A2A] !px-3 !py-2"
+                        className="max-w-xs !bg-[var(--card)] !text-white border border-[#2A2A2A] !px-3 !py-2"
                       >
                         <div className="space-y-1 min-w-[180px]">
-                          <p className="text-[11px] font-medium text-[#767676] mb-1.5">
+                          <p className="text-[11px] font-medium text-[var(--muted-foreground)] mb-1.5">
                             Détail par projet
                           </p>
                           {valeurTempsBreakdown.list.map((p) => (
@@ -828,7 +828,7 @@ export default function DashboardPage() {
                               <Amount
                                 value={Math.round(p.valeur)}
                                 className="font-medium"
-                                style={{ color: "#0ACF83" }}
+                                style={{ color: "var(--brand-accent)" }}
                               />
                             </div>
                           ))}
@@ -865,7 +865,7 @@ export default function DashboardPage() {
                   </TableBody>
                 </Table>
                 {filteredSessions.length > 15 && (
-                  <p className="text-xs text-[#767676] text-center">
+                  <p className="text-xs text-[var(--muted-foreground)] text-center">
                     +{filteredSessions.length - 15} autres sessions
                   </p>
                 )}
@@ -906,15 +906,15 @@ export default function DashboardPage() {
                   const amberPct = 100 - greenPct;
                   return (
                     <div className="space-y-1.5">
-                      <div className="relative h-2.5 w-full rounded-full bg-[#0F0F0F] overflow-hidden flex">
+                      <div className="relative h-2.5 w-full rounded-full bg-[var(--brand-surface-hover)] overflow-hidden flex">
                         {/* Segment vert — objectif atteint */}
                         <div
-                          className="h-full bg-[#0ACF83]"
+                          className="h-full bg-[var(--brand-accent)]"
                           style={{ width: `${greenPct}%` }}
                         />
                         {/* Segment amber — dépassement */}
                         <div
-                          className="h-full bg-[#EF9F27]"
+                          className="h-full bg-[amber-500]"
                           style={{ width: `${amberPct}%` }}
                         />
                         {/* Encoche blanche à la limite de l'objectif */}
@@ -931,7 +931,7 @@ export default function DashboardPage() {
                           }}
                         />
                       </div>
-                      <p className="text-xs text-[#767676]">
+                      <p className="text-xs text-[var(--muted-foreground)]">
                         <span className="text-brand-accent"><Amount value={caEncaisse} /> payés</span>
                         {caEnAttente > 0 && (
                           <>
@@ -944,7 +944,7 @@ export default function DashboardPage() {
                       </p>
                       <div
                         className="inline-flex rounded px-1.5 py-0.5 text-[11px] font-medium"
-                        style={{ backgroundColor: "#EF9F2720", color: "#EF9F27" }}
+                        style={{ backgroundColor: "amber-50020", color: "amber-500" }}
                       >
                         +<Amount value={depassement} /> au-dessus de l&apos;objectif ({Math.round(pctReel)}%)
                       </div>
@@ -963,7 +963,7 @@ export default function DashboardPage() {
                 return (
                   <div className="space-y-1.5">
                     <div className="relative">
-                      <div className="h-2.5 w-full rounded-full bg-[#0F0F0F] overflow-hidden flex">
+                      <div className="h-2.5 w-full rounded-full bg-[var(--brand-surface-hover)] overflow-hidden flex">
                         <div
                           className="h-full bg-brand-accent transition-all"
                           style={{ width: `${pctPaye}%` }}
@@ -999,7 +999,7 @@ export default function DashboardPage() {
                         </TooltipContent>
                       </Tooltip>
                     </div>
-                    <p className="text-xs text-[#767676]">
+                    <p className="text-xs text-[var(--muted-foreground)]">
                       <span className="text-brand-accent"><Amount value={caEncaisse} /> payés</span>
                       {caEnAttente > 0 && (
                         <>
@@ -1022,18 +1022,18 @@ export default function DashboardPage() {
                       if (ecart > 5) {
                         rythmeLabel = "En avance";
                         RythmeIcon = TrendingUp;
-                        rythmeColor = "#0ACF83";
+                        rythmeColor = "var(--brand-accent)";
                       } else if (ecart < -5) {
                         rythmeLabel = "En retard";
                         RythmeIcon = TrendingDown;
-                        rythmeColor = "#EF9F27";
+                        rythmeColor = "amber-500";
                       } else {
                         rythmeLabel = "Dans les temps";
                         RythmeIcon = null;
-                        rythmeColor = "#767676";
+                        rythmeColor = "var(--muted-foreground)";
                       }
                       return (
-                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-[#767676]">
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-[var(--muted-foreground)]">
                           <span className="inline-flex items-center gap-1">
                             <Clock className="size-3" />
                             <span className="text-white font-medium">{Math.round(pctAnneeEcoulee)}%</span>
@@ -1078,7 +1078,7 @@ export default function DashboardPage() {
                 const pctSigne = total > 0 ? (caDevise / total) * 100 : 0;
                 return (
                   <div className="space-y-1.5">
-                    <div className="h-2.5 w-full rounded-full bg-[#0F0F0F] overflow-hidden flex">
+                    <div className="h-2.5 w-full rounded-full bg-[var(--brand-surface-hover)] overflow-hidden flex">
                       <div
                         className="h-full bg-brand-accent transition-all"
                         style={{ width: `${pctPaye}%` }}
@@ -1092,7 +1092,7 @@ export default function DashboardPage() {
                         style={{ width: `${pctSigne}%` }}
                       />
                     </div>
-                    <p className="text-xs text-[#767676]">
+                    <p className="text-xs text-[var(--muted-foreground)]">
                       <span className="text-brand-accent"><Amount value={caEncaisse} /> payés</span>
                       {caEnAttente > 0 && (
                         <>
@@ -1105,7 +1105,7 @@ export default function DashboardPage() {
                     </p>
                     <Link
                       href="/objectifs"
-                      className="text-xs text-[#767676] hover:text-brand-accent transition underline-offset-2 hover:underline"
+                      className="text-xs text-[var(--muted-foreground)] hover:text-brand-accent transition underline-offset-2 hover:underline"
                     >
                       Aucun objectif défini
                     </Link>
@@ -1113,7 +1113,7 @@ export default function DashboardPage() {
                 );
               })()
             ) : (
-              <p className="text-xs text-[#767676]">
+              <p className="text-xs text-[var(--muted-foreground)]">
                 <span className="text-brand-accent"><Amount value={caEncaisse} /> payés</span>
                 {caEnAttente > 0 && (
                   <>
@@ -1148,7 +1148,7 @@ export default function DashboardPage() {
                   <p className="text-xl font-bold text-white">
                     {netReel ? <Amount value={netReel.montant} /> : "—"}
                   </p>
-                  <p className="text-xs text-[#767676] mt-0.5">
+                  <p className="text-xs text-[var(--muted-foreground)] mt-0.5">
                     {netPeriod.rangeLabel} · {netReel?.mois ?? 0} mois (paye + en attente)
                   </p>
                 </div>
@@ -1156,12 +1156,12 @@ export default function DashboardPage() {
                 {/* Divider + Net à venir */}
                 {netAVenir && (
                   <>
-                    <div className="h-px bg-[rgba(255,255,255,0.06)]" />
+                    <div className="h-px bg-[var(--border)]" />
                     <div>
                       <p className="text-lg font-bold text-brand-accent">
                         <Amount value={netAVenir.montant} />
                       </p>
-                      <p className="text-xs text-[#767676] mt-0.5">
+                      <p className="text-xs text-[var(--muted-foreground)] mt-0.5">
                         Moyenne jan → {netAVenir.dernierMoisLabel} (paye + signe)
                       </p>
                     </div>
@@ -1171,12 +1171,12 @@ export default function DashboardPage() {
                 {/* Divider + Net année complète (CA net / 12) */}
                 {netAnneeComplete !== null && (
                   <>
-                    <div className="h-px bg-[rgba(255,255,255,0.06)]" />
+                    <div className="h-px bg-[var(--border)]" />
                     <div>
                       <p className="text-lg font-bold text-brand-accent/70">
                         <Amount value={netAnneeComplete} />
                       </p>
-                      <p className="text-xs text-[#767676] mt-0.5">
+                      <p className="text-xs text-[var(--muted-foreground)] mt-0.5">
                         Moyenne sur 12 mois (CA net / 12)
                       </p>
                     </div>
@@ -1199,7 +1199,7 @@ export default function DashboardPage() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="space-y-0.5 text-xs text-[#767676]">
+            <div className="space-y-0.5 text-xs text-[var(--muted-foreground)]">
               {totalProvisions > 0 && (
                 <p>
                   Provisions : <span className="text-red-400">-<Amount value={totalProvisions} /></span>
@@ -1207,7 +1207,7 @@ export default function DashboardPage() {
               )}
               <p>
                 Solde disponible :{" "}
-                <Amount value={soldeDisponible} style={{ color: "#0ACF83" }} />
+                <Amount value={soldeDisponible} style={{ color: "var(--brand-accent)" }} />
               </p>
               <p>
                 Salaire versable /6m :{" "}
@@ -1222,7 +1222,7 @@ export default function DashboardPage() {
                   MAJ : {new Date(soldeUpdatedAt).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}
                 </p>
               )}
-              <p className="mt-0.5" style={{ fontSize: "11px", color: "#767676" }}>
+              <p className="mt-0.5" style={{ fontSize: "11px", color: "var(--muted-foreground)" }}>
                 Synchronise via Qonto
               </p>
             </div>
@@ -1241,14 +1241,14 @@ export default function DashboardPage() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-xs text-[#767676]">
+            <p className="text-xs text-[var(--muted-foreground)]">
               {(joursSignes * 8).toFixed(0)}h equivalentes
             </p>
             {tjmMoyenPondere && (
               <Tooltip>
                 <TooltipTrigger
                   render={
-                    <p className="mt-1 text-xs font-medium cursor-default" style={{ color: "#0ACF83" }}>
+                    <p className="mt-1 text-xs font-medium cursor-default" style={{ color: "var(--brand-accent)" }}>
                       TJM moyen : <span className={isHidden ? "blur-sm select-none" : ""}>{tjmMoyenPondere.valeur} €/j</span>
                     </p>
                   }
@@ -1260,15 +1260,15 @@ export default function DashboardPage() {
             )}
             {joursRestantsInfo.nbDevisEnCours > 0 && (
               joursRestantsInfo.jours < 0.05 ? (
-                <p className="mt-1 text-xs font-medium" style={{ color: "#0ACF83" }}>
+                <p className="mt-1 text-xs font-medium" style={{ color: "var(--brand-accent)" }}>
                   Tout est realise ✓
                 </p>
               ) : (
                 <>
-                  <p className="mt-1 text-xs font-medium" style={{ color: "#0ACF83" }}>
+                  <p className="mt-1 text-xs font-medium" style={{ color: "var(--brand-accent)" }}>
                     Jours restants : {joursRestantsInfo.jours.toFixed(1)} j
                   </p>
-                  <p className="text-[11px] text-[#767676]">
+                  <p className="text-[11px] text-[var(--muted-foreground)]">
                     soit {joursRestantsInfo.heures.toFixed(0)}h a facturer
                   </p>
                 </>

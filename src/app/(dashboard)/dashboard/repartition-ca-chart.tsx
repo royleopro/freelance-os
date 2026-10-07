@@ -35,10 +35,10 @@ function CustomTooltip({
   if (!active || !payload?.[0]) return null;
   const d = payload[0].payload;
   return (
-    <div className="rounded-lg border border-[rgba(255,255,255,0.06)] bg-[#1A1A1A] px-3 py-2 text-sm shadow-md">
+    <div className="rounded-lg border border-[var(--border)] bg-[var(--card)] px-3 py-2 text-sm shadow-md">
       <p className="font-medium text-white mb-0.5">{d.nom}</p>
-      <p className={`text-[#0ACF83]${isHidden ? " blur-sm select-none" : ""}`}>{formatEuro(d.montant)}</p>
-      <p className="text-[#767676]">{(d.percent * 100).toFixed(0)}%</p>
+      <p className={`text-[var(--brand-accent)]${isHidden ? " blur-sm select-none" : ""}`}>{formatEuro(d.montant)}</p>
+      <p className="text-[var(--muted-foreground)]">{(d.percent * 100).toFixed(0)}%</p>
     </div>
   );
 }
@@ -64,7 +64,7 @@ export function RepartitionCAChart({ data }: { data: ProjetCA[] }) {
 
   if (sorted.length === 0) {
     return (
-      <div className="flex items-center justify-center h-[250px] text-sm text-[#767676]">
+      <div className="flex items-center justify-center h-[250px] text-sm text-[var(--muted-foreground)]">
         Aucune donnee
       </div>
     );
@@ -100,11 +100,11 @@ export function RepartitionCAChart({ data }: { data: ProjetCA[] }) {
               style={{ backgroundColor: colors[i] }}
             />
             <span className="text-white truncate flex-1">{item.nom}</span>
-            <span className={`text-[#767676] shrink-0${isHidden ? " blur-sm select-none" : ""}`}>{formatEuro(item.montant)}</span>
+            <span className={`text-[var(--muted-foreground)] shrink-0${isHidden ? " blur-sm select-none" : ""}`}>{formatEuro(item.montant)}</span>
           </div>
         ))}
         {sorted.length > 6 && (
-          <p className="text-xs text-[#767676] pl-[18px]">
+          <p className="text-xs text-[var(--muted-foreground)] pl-[18px]">
             +{sorted.length - 6} autres
           </p>
         )}

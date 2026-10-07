@@ -10,13 +10,13 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-brand-accent text-[#0A0A0A] font-semibold hover:bg-brand-accent-hover [a]:hover:bg-brand-accent-hover",
+        default: "bg-brand-accent text-[var(--background)] font-semibold hover:bg-brand-accent-hover [a]:hover:bg-brand-accent-hover",
         outline:
-          "border-[rgba(255,255,255,0.12)] bg-transparent text-white hover:bg-[rgba(255,255,255,0.04)] hover:text-white aria-expanded:bg-[rgba(255,255,255,0.04)]",
+          "border-[rgba(255,255,255,0.12)] bg-transparent text-white hover:bg-[white/5] hover:text-white aria-expanded:bg-[white/5]",
         secondary:
-          "bg-[#1A1A1A] text-white border-[rgba(255,255,255,0.06)] hover:bg-[#222222] aria-expanded:bg-[#222222]",
+          "bg-[var(--card)] text-white border-[var(--border)] hover:bg-[#222222] aria-expanded:bg-[#222222]",
         ghost:
-          "hover:bg-[rgba(255,255,255,0.04)] hover:text-white aria-expanded:bg-[rgba(255,255,255,0.04)]",
+          "hover:bg-[white/5] hover:text-white aria-expanded:bg-[white/5]",
         destructive:
           "bg-[rgba(239,68,68,0.15)] text-red-400 hover:bg-[rgba(239,68,68,0.25)] focus-visible:border-red-500/40 focus-visible:ring-red-500/20",
         link: "text-brand-accent underline-offset-4 hover:underline",

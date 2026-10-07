@@ -863,7 +863,7 @@ export default function RapportPage() {
       </div>
 
       {/* Toggle valeur temps */}
-      <div className="flex items-center gap-3 rounded-lg border border-[rgba(255,255,255,0.06)] bg-[#0F0F0F] px-4 py-3">
+      <div className="flex items-center gap-3 rounded-lg border border-[var(--border)] bg-[var(--brand-surface-hover)] px-4 py-3">
         <Switch
           id="valeur-temps-toggle"
           checked={includeValeurTemps}
@@ -883,7 +883,7 @@ export default function RapportPage() {
       {/* Aperçu */}
       <div className="space-y-6">
         {/* Header de rapport */}
-        <div className="flex items-center justify-between border-b border-[rgba(255,255,255,0.06)] pb-4">
+        <div className="flex items-center justify-between border-b border-[var(--border)] pb-4">
           <div>
             <h2 className="text-xl font-bold font-heading">
               Rapport {periodTypeLabel(periodType)} — {label}
@@ -923,13 +923,13 @@ export default function RapportPage() {
                   <span className="text-muted-foreground">
                     Objectif : <Amount value={caPaye} /> / <Amount value={objectifPeriode} />
                   </span>
-                  <span className="font-medium text-[#0ACF83]">
+                  <span className="font-medium text-[var(--brand-accent)]">
                     {pctObjectif.toFixed(0)}%
                   </span>
                 </div>
-                <div className="h-2 w-full overflow-hidden rounded-full bg-[#0F0F0F]">
+                <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--brand-surface-hover)]">
                   <div
-                    className="h-full rounded-full bg-[#0ACF83]"
+                    className="h-full rounded-full bg-[var(--brand-accent)]"
                     style={{
                       width: `${Math.max(0, Math.min(pctObjectif, 100))}%`,
                     }}
@@ -1077,11 +1077,11 @@ function KPI({
   accent?: boolean;
 }) {
   return (
-    <div className="rounded-lg border border-[rgba(255,255,255,0.06)] bg-[#0F0F0F] p-4">
+    <div className="rounded-lg border border-[var(--border)] bg-[var(--brand-surface-hover)] p-4">
       <div className="text-xs text-muted-foreground">{label}</div>
       <div
         className={`mt-1 text-xl font-bold ${
-          accent ? "text-[#0ACF83]" : "text-white"
+          accent ? "text-[var(--brand-accent)]" : "text-white"
         }`}
       >
         {value}
@@ -1099,7 +1099,7 @@ function MiniBarChart({ data }: { data: { label: string; value: number }[] }) {
       <div className="mb-2 text-xs font-medium text-muted-foreground">
         CA payé par période
       </div>
-      <div className="flex h-32 items-end gap-2 rounded-lg border border-[rgba(255,255,255,0.06)] bg-[#0F0F0F] p-3">
+      <div className="flex h-32 items-end gap-2 rounded-lg border border-[var(--border)] bg-[var(--brand-surface-hover)] p-3">
         {data.map((d, i) => {
           const h = (d.value / max) * 100;
           return (
@@ -1108,7 +1108,7 @@ function MiniBarChart({ data }: { data: { label: string; value: number }[] }) {
                 {d.value > 0 ? <Amount value={d.value} compact /> : ""}
               </div>
               <div
-                className="w-full rounded-t bg-[#0ACF83]"
+                className="w-full rounded-t bg-[var(--brand-accent)]"
                 style={{ height: `${h}%`, minHeight: d.value > 0 ? 2 : 0 }}
               />
               <div className="text-[10px] text-muted-foreground">{d.label}</div>
@@ -1125,9 +1125,9 @@ function DonutLegend({ data }: { data: { label: string; value: number }[] }) {
   if (total === 0) return null;
 
   const colors = [
-    "#0ACF83",
+    "var(--brand-accent)",
     "#2E8AFF",
-    "#EF9F27",
+    "amber-500",
     "#EF4444",
     "#9333EA",
     "#9CA3AF",
@@ -1150,7 +1150,7 @@ function DonutLegend({ data }: { data: { label: string; value: number }[] }) {
         className="relative size-32 shrink-0 rounded-full"
         style={{ background: `conic-gradient(${stops})` }}
       >
-        <div className="absolute inset-[22%] rounded-full bg-[#0A0A0A]" />
+        <div className="absolute inset-[22%] rounded-full bg-[var(--background)]" />
       </div>
       <div className="flex-1 space-y-1.5">
         {data.map((d, i) => {

@@ -60,9 +60,9 @@ export function AppSidebar() {
 
   return (
     <Sidebar>
-      <SidebarHeader className="border-b border-[rgba(255,255,255,0.06)] px-6 py-4">
+      <SidebarHeader className="border-b border-[var(--border)] px-6 py-4">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-accent text-[#0A0A0A] text-sm font-bold">
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-accent text-[var(--background)] text-sm font-bold">
             F
           </div>
           <span className="font-heading font-semibold text-sm tracking-tight">Freelance OS</span>
@@ -82,8 +82,8 @@ export function AppSidebar() {
                       isActive={isActive}
                       className={
                         isActive
-                          ? "bg-[rgba(10,207,131,0.1)] text-brand-accent font-medium"
-                          : "text-brand-muted hover:bg-[rgba(255,255,255,0.04)] hover:text-white"
+                          ? "bg-[emerald-500/10] text-brand-accent font-medium"
+                          : "text-brand-muted hover:bg-[white/5] hover:text-white"
                       }
                     >
                       <item.icon className="h-4 w-4" />
@@ -97,10 +97,10 @@ export function AppSidebar() {
         </SidebarGroup>
       </SidebarContent>
 
-      <SidebarFooter className="border-t border-[rgba(255,255,255,0.06)] p-4">
+      <SidebarFooter className="border-t border-[var(--border)] p-4">
         <button
           onClick={handleSignOut}
-          className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-sm text-brand-muted transition hover:bg-[rgba(255,255,255,0.04)] hover:text-white"
+          className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-sm text-brand-muted transition hover:bg-[white/5] hover:text-white"
         >
           <LogOut className="h-4 w-4" />
           <span>Se déconnecter</span>

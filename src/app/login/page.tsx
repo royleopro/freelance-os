@@ -33,10 +33,10 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#0A0A0A]">
+    <div className="flex min-h-screen items-center justify-center bg-[var(--background)]">
       <div className="w-full max-w-sm space-y-8 px-6">
         <div className="flex flex-col items-center gap-3">
-          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#0ACF83] text-[#0A0A0A] text-lg font-bold">
+          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[var(--brand-accent)] text-[var(--background)] text-lg font-bold">
             F
           </div>
           <h1 className="font-heading text-xl font-semibold tracking-tight text-white">
@@ -48,7 +48,7 @@ export default function LoginPage() {
           <div className="space-y-2">
             <label
               htmlFor="email"
-              className="block text-sm font-medium text-[#A1A1AA]"
+              className="block text-sm font-medium text-[zinc-400]"
             >
               Email
             </label>
@@ -58,7 +58,7 @@ export default function LoginPage() {
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full rounded-lg border border-[rgba(255,255,255,0.08)] bg-[rgba(255,255,255,0.04)] px-3 py-2.5 text-sm text-white placeholder-[#52525B] outline-none transition focus:border-[#0ACF83] focus:ring-1 focus:ring-[#0ACF83]"
+              className="w-full rounded-lg border border-[var(--input)] bg-[white/5] px-3 py-2.5 text-sm text-white placeholder-[zinc-600] outline-none transition focus:border-[var(--brand-accent)] focus:ring-1 focus:ring-[var(--brand-accent)]"
               placeholder="email@exemple.com"
             />
           </div>
@@ -66,7 +66,7 @@ export default function LoginPage() {
           <div className="space-y-2">
             <label
               htmlFor="password"
-              className="block text-sm font-medium text-[#A1A1AA]"
+              className="block text-sm font-medium text-[zinc-400]"
             >
               Mot de passe
             </label>
@@ -76,7 +76,7 @@ export default function LoginPage() {
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full rounded-lg border border-[rgba(255,255,255,0.08)] bg-[rgba(255,255,255,0.04)] px-3 py-2.5 text-sm text-white placeholder-[#52525B] outline-none transition focus:border-[#0ACF83] focus:ring-1 focus:ring-[#0ACF83]"
+              className="w-full rounded-lg border border-[var(--input)] bg-[white/5] px-3 py-2.5 text-sm text-white placeholder-[zinc-600] outline-none transition focus:border-[var(--brand-accent)] focus:ring-1 focus:ring-[var(--brand-accent)]"
               placeholder="Mot de passe"
             />
           </div>
@@ -88,7 +88,7 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full rounded-lg bg-[#0ACF83] px-4 py-2.5 text-sm font-semibold text-[#0A0A0A] transition hover:bg-[#0ACF83]/90 disabled:opacity-50"
+            className="w-full rounded-lg bg-[var(--brand-accent)] px-4 py-2.5 text-sm font-semibold text-[var(--background)] transition hover:bg-[var(--brand-accent)]/90 disabled:opacity-50"
           >
             {loading ? "Connexion..." : "Se connecter"}
           </button>

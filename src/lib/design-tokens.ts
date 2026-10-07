@@ -8,42 +8,42 @@
 export const tokens = {
   colors: {
     semantic: {
-      primary: "#0ACF83",
-      primaryForeground: "#0A0A0A",
-      destructive: "#ef4444",
+      primary: "var(--brand-accent)",
+      primaryForeground: "var(--background)",
+      destructive: "var(--destructive)",
       destructiveForeground: "#FFFFFF",
-      border: "rgba(255,255,255,0.06)",
-      input: "rgba(255,255,255,0.08)",
-      ring: "#0ACF83",
-      card: "#1A1A1A",
-      muted: "#767676",
+      border: "var(--border)",
+      input: "var(--input)",
+      ring: "var(--brand-accent)",
+      card: "var(--card)",
+      muted: "var(--muted-foreground)",
     },
     brand: {
-      accent: "#0ACF83",
-      accentHover: "#08b872",
-      muted: "#767676",
-      surface: "#1A1A1A",
-      bg: "#0A0A0A",
+      accent: "var(--brand-accent)",
+      accentHover: "var(--brand-accent-hover)",
+      muted: "var(--muted-foreground)",
+      surface: "var(--card)",
+      bg: "var(--background)",
     },
     status: {
       success: {
         light: "rgba(16,185,129,0.2)",     // emerald-500/20
-        dark: "#10b981",                    // emerald-400
+        dark: "emerald-500",                    // emerald-400
         border: "rgba(16,185,129,0.3)",    // emerald-500/30
       },
       error: {
         light: "rgba(239,68,68,0.2)",      // red-500/20
-        dark: "#f87171",                    // red-400
+        dark: "red-400",                    // red-400
         border: "rgba(239,68,68,0.3)",     // red-500/30
       },
       warning: {
         light: "rgba(217,119,6,0.2)",      // amber-500/20
-        dark: "#fbbf24",                    // amber-400
+        dark: "amber-400",                    // amber-400
         border: "rgba(217,119,6,0.3)",     // amber-500/30
       },
       info: {
         light: "rgba(59,130,246,0.2)",     // blue-500/20
-        dark: "#60a5fa",                    // blue-400
+        dark: "blue-400",                    // blue-400
         border: "rgba(59,130,246,0.3)",    // blue-500/30
       },
     },

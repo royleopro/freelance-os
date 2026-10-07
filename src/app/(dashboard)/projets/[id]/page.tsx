@@ -618,7 +618,7 @@ export default function ProjetDetailPage() {
                   <Tooltip>
                     <TooltipTrigger
                       render={
-                        <p className="font-medium cursor-default" style={{ color: "#0ACF83" }}>
+                        <p className="font-medium cursor-default" style={{ color: "var(--brand-accent)" }}>
                           <Amount value={tjmDevis.valeur} />/j
                         </p>
                       }
@@ -741,7 +741,7 @@ export default function ProjetDetailPage() {
                       onClick={saveDescription}
                       disabled={savingDescription}
                       className="text-xs hover:text-foreground transition-colors cursor-pointer flex items-center gap-1"
-                      style={{ color: "#0ACF83" }}
+                      style={{ color: "var(--brand-accent)" }}
                     >
                       <Check className="size-3" />
                       {savingDescription ? "..." : "Enregistrer"}

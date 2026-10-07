@@ -464,7 +464,7 @@ export default function ProjetsPage() {
                   {filteredProjets.map((projet) => {
                     const config = statutConfig[projet.statut];
                     const isClient = projet.type === "client";
-                    const naCell = <span style={{ color: "#2A2A2A" }}>—</span>;
+                    const naCell = <span style={{ color: "rgb(82, 82, 82)" }}>—</span>;
                     return (
                       <TableRow key={projet.id} className="group">
                         <TableCell>
@@ -517,7 +517,7 @@ export default function ProjetsPage() {
                               </TooltipContent>
                             </Tooltip>
                           ) : (
-                            <span className="text-[#767676]">—</span>
+                            <span className="text-[var(--muted-foreground)]">—</span>
                           )}
                         </TableCell>
                         <TableCell className="text-right font-medium">

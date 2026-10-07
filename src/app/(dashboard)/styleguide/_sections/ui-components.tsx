@@ -28,7 +28,7 @@ export function UIComponentsSection() {
         <h3 className="text-lg font-semibold mb-6">Buttons</h3>
         <div className="space-y-6">
           <div>
-            <h4 className="text-sm font-medium text-[#767676] mb-3">Variants</h4>
+            <h4 className="text-sm font-medium text-[var(--muted-foreground)] mb-3">Variants</h4>
             <div className="flex flex-wrap gap-2">
               <Button>Default</Button>
               <Button variant="secondary">Secondary</Button>
@@ -39,7 +39,7 @@ export function UIComponentsSection() {
             </div>
           </div>
           <div>
-            <h4 className="text-sm font-medium text-[#767676] mb-3">Sizes</h4>
+            <h4 className="text-sm font-medium text-[var(--muted-foreground)] mb-3">Sizes</h4>
             <div className="flex flex-wrap gap-2 items-center">
               <Button size="xs">XS</Button>
               <Button size="sm">SM</Button>
@@ -176,9 +176,9 @@ export function UIComponentsSection() {
       {/* Separator */}
       <div>
         <h3 className="text-lg font-semibold mb-6">Separator</h3>
-        <p className="text-sm text-[#767676] mb-3">Horizontal divider:</p>
+        <p className="text-sm text-[var(--muted-foreground)] mb-3">Horizontal divider:</p>
         <Separator className="my-2" />
-        <p className="text-sm text-[#767676]">Content after separator</p>
+        <p className="text-sm text-[var(--muted-foreground)]">Content after separator</p>
       </div>
 
       {/* Table */}

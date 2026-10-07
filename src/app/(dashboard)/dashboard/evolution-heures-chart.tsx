@@ -27,9 +27,9 @@ function CustomTooltip({
 }) {
   if (!active || !payload?.[0]) return null;
   return (
-    <div className="rounded-lg border border-[rgba(255,255,255,0.06)] bg-[#1A1A1A] px-3 py-2 text-sm shadow-md">
+    <div className="rounded-lg border border-[var(--border)] bg-[var(--card)] px-3 py-2 text-sm shadow-md">
       <p className="font-medium text-white mb-0.5">{label}</p>
-      <p className="text-[#0ACF83]">{payload[0].value.toFixed(1)}h</p>
+      <p className="text-[var(--brand-accent)]">{payload[0].value.toFixed(1)}h</p>
     </div>
   );
 }
@@ -37,7 +37,7 @@ function CustomTooltip({
 export function EvolutionHeuresChart({ data }: { data: DataPoint[] }) {
   if (data.length === 0) {
     return (
-      <div className="flex items-center justify-center h-[300px] text-sm text-[#767676]">
+      <div className="flex items-center justify-center h-[300px] text-sm text-[var(--muted-foreground)]">
         Aucune donnee
       </div>
     );
@@ -48,29 +48,29 @@ export function EvolutionHeuresChart({ data }: { data: DataPoint[] }) {
       <LineChart data={data} margin={{ top: 8, right: 8, left: -10, bottom: 0 }}>
         <defs>
           <linearGradient id="heuresGradient" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#0ACF83" stopOpacity={0.15} />
-            <stop offset="100%" stopColor="#0ACF83" stopOpacity={0} />
+            <stop offset="0%" stopColor="var(--brand-accent)" stopOpacity={0.15} />
+            <stop offset="100%" stopColor="var(--brand-accent)" stopOpacity={0} />
           </linearGradient>
         </defs>
         <CartesianGrid
           strokeDasharray="3 3"
-          stroke="rgba(255,255,255,0.06)"
+          stroke="var(--border)"
           vertical={false}
         />
         <XAxis
           dataKey="label"
-          tick={{ fill: "#767676", fontSize: 11 }}
+          tick={{ fill: "var(--muted-foreground)", fontSize: 11 }}
           axisLine={false}
           tickLine={false}
           interval="preserveStartEnd"
         />
         <YAxis
-          tick={{ fill: "#767676", fontSize: 12 }}
+          tick={{ fill: "var(--muted-foreground)", fontSize: 12 }}
           axisLine={false}
           tickLine={false}
           tickFormatter={(v) => `${v}h`}
         />
-        <Tooltip content={<CustomTooltip />} cursor={{ stroke: "rgba(255,255,255,0.1)" }} />
+        <Tooltip content={<CustomTooltip />} cursor={{ stroke: "white/10" }} />
         <Area
           type="monotone"
           dataKey="heures"
@@ -80,10 +80,10 @@ export function EvolutionHeuresChart({ data }: { data: DataPoint[] }) {
         <Line
           type="monotone"
           dataKey="heures"
-          stroke="#0ACF83"
+          stroke="var(--brand-accent)"
           strokeWidth={2}
           dot={false}
-          activeDot={{ r: 4, fill: "#0ACF83", stroke: "#0A0A0A", strokeWidth: 2 }}
+          activeDot={{ r: 4, fill: "var(--brand-accent)", stroke: "var(--background)", strokeWidth: 2 }}
         />
       </LineChart>
     </ResponsiveContainer>

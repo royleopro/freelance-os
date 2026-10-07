@@ -42,7 +42,7 @@ export function TasksToday() {
   };
 
   return (
-    <Card className="bg-[#1A1A1A] border-[rgba(255,255,255,0.06)]">
+    <Card className="bg-[var(--card)] border-[var(--border)]">
       <CardHeader>
         <CardTitle className="text-base">Tâches du jour</CardTitle>
       </CardHeader>
@@ -56,7 +56,7 @@ export function TasksToday() {
             {taches.map((tache) => (
               <div
                 key={tache.id}
-                className="flex items-start gap-3 p-2 bg-[#0A0A0A] rounded hover:bg-[rgba(255,255,255,0.04)] transition-colors"
+                className="flex items-start gap-3 p-2 bg-[var(--background)] rounded hover:bg-[white/5] transition-colors"
               >
                 <Checkbox
                   checked={false}
@@ -74,7 +74,7 @@ export function TasksToday() {
                       </span>
                     )}
                     {tache.etiquette && (
-                      <span className="text-xs px-2 py-0.5 bg-[#0ACF83]/10 text-[#0ACF83] rounded">
+                      <span className="text-xs px-2 py-0.5 bg-[var(--brand-accent)]/10 text-[var(--brand-accent)] rounded">
                         {tache.etiquette}
                       </span>
                     )}

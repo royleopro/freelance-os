@@ -28,21 +28,21 @@ export default function StyleguidePage() {
       {/* Header */}
       <div>
         <h1 className="text-3xl font-bold font-heading mb-2">Freelance OS Styleguide</h1>
-        <p className="text-[#767676]">
+        <p className="text-[var(--muted-foreground)]">
           Complete design system documentation: tokens, components, and design debt tracking.
         </p>
       </div>
 
       {/* Tabs Navigation */}
-      <div className="flex flex-wrap gap-2 pb-4 border-b border-[rgba(255,255,255,0.06)]">
+      <div className="flex flex-wrap gap-2 pb-4 border-b border-[var(--border)]">
         {tabs.map((tab) => (
           <button
             key={tab.id}
             onClick={() => setActiveTab(tab.id)}
             className={`px-4 py-2 rounded-lg text-sm font-medium transition ${
               activeTab === tab.id
-                ? "bg-[rgba(10,207,131,0.1)] text-brand-accent border border-brand-accent"
-                : "text-[#767676] hover:text-white hover:bg-[rgba(255,255,255,0.04)]"
+                ? "bg-[emerald-500/10] text-brand-accent border border-brand-accent"
+                : "text-[var(--muted-foreground)] hover:text-white hover:bg-[white/5]"
             }`}
           >
             <span className="mr-1.5">{tab.icon}</span>
@@ -65,9 +65,9 @@ export default function StyleguidePage() {
       <Card className="mt-12 bg-[rgba(10,207,131,0.05)] border-[rgba(10,207,131,0.3)]">
         <div className="p-6">
           <h3 className="font-medium mb-2">Design System Status</h3>
-          <ul className="space-y-1 text-sm text-[#767676]">
-            <li>📦 <strong>Source:</strong> <code className="bg-[rgba(255,255,255,0.04)] px-1">src/app/(dashboard)/styleguide/_data/tokens.ts</code></li>
-            <li>🎨 <strong>CSS Variables:</strong> <code className="bg-[rgba(255,255,255,0.04)] px-1">src/app/globals.css</code></li>
+          <ul className="space-y-1 text-sm text-[var(--muted-foreground)]">
+            <li>📦 <strong>Source:</strong> <code className="bg-[white/5] px-1">src/app/(dashboard)/styleguide/_data/tokens.ts</code></li>
+            <li>🎨 <strong>CSS Variables:</strong> <code className="bg-[white/5] px-1">src/app/globals.css</code></li>
             <li>🧩 <strong>Components:</strong> shadcn/ui (base-nova style, @base-ui/react)</li>
             <li>🚀 <strong>Stack:</strong> Next.js 16.2, React 19, Tailwind v4 (CSS-first config)</li>
             <li>🎯 <strong>Next Step:</strong> Migrate to Figma design system + Code Connect</li>

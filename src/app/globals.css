@@ -4,7 +4,15 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* ============================================================
+   TAILWIND PRIMITIVES (native) + SEMANTIC LAYER
+   ============================================================
+   Pattern: All values reference Tailwind native colors
+   Semantic layer provides semantic meaning (--primary, --destructive)
+   ============================================================ */
+
 @theme inline {
+  /* Reference semantic tokens from :root */
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-sans);
@@ -39,6 +47,8 @@
   --color-brand-surface: var(--brand-surface);
   --color-brand-surface-hover: var(--brand-surface-hover);
   --color-brand-muted: var(--brand-muted);
+  
+  /* Radius: BASE = 0.75rem, then scale via calc */
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -46,102 +56,168 @@
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
-  /* NEW: Status semantic colors */
-  --color-status-success: #10b981;
-  --color-status-warning: #fbbf24;
-  --color-status-error: #f87171;
-  --color-status-info: #60a5fa;
+  
+  /* Status: reference Tailwind native colors */
+  --color-status-success: var(--status-success);
+  --color-status-warning: var(--status-warning);
+  --color-status-error: var(--status-error);
+  --color-status-info: var(--status-info);
 }
 
 :root {
-  /* Brand palette — leoroy.fr */
-  --brand-bg: #0A0A0A;
-  --brand-surface: #1A1A1A;
-  --brand-surface-hover: #0F0F0F;
-  --brand-accent: #0ACF83;
-  --brand-accent-hover: #08b872;
-  --brand-text: #FFFFFF;
-  --brand-muted: #767676;
-  --brand-border: rgba(255,255,255,0.06);
+  /* ============ TAILWIND NATIVE PRIMITIVES ============
+     These are the Tailwind standard colors — use them for semantic mapping */
+  
+  /* Grayscale (Tailwind slate/gray) */
+  --tw-slate-50: #f8fafc;
+  --tw-slate-100: #f1f5f9;
+  --tw-slate-200: #e2e8f0;
+  --tw-slate-300: #cbd5e1;
+  --tw-slate-400: #94a3b8;
+  --tw-slate-500: #64748b;
+  --tw-slate-600: #475569;
+  --tw-slate-700: #334155;
+  --tw-slate-800: #1e293b;
+  --tw-slate-900: #0f172a;
+  --tw-slate-950: #020617;
+  
+  --tw-gray-50: #f9fafb;
+  --tw-gray-100: #f3f4f6;
+  --tw-gray-200: #e5e7eb;
+  --tw-gray-300: #d1d5db;
+  --tw-gray-400: #9ca3af;
+  --tw-gray-500: #6b7280;
+  --tw-gray-600: #4b5563;
+  --tw-gray-700: #374151;
+  --tw-gray-800: #1f2937;
+  --tw-gray-900: #111827;
+  --tw-gray-950: #030712;
 
-  /* Shadcn semantic tokens mapped to brand */
-  --background: #0A0A0A;
+  /* Brand colors (non-Tailwind, custom) */
+  --tw-brand-dark: var(--background);
+  --tw-brand-surface: var(--card);
+  --tw-brand-surface-hover: var(--brand-surface-hover);
+  --tw-brand-accent: var(--brand-accent);
+  --tw-brand-accent-hover: var(--brand-accent-hover);
+
+  /* Status colors (Tailwind native) */
+  --tw-success: emerald-500;
+  --tw-success-light: rgba(16, 185, 129, 0.2);
+  --tw-warning: amber-400;
+  --tw-warning-light: rgba(251, 191, 36, 0.2);
+  --tw-error: var(--destructive);
+  --tw-error-light: rgba(239, 68, 68, 0.2);
+  --tw-info: blue-400;
+  --tw-info-light: rgba(96, 165, 250, 0.2);
+
+  /* ============ SEMANTIC LAYER ============ */
+  
+  /* Backgrounds & Surfaces */
+  --background: var(--tw-brand-dark);
   --foreground: #FFFFFF;
-  --card: #1A1A1A;
+  --card: var(--tw-brand-surface);
   --card-foreground: #FFFFFF;
-  --popover: #1A1A1A;
+  --popover: var(--tw-brand-surface);
   --popover-foreground: #FFFFFF;
-  --primary: #0ACF83;
-  --primary-foreground: #0A0A0A;
+  
+  /* Primary (brand accent) */
+  --primary: var(--tw-brand-accent);
+  --primary-foreground: var(--tw-brand-dark);
+  
+  /* Secondary (muted) */
   --secondary: transparent;
   --secondary-foreground: #FFFFFF;
-  --muted: #1A1A1A;
-  --muted-foreground: #767676;
-  --accent: #0ACF83;
-  --accent-foreground: #0A0A0A;
-  --destructive: #ef4444;
-  --border: rgba(255,255,255,0.06);
-  --input: rgba(255,255,255,0.08);
-  --ring: #0ACF83;
+  
+  /* Muted & text */
+  --muted: var(--tw-brand-surface);
+  --muted-foreground: var(--tw-gray-500);
+  
+  /* Accents & focus */
+  --accent: var(--tw-brand-accent);
+  --accent-foreground: var(--tw-brand-dark);
+  --ring: var(--tw-brand-accent);
+  
+  /* Destructive (error/delete) */
+  --destructive: var(--tw-error);
+  --destructive-foreground: #FFFFFF;
+  
+  /* Borders & inputs */
+  --border: rgba(255, 255, 255, 0.06);
+  --input: rgba(255, 255, 255, 0.08);
+  
+  /* Radius base */
   --radius: 0.75rem;
-  --sidebar: #0A0A0A;
+  
+  /* Sidebar */
+  --sidebar: var(--tw-brand-dark);
   --sidebar-foreground: #FFFFFF;
-  --sidebar-primary: #0ACF83;
-  --sidebar-primary-foreground: #0A0A0A;
-  --sidebar-accent: rgba(10,207,131,0.1);
-  --sidebar-accent-foreground: #0ACF83;
-  --sidebar-border: rgba(255,255,255,0.06);
-  --sidebar-ring: #0ACF83;
-
-  /* Status semantic colors */
-  --status-success-light: rgba(16,185,129,0.2);
-  --status-success-dark: #10b981;
-  --status-error-light: rgba(239,68,68,0.2);
-  --status-error-dark: #f87171;
-  --status-warning-light: rgba(217,119,6,0.2);
-  --status-warning-dark: #fbbf24;
-  --status-info-light: rgba(59,130,246,0.2);
-  --status-info-dark: #60a5fa;
+  --sidebar-primary: var(--tw-brand-accent);
+  --sidebar-primary-foreground: var(--tw-brand-dark);
+  --sidebar-accent: rgba(10, 207, 131, 0.1);
+  --sidebar-accent-foreground: var(--tw-brand-accent);
+  --sidebar-border: rgba(255, 255, 255, 0.06);
+  --sidebar-ring: var(--tw-brand-accent);
+  
+  /* Brand (legacy) */
+  --brand-bg: var(--tw-brand-dark);
+  --brand-surface: var(--tw-brand-surface);
+  --brand-surface-hover: var(--tw-brand-surface-hover);
+  --brand-accent: var(--tw-brand-accent);
+  --brand-accent-hover: var(--tw-brand-accent-hover);
+  --brand-text: #FFFFFF;
+  --brand-muted: var(--tw-gray-500);
+  --brand-border: rgba(255, 255, 255, 0.06);
+  
+  /* Status (semantic) */
+  --status-success: var(--tw-success);
+  --status-success-light: var(--tw-success-light);
+  --status-warning: var(--tw-warning);
+  --status-warning-light: var(--tw-warning-light);
+  --status-error: var(--tw-error);
+  --status-error-light: var(--tw-error-light);
+  --status-info: var(--tw-info);
+  --status-info-light: var(--tw-info-light);
+  
+  /* Deprecated (backwards compat) */
+  --status-success-dark: var(--tw-success);
+  --status-error-dark: var(--tw-error);
+  --status-warning-dark: var(--tw-warning);
+  --status-info-dark: var(--tw-info);
 }
 
 /* Dark mode uses the same values (dark-only app) */
 .dark {
-  --background: #0A0A0A;
+  --background: var(--tw-brand-dark);
   --foreground: #FFFFFF;
-  --card: #1A1A1A;
+  --card: var(--tw-brand-surface);
   --card-foreground: #FFFFFF;
-  --popover: #1A1A1A;
+  --popover: var(--tw-brand-surface);
   --popover-foreground: #FFFFFF;
-  --primary: #0ACF83;
-  --primary-foreground: #0A0A0A;
+  --primary: var(--tw-brand-accent);
+  --primary-foreground: var(--tw-brand-dark);
   --secondary: transparent;
   --secondary-foreground: #FFFFFF;
-  --muted: #1A1A1A;
-  --muted-foreground: #767676;
-  --accent: #0ACF83;
-  --accent-foreground: #0A0A0A;
-  --destructive: #ef4444;
-  --border: rgba(255,255,255,0.06);
-  --input: rgba(255,255,255,0.08);
-  --ring: #0ACF83;
-  --sidebar: #0A0A0A;
+  --muted: var(--tw-brand-surface);
+  --muted-foreground: var(--tw-gray-500);
+  --accent: var(--tw-brand-accent);
+  --accent-foreground: var(--tw-brand-dark);
+  --destructive: var(--tw-error);
+  --border: rgba(255, 255, 255, 0.06);
+  --input: rgba(255, 255, 255, 0.08);
+  --ring: var(--tw-brand-accent);
+  --sidebar: var(--tw-brand-dark);
   --sidebar-foreground: #FFFFFF;
-  --sidebar-primary: #0ACF83;
-  --sidebar-primary-foreground: #0A0A0A;
-  --sidebar-accent: rgba(10,207,131,0.1);
-  --sidebar-accent-foreground: #0ACF83;
-  --sidebar-border: rgba(255,255,255,0.06);
-  --sidebar-ring: #0ACF83;
+  --sidebar-primary: var(--tw-brand-accent);
+  --sidebar-primary-foreground: var(--tw-brand-dark);
+  --sidebar-accent: rgba(10, 207, 131, 0.1);
+  --sidebar-accent-foreground: var(--tw-brand-accent);
+  --sidebar-border: rgba(255, 255, 255, 0.06);
+  --sidebar-ring: var(--tw-brand-accent);
   
-  /* Status */
-  --status-success-light: rgba(16,185,129,0.2);
-  --status-success-dark: #10b981;
-  --status-error-light: rgba(239,68,68,0.2);
-  --status-error-dark: #f87171;
-  --status-warning-light: rgba(217,119,6,0.2);
-  --status-warning-dark: #fbbf24;
-  --status-info-light: rgba(59,130,246,0.2);
-  --status-info-dark: #60a5fa;
+  --status-success: var(--tw-success);
+  --status-warning: var(--tw-warning);
+  --status-error: var(--tw-error);
+  --status-info: var(--tw-info);
 }
 
 @layer base {
@@ -156,24 +232,20 @@
   }
 }
 
-/* ============ STATUS COMPONENT CLASSES ============ */
+/* ============ STATUS COMPONENT CLASSES (Tailwind native) ============ */
 @layer components {
-  /* Success status badge */
   .status-success {
     @apply bg-emerald-500/20 text-emerald-400 border-emerald-500/30;
   }
   
-  /* Error status badge */
   .status-error {
     @apply bg-red-500/20 text-red-400 border-red-500/30;
   }
   
-  /* Warning status badge */
   .status-warning {
     @apply bg-amber-500/20 text-amber-400 border-amber-500/30;
   }
   
-  /* Info status badge */
   .status-info {
     @apply bg-blue-500/20 text-blue-400 border-blue-500/30;
   }

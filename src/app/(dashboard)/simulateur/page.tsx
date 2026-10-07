@@ -164,14 +164,14 @@ export default function SimulateurPage() {
       <div className="space-y-6">
         <div>
           <h1 className="text-2xl font-bold font-heading">Simulateur</h1>
-          <p className="text-[#767676]">
+          <p className="text-[var(--muted-foreground)]">
             Calcule tes charges URSSAF et impôts.
           </p>
         </div>
         <Card>
           <CardContent className="flex flex-col items-center gap-3 py-12">
-            <AlertCircle className="size-8 text-[#767676]" />
-            <p className="text-sm text-[#767676]">
+            <AlertCircle className="size-8 text-[var(--muted-foreground)]" />
+            <p className="text-sm text-[var(--muted-foreground)]">
               Les taux URSSAF et impôts ne sont pas configurés.
             </p>
             <Link
@@ -191,7 +191,7 @@ export default function SimulateurPage() {
       {/* Header */}
       <div>
         <h1 className="text-2xl font-bold font-heading">Simulateur</h1>
-        <p className="text-[#767676]">
+        <p className="text-[var(--muted-foreground)]">
           Calcule tes charges et ton net à partir d&apos;un montant brut.
         </p>
       </div>
@@ -211,7 +211,7 @@ export default function SimulateurPage() {
           </CardHeader>
           <CardContent className="space-y-4">
             <div>
-              <label className="text-xs text-[#767676] mb-1.5 block">
+              <label className="text-xs text-[var(--muted-foreground)] mb-1.5 block">
                 Montant brut (€)
               </label>
               <Input
@@ -230,19 +230,19 @@ export default function SimulateurPage() {
               <>
                 {/* Barre stackée */}
                 <div className="space-y-2">
-                  <div className="h-3 w-full rounded-full bg-[#0F0F0F] overflow-hidden flex">
+                  <div className="h-3 w-full rounded-full bg-[var(--brand-surface-hover)] overflow-hidden flex">
                     <div
                       className="h-full"
                       style={{
                         width: `${simulation.pctNet}%`,
-                        backgroundColor: "#0ACF83",
+                        backgroundColor: "var(--brand-accent)",
                       }}
                     />
                     <div
                       className="h-full"
                       style={{
                         width: `${simulation.pctUrssaf}%`,
-                        backgroundColor: "#EF9F27",
+                        backgroundColor: "amber-500",
                       }}
                     />
                     <div
@@ -257,48 +257,48 @@ export default function SimulateurPage() {
                     <div className="flex items-center gap-1.5">
                       <div
                         className="size-2 rounded-full"
-                        style={{ backgroundColor: "#0ACF83" }}
+                        style={{ backgroundColor: "var(--brand-accent)" }}
                       />
-                      <span className="text-[#767676]">Net</span>
+                      <span className="text-[var(--muted-foreground)]">Net</span>
                     </div>
                     <div className="flex items-center gap-1.5">
                       <div
                         className="size-2 rounded-full"
-                        style={{ backgroundColor: "#EF9F27" }}
+                        style={{ backgroundColor: "amber-500" }}
                       />
-                      <span className="text-[#767676]">URSSAF</span>
+                      <span className="text-[var(--muted-foreground)]">URSSAF</span>
                     </div>
                     <div className="flex items-center gap-1.5">
                       <div
                         className="size-2 rounded-full"
                         style={{ backgroundColor: "#EF4444" }}
                       />
-                      <span className="text-[#767676]">Impôts</span>
+                      <span className="text-[var(--muted-foreground)]">Impôts</span>
                     </div>
                   </div>
                 </div>
 
                 {/* Détail */}
-                <div className="space-y-2 rounded-lg border border-[rgba(255,255,255,0.06)] bg-[#0F0F0F] p-4">
+                <div className="space-y-2 rounded-lg border border-[var(--border)] bg-[var(--brand-surface-hover)] p-4">
                   <div className="flex items-center justify-between">
-                    <span className="text-sm text-[#767676]">Brut</span>
+                    <span className="text-sm text-[var(--muted-foreground)]">Brut</span>
                     <span className="text-sm font-medium text-white">
                       {fmt(simulation.brut)}
                     </span>
                   </div>
                   <div className="flex items-center justify-between">
-                    <span className="text-sm text-[#767676]">
+                    <span className="text-sm text-[var(--muted-foreground)]">
                       URSSAF ({(tauxUrssaf * 100).toFixed(1)}%)
                     </span>
                     <span
                       className="text-sm font-medium"
-                      style={{ color: "#EF9F27" }}
+                      style={{ color: "amber-500" }}
                     >
                       −{fmt(simulation.urssaf)}
                     </span>
                   </div>
                   <div className="flex items-center justify-between">
-                    <span className="text-sm text-[#767676]">
+                    <span className="text-sm text-[var(--muted-foreground)]">
                       Impôts ({(tauxImpots * 100).toFixed(1)}%)
                     </span>
                     <span
@@ -308,12 +308,12 @@ export default function SimulateurPage() {
                       −{fmt(simulation.impots)}
                     </span>
                   </div>
-                  <div className="h-px bg-[rgba(255,255,255,0.06)] my-1" />
+                  <div className="h-px bg-[var(--border)] my-1" />
                   <div className="flex items-center justify-between">
                     <span className="text-sm font-medium text-white">Net</span>
                     <span
                       className="text-lg font-bold"
-                      style={{ color: "#0ACF83" }}
+                      style={{ color: "var(--brand-accent)" }}
                     >
                       {fmt(simulation.net)}
                     </span>
@@ -321,7 +321,7 @@ export default function SimulateurPage() {
                 </div>
               </>
             ) : (
-              <p className="text-sm text-[#767676] text-center py-8">
+              <p className="text-sm text-[var(--muted-foreground)] text-center py-8">
                 Entre un montant brut pour voir la répartition
               </p>
             )}
@@ -343,23 +343,23 @@ export default function SimulateurPage() {
             {/* Mois en cours */}
             {moisEnCours && (
               <div className="rounded-lg border border-[rgba(10,207,131,0.15)] bg-[rgba(10,207,131,0.04)] p-4">
-                <p className="text-xs text-[#767676] mb-3">
+                <p className="text-xs text-[var(--muted-foreground)] mb-3">
                   {MOIS_LABELS[moisEnCours.mois]} {moisEnCours.annee} (en cours)
                 </p>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <p className="text-[11px] text-[#767676] mb-0.5">
+                    <p className="text-[11px] text-[var(--muted-foreground)] mb-0.5">
                       URSSAF ({(tauxUrssaf * 100).toFixed(1)}%)
                     </p>
                     <p
                       className="text-2xl font-bold"
-                      style={{ color: "#EF9F27" }}
+                      style={{ color: "amber-500" }}
                     >
                       {fmt(moisEnCours.urssaf)}
                     </p>
                   </div>
                   <div>
-                    <p className="text-[11px] text-[#767676] mb-0.5">
+                    <p className="text-[11px] text-[var(--muted-foreground)] mb-0.5">
                       Impôts ({(tauxImpots * 100).toFixed(1)}%)
                     </p>
                     <p
@@ -370,7 +370,7 @@ export default function SimulateurPage() {
                     </p>
                   </div>
                 </div>
-                <p className="text-xs text-[#767676] mt-3">
+                <p className="text-xs text-[var(--muted-foreground)] mt-3">
                   Basé sur {fmt(moisEnCours.ca)} de CA encaissé
                 </p>
               </div>
@@ -378,35 +378,35 @@ export default function SimulateurPage() {
 
             {/* Historique 3 derniers mois */}
             <div>
-              <p className="text-xs font-medium text-[#767676] mb-2">
+              <p className="text-xs font-medium text-[var(--muted-foreground)] mb-2">
                 3 derniers mois
               </p>
               <div className="space-y-1">
                 {historique.map((m) => (
                   <div
                     key={`${m.annee}-${m.mois}`}
-                    className="flex items-center justify-between rounded-md border border-[rgba(255,255,255,0.04)] bg-[#0F0F0F] px-3 py-2"
+                    className="flex items-center justify-between rounded-md border border-[white/5] bg-[var(--brand-surface-hover)] px-3 py-2"
                   >
                     <div>
                       <p className="text-sm text-white">
                         {MOIS_LABELS[m.mois]} {m.annee}
                       </p>
-                      <p className="text-[11px] text-[#767676]">
+                      <p className="text-[11px] text-[var(--muted-foreground)]">
                         {fmt(m.ca)} de CA
                       </p>
                     </div>
                     <div className="flex items-center gap-3">
                       <div className="flex items-center gap-1.5">
-                        <Landmark className="size-3.5 text-[#767676]" />
+                        <Landmark className="size-3.5 text-[var(--muted-foreground)]" />
                         <span
                           className="text-sm font-medium"
-                          style={{ color: "#EF9F27" }}
+                          style={{ color: "amber-500" }}
                         >
                           {fmt(m.urssaf)}
                         </span>
                       </div>
                       <div className="flex items-center gap-1.5">
-                        <Receipt className="size-3.5 text-[#767676]" />
+                        <Receipt className="size-3.5 text-[var(--muted-foreground)]" />
                         <span
                           className="text-sm font-medium"
                           style={{ color: "#EF4444" }}

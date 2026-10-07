@@ -144,10 +144,10 @@ export function ListView({
   );
 
   return (
-    <div className="border border-[rgba(255,255,255,0.06)] rounded-lg overflow-hidden">
+    <div className="border border-[var(--border)] rounded-lg overflow-hidden">
       <Table>
-        <TableHeader className="bg-[#1A1A1A]">
-          <TableRow className="border-b border-[rgba(255,255,255,0.06)]">
+        <TableHeader className="bg-[var(--card)]">
+          <TableRow className="border-b border-[var(--border)]">
             <SortHeader field="titre" label="Titre" />
             <SortHeader field="projet" label="Projet" />
             <SortHeader field="etiquette" label="Étiquette" />
@@ -167,7 +167,7 @@ export function ListView({
             return (
               <TableRow
                 key={tache.id}
-                className="border-b border-[rgba(255,255,255,0.06)] hover:bg-[rgba(255,255,255,0.02)] cursor-pointer"
+                className="border-b border-[var(--border)] hover:bg-[rgba(255,255,255,0.02)] cursor-pointer"
                 onClick={() => onEdit(tache)}
               >
                 <TableCell className="font-medium">{tache.titre}</TableCell>
@@ -182,7 +182,7 @@ export function ListView({
                 </TableCell>
                 <TableCell>
                   {tache.etiquette ? (
-                    <span className="text-xs px-2 py-1 bg-[#0ACF83]/10 text-[#0ACF83] rounded">
+                    <span className="text-xs px-2 py-1 bg-[var(--brand-accent)]/10 text-[var(--brand-accent)] rounded">
                       {tache.etiquette}
                     </span>
                   ) : (

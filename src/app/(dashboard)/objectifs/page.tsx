@@ -268,7 +268,7 @@ export default function ObjectifsPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold font-heading">Objectifs</h1>
-          <p className="text-[#767676]">
+          <p className="text-[var(--muted-foreground)]">
             Définissez et suivez vos objectifs de chiffre d&apos;affaires.
           </p>
         </div>
@@ -319,11 +319,11 @@ export default function ObjectifsPage() {
 
           {objectifAnnuelNum > 0 && (
             <div className="flex items-center gap-2 text-sm">
-              <span className="text-[#767676]">
+              <span className="text-[var(--muted-foreground)]">
                 Total mensuel : {fmt(totalMensuel)}
               </span>
               {estEquilibre ? (
-                <span className="flex items-center gap-1" style={{ color: "#0ACF83" }}>
+                <span className="flex items-center gap-1" style={{ color: "var(--brand-accent)" }}>
                   <CheckCircle2 className="size-3.5" />
                   Équilibré
                 </span>
@@ -393,13 +393,13 @@ export default function ObjectifsPage() {
                         }
                       />
                     </TableCell>
-                    <TableCell className="text-right text-[#767676]">
+                    <TableCell className="text-right text-[var(--muted-foreground)]">
                       {jours > 0 ? `${jours} j` : "—"}
                     </TableCell>
                     <TableCell className="text-right">{fmt(realise)}</TableCell>
                     <TableCell
                       className="text-right"
-                      style={{ color: ecart >= 0 ? "#0ACF83" : "#f87171" }}
+                      style={{ color: ecart >= 0 ? "var(--brand-accent)" : "red-400" }}
                     >
                       {ca > 0 ? `${ecart >= 0 ? "+" : ""}${fmt(ecart)}` : "—"}
                     </TableCell>

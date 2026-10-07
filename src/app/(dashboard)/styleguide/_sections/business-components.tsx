@@ -15,13 +15,13 @@ export function BusinessComponentsSection() {
       <div>
         <h3 className="text-lg font-semibold mb-6">Amount (Private Mode)</h3>
         <div className="space-y-4">
-          <p className="text-sm text-[#767676]">
+          <p className="text-sm text-[var(--muted-foreground)]">
             The Amount component displays monetary values with privacy toggle support.
           </p>
-          <div className="p-4 bg-[#1A1A1A] rounded-lg border border-[rgba(255,255,255,0.06)]">
+          <div className="p-4 bg-[var(--card)] rounded-lg border border-[var(--border)]">
             <div className="flex items-center gap-4">
               <div>
-                <p className="text-sm text-[#767676] mb-1">Display mode:</p>
+                <p className="text-sm text-[var(--muted-foreground)] mb-1">Display mode:</p>
                 <p className="text-2xl font-semibold font-mono">
                   {isPrivate ? "••••" : "€1,250.50"}
                 </p>
@@ -39,7 +39,7 @@ export function BusinessComponentsSection() {
                 )}
               </Button>
             </div>
-            <p className="text-xs text-[#767676] mt-3">
+            <p className="text-xs text-[var(--muted-foreground)] mt-3">
               Status: {isPrivate ? "Privacy ON" : "Privacy OFF"}
             </p>
           </div>
@@ -49,12 +49,12 @@ export function BusinessComponentsSection() {
       {/* Task Labels / Étiquettes */}
       <div>
         <h3 className="text-lg font-semibold mb-6">Task Labels (Étiquettes)</h3>
-        <p className="text-sm text-[#767676] mb-4">
-          From <code className="bg-[rgba(255,255,255,0.04)] px-1">src/lib/etiquettes.ts</code>
+        <p className="text-sm text-[var(--muted-foreground)] mb-4">
+          From <code className="bg-[white/5] px-1">src/lib/etiquettes.ts</code>
         </p>
         <div className="space-y-4">
           <div>
-            <p className="text-sm text-[#767676] mb-2">Available labels:</p>
+            <p className="text-sm text-[var(--muted-foreground)] mb-2">Available labels:</p>
             <div className="flex flex-wrap gap-2">
               <Badge className="bg-teal-500/20 text-teal-400 border-teal-500/30">
                 Teal Label
@@ -79,8 +79,8 @@ export function BusinessComponentsSection() {
               </Badge>
             </div>
           </div>
-          <p className="text-xs text-[#767676]">
-            Pattern: <code className="bg-[rgba(255,255,255,0.04)] px-1">bg-{'{color}'}-500/20 text-{'{color}'}-400 border-{'{color}'}-500/30</code>
+          <p className="text-xs text-[var(--muted-foreground)]">
+            Pattern: <code className="bg-[white/5] px-1">bg-{'{color}'}-500/20 text-{'{color}'}-400 border-{'{color}'}-500/30</code>
           </p>
         </div>
       </div>
@@ -88,22 +88,22 @@ export function BusinessComponentsSection() {
       {/* Pill Toggle / PillToggle */}
       <div>
         <h3 className="text-lg font-semibold mb-6">Pill Toggle</h3>
-        <p className="text-sm text-[#767676] mb-4">
+        <p className="text-sm text-[var(--muted-foreground)] mb-4">
           Generic toggle component used in projets listing for filter/status selection
         </p>
-        <div className="p-4 bg-[#1A1A1A] rounded-lg border border-[rgba(255,255,255,0.06)]">
+        <div className="p-4 bg-[var(--card)] rounded-lg border border-[var(--border)]">
           <div className="flex gap-2">
-            <button className="px-3 py-1.5 rounded-full text-sm font-medium bg-brand-accent text-[#0A0A0A] transition">
+            <button className="px-3 py-1.5 rounded-full text-sm font-medium bg-brand-accent text-[var(--background)] transition">
               All Projects
             </button>
-            <button className="px-3 py-1.5 rounded-full text-sm font-medium text-[#767676] hover:text-white hover:bg-[rgba(255,255,255,0.08)] transition">
+            <button className="px-3 py-1.5 rounded-full text-sm font-medium text-[var(--muted-foreground)] hover:text-white hover:bg-[var(--input)] transition">
               Active
             </button>
-            <button className="px-3 py-1.5 rounded-full text-sm font-medium text-[#767676] hover:text-white hover:bg-[rgba(255,255,255,0.08)] transition">
+            <button className="px-3 py-1.5 rounded-full text-sm font-medium text-[var(--muted-foreground)] hover:text-white hover:bg-[var(--input)] transition">
               Archived
             </button>
           </div>
-          <p className="text-xs text-[#767676] mt-3">
+          <p className="text-xs text-[var(--muted-foreground)] mt-3">
             Built with: Tailwind classes for background, text color, and hover states
           </p>
         </div>
@@ -112,29 +112,29 @@ export function BusinessComponentsSection() {
       {/* KPI Component */}
       <div>
         <h3 className="text-lg font-semibold mb-6">KPI (Key Performance Indicator)</h3>
-        <p className="text-sm text-[#767676] mb-4">
+        <p className="text-sm text-[var(--muted-foreground)] mb-4">
           Used in rapport & dashboard pages to display metric cards
         </p>
         <div className="grid md:grid-cols-3 gap-4">
           <Card>
             <CardContent className="pt-6">
-              <p className="text-xs text-[#767676] mb-2">Revenue (CA)</p>
+              <p className="text-xs text-[var(--muted-foreground)] mb-2">Revenue (CA)</p>
               <p className="text-2xl font-bold font-mono">€12,450</p>
-              <p className="text-xs text-[#08b872] mt-2">↑ 12% vs last month</p>
+              <p className="text-xs text-[var(--brand-accent-hover)] mt-2">↑ 12% vs last month</p>
             </CardContent>
           </Card>
           <Card>
             <CardContent className="pt-6">
-              <p className="text-xs text-[#767676] mb-2">Hours Billed</p>
+              <p className="text-xs text-[var(--muted-foreground)] mb-2">Hours Billed</p>
               <p className="text-2xl font-bold font-mono">142h</p>
-              <p className="text-xs text-[#ef4444] mt-2">↓ 8% vs target</p>
+              <p className="text-xs text-[var(--destructive)] mt-2">↓ 8% vs target</p>
             </CardContent>
           </Card>
           <Card>
             <CardContent className="pt-6">
-              <p className="text-xs text-[#767676] mb-2">Margin</p>
+              <p className="text-xs text-[var(--muted-foreground)] mb-2">Margin</p>
               <p className="text-2xl font-bold font-mono">68%</p>
-              <p className="text-xs text-[#0ACF83] mt-2">↑ 4% vs expected</p>
+              <p className="text-xs text-[var(--brand-accent)] mt-2">↑ 4% vs expected</p>
             </CardContent>
           </Card>
         </div>
@@ -144,12 +144,12 @@ export function BusinessComponentsSection() {
       <div>
         <h3 className="text-lg font-semibold mb-6">Status Indicators</h3>
         <div className="space-y-4">
-          <div className="p-4 bg-[#1A1A1A] rounded-lg border border-[rgba(255,255,255,0.06)]">
-            <p className="text-sm text-[#767676] mb-3">Semantic colors used for state:</p>
+          <div className="p-4 bg-[var(--card)] rounded-lg border border-[var(--border)]">
+            <p className="text-sm text-[var(--muted-foreground)] mb-3">Semantic colors used for state:</p>
             <div className="space-y-2">
               <div className="flex items-center gap-2">
                 <div className="h-3 w-3 rounded-full bg-emerald-400"></div>
-                <span className="text-sm">Success: emerald-400 / #0ACF83</span>
+                <span className="text-sm">Success: emerald-400 / var(--brand-accent)</span>
               </div>
               <div className="flex items-center gap-2">
                 <div className="h-3 w-3 rounded-full bg-amber-400"></div>
@@ -157,7 +157,7 @@ export function BusinessComponentsSection() {
               </div>
               <div className="flex items-center gap-2">
                 <div className="h-3 w-3 rounded-full bg-red-400"></div>
-                <span className="text-sm">Error: red-400 / #ef4444</span>
+                <span className="text-sm">Error: red-400 / var(--destructive)</span>
               </div>
               <div className="flex items-center gap-2">
                 <div className="h-3 w-3 rounded-full bg-blue-400"></div>
@@ -171,13 +171,13 @@ export function BusinessComponentsSection() {
       {/* Tooltips & Recharts Components */}
       <div>
         <h3 className="text-lg font-semibold mb-6">Charts & Custom Tooltips</h3>
-        <div className="p-4 bg-[rgba(10,207,131,0.1)] border border-[#0ACF83] rounded-lg">
+        <div className="p-4 bg-[emerald-500/10] border border-[var(--brand-accent)] rounded-lg">
           <p className="text-sm mb-2">
-            <strong>DEBT:</strong> Five identical <code className="bg-[rgba(255,255,255,0.04)] px-1">CustomTooltip</code> components 
+            <strong>DEBT:</strong> Five identical <code className="bg-[white/5] px-1">CustomTooltip</code> components 
             are duplicated across dashboard pages (CaMensuelChart, EvolutionHeuresChart, etc.)
           </p>
-          <p className="text-sm text-[#767676]">
-            Should be extracted to <code className="bg-[rgba(255,255,255,0.04)] px-1">src/components/charts/custom-tooltip.tsx</code> for reuse.
+          <p className="text-sm text-[var(--muted-foreground)]">
+            Should be extracted to <code className="bg-[white/5] px-1">src/components/charts/custom-tooltip.tsx</code> for reuse.
           </p>
         </div>
       </div>
