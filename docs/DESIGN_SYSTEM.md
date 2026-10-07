@@ -1,6 +1,6 @@
 # Design System — Figma Variables
 
-Synced: 2026-10-07T18:05:12.886Z
+Synced: 2026-10-07T18:26:53.301Z
 Total: 30 variables
 
 ## Breakpoints
