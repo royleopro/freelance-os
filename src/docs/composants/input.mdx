@@ -1,0 +1,82 @@
+import { Meta, Stories } from "@storybook/addon-docs/blocks";
+import * as InputStories from "../../components/ui/input.stories";
+import InputMeta from "../../components/ui/input.stories";
+import { Input } from "../../components/ui/input";
+import { ComponentDoc, VariantMatrix, DocTable } from "../blocks";
+
+<Meta of={InputStories} />
+
+# Input
+
+<ComponentDoc name="Input" />
+
+## États
+
+<VariantMatrix
+  meta={InputMeta}
+  axis="state"
+  values={["default", "disabled", "invalid"]}
+  render={(state) => {
+    if (state === "disabled") return <Input disabled value="Verrouillé" readOnly />;
+    if (state === "invalid") return <Input aria-invalid defaultValue="Adresse invalide" />;
+    return <Input placeholder="Nom du client" />;
+  }}
+/>
+
+Focus : l'anneau `ring` apparaît au clavier. Il est présent dans Figma (variante `focus`) mais pas dans la matrice, car il n'est visible qu'au focus réel.
+
+## Rôle
+
+Saisir une valeur courte sur une ligne : nom, e-mail, montant, recherche. Pour un texte long, utiliser un Textarea. Pour choisir parmi des valeurs connues, utiliser un Select.
+
+## Props
+
+<DocTable
+  columns={["Prop", "Valeurs", "Défaut"]}
+  rows={[
+    [<span className="font-mono text-xs">type</span>, "text, email, number, date…", <span className="font-mono text-xs">text</span>],
+    [<span className="font-mono text-xs">placeholder</span>, "texte affiché sans valeur", "—"],
+    [<span className="font-mono text-xs">disabled</span>, "booléen", "false"],
+    [<span className="font-mono text-xs">aria-invalid</span>, "booléen : état d'erreur (bordure destructive)", "false"],
+    [<span className="font-mono text-xs">className</span>, "classes de mise en page uniquement (largeur, marges), jamais de couleur", "—"],
+  ]}
+/>
+
+## Tokens
+
+<DocTable
+  columns={["Élément", "Token", "Usage"]}
+  rows={[
+    ["Fond", <span className="font-mono text-xs">background</span>, "fond du champ"],
+    ["Bordure", <span className="font-mono text-xs">input</span>, "contour au repos"],
+    ["Bordure focus", <span className="font-mono text-xs">ring</span>, "contour et anneau au focus"],
+    ["Bordure erreur", <span className="font-mono text-xs">destructive</span>, "état invalide"],
+    ["Texte", <span className="font-mono text-xs">foreground</span>, "valeur saisie"],
+    ["Placeholder", <span className="font-mono text-xs">muted-foreground</span>, "texte d'aide sans valeur"],
+  ]}
+/>
+
+Cible à valider après la synchro du composant. Le code actuel utilise encore des classes legacy (`bg-[var(--brand-surface-hover)]`, `text-white`, `focus-visible:border-brand-accent`).
+
+## Règles
+
+- Un libellé visible au-dessus du champ, jamais seulement le placeholder.
+- Un message d'erreur sous le champ quand `aria-invalid` est actif.
+- Pas de couleur forcée : pas de `bg-*`, `text-*` ou `border-*` de couleur dans `className`.
+
+## Accessibilité
+
+- Chaque champ a un libellé associé (`Label` avec `htmlFor`, ou `aria-label`).
+- `aria-invalid` et un message d'erreur lié par `aria-describedby`.
+- Focus visible : anneau `ring`, jamais supprimé.
+- Taille de la cible : 32 px de haut, en dessous de 44 px recommandés sur mobile. À valider pour le site.
+
+## À éviter
+
+- Un placeholder à la place d'un libellé.
+- Un champ désactivé sans explication de la raison.
+- Forcer une couleur de bordure avec `className` : utiliser `aria-invalid` pour l'erreur.
+
+## Toutes les stories
+
+<Stories />
