@@ -1,0 +1,76 @@
+import { Meta, Stories } from "@storybook/addon-docs/blocks";
+import * as LabelStories from "../../components/ui/label.stories";
+import LabelMeta from "../../components/ui/label.stories";
+import { Label } from "../../components/ui/label";
+import { ComponentDoc, VariantMatrix, DocTable } from "../blocks";
+
+<Meta of={LabelStories} />
+
+# Label
+
+<ComponentDoc name="Label" />
+
+## États
+
+<VariantMatrix
+  meta={LabelMeta}
+  axis="state"
+  values={["default", "disabled"]}
+  render={(state) =>
+    state === "disabled" ? (
+      <div className="group" data-disabled="true">
+        <Label>Montant HT</Label>
+      </div>
+    ) : (
+      <Label>Montant HT</Label>
+    )
+  }
+/>
+
+## Rôle
+
+Donner un nom visible à un champ de formulaire. Le libellé se lit avant la saisie et reste visible pendant qu'on remplit le champ. Pour un texte d'aide, utiliser une description plutôt qu'un libellé.
+
+## Props
+
+<DocTable
+  columns={["Prop", "Valeurs", "Défaut"]}
+  rows={[
+    [<span className="font-mono text-xs">htmlFor</span>, "id du champ associé", "-"],
+    [<span className="font-mono text-xs">children</span>, "texte du libellé", "-"],
+    [<span className="font-mono text-xs">className</span>, "classes de mise en page uniquement, jamais de couleur", "-"],
+  ]}
+/>
+
+## Tokens
+
+<DocTable
+  columns={["Élément", "Token", "Usage"]}
+  rows={[
+    ["Texte", <span className="font-mono text-xs">foreground</span>, "libellé actif"],
+    ["Désactivé", <span className="font-mono text-xs">opacity 50 %</span>, "état désactivé, hérité du groupe parent"],
+  ]}
+/>
+
+Cible à valider après la synchro. Le code actuel n'utilise pas de classe legacy : seule la mise en forme typographique (`text-sm font-medium`) est à confirmer dans Figma.
+
+## Règles
+
+- Un libellé par champ, placé au-dessus du champ.
+- Un libellé court : un ou deux mots, ou une formule courte comme « Montant HT ».
+- Le désactivé se propage par un parent `group` avec `data-disabled="true"`.
+
+## Accessibilité
+
+- Relier le libellé au champ avec `htmlFor` et l'`id` du champ.
+- Un clic sur le libellé donne le focus au champ : c'est ce qui rend la cible plus grande.
+- Ne pas remplacer le libellé par un placeholder.
+
+## À éviter
+
+- Un libellé qui ne décrit pas la donnée attendue (« Champ 1 »).
+- Un libellé en majuscules sur toute la phrase.
+
+## Toutes les stories
+
+<Stories />
