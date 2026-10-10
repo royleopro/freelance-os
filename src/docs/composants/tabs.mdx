@@ -1,0 +1,82 @@
+import { Meta, Stories } from "@storybook/addon-docs/blocks";
+import * as TabsStories from "../../components/ui/tabs.stories";
+import TabsMeta from "../../components/ui/tabs.stories";
+import { Tabs, TabsList, TabsTrigger } from "../../components/ui/tabs";
+import { ComponentDoc, VariantMatrix, DocTable } from "../blocks";
+
+<Meta of={TabsStories} />
+
+# Tabs
+
+<ComponentDoc name="Tabs" />
+
+## Variantes
+
+<VariantMatrix
+  meta={TabsMeta}
+  axis="variant"
+  values={["default", "line"]}
+  render={(variant) => (
+    <Tabs defaultValue="heures">
+      <TabsList variant={variant}>
+        <TabsTrigger value="heures">Heures</TabsTrigger>
+        <TabsTrigger value="devis">Devis</TabsTrigger>
+        <TabsTrigger value="factures">Factures</TabsTrigger>
+      </TabsList>
+    </Tabs>
+  )}
+/>
+
+## Rôle
+
+Basculer entre plusieurs vues du même objet ou de la même liste, sans changer de page : Semaine, Mois, Année, ou les sections d'une fiche client. Si les vues sont des pages distinctes, utiliser la navigation (Sidebar).
+
+## Props
+
+<DocTable
+  columns={["Prop", "Valeurs", "Défaut"]}
+  rows={[
+    [<span className="font-mono text-xs">defaultValue / value</span>, "identifiant de l'onglet actif", "-"],
+    [<span className="font-mono text-xs">onValueChange</span>, "fonction appelée au changement d'onglet", "-"],
+    [<span className="font-mono text-xs">orientation</span>, "horizontal, vertical", <span className="font-mono text-xs">horizontal</span>],
+    [<span className="font-mono text-xs">TabsList / variant</span>, "default (fond muted), line (soulignement)", <span className="font-mono text-xs">default</span>],
+    [<span className="font-mono text-xs">TabsTrigger / disabled</span>, "booléen : onglet indisponible", "false"],
+  ]}
+/>
+
+## Tokens
+
+<DocTable
+  columns={["Élément", "Token", "Usage"]}
+  rows={[
+    ["Fond de la liste", <span className="font-mono text-xs">muted</span>, "variante default"],
+    ["Onglet actif", <span className="font-mono text-xs">background</span>, "fond de l'onglet sélectionné (default)"],
+    ["Texte actif", <span className="font-mono text-xs">foreground</span>, "onglet sélectionné"],
+    ["Texte inactif", <span className="font-mono text-xs">foreground, 60 %</span>, "onglets non sélectionnés"],
+    ["Soulignement", <span className="font-mono text-xs">foreground</span>, "trait sous l'onglet actif (line)"],
+    ["Focus", <span className="font-mono text-xs">ring</span>, "anneau au clavier"],
+  ]}
+/>
+
+Cible à valider après la synchro. Le code actuel est conforme à ce jeu de tokens, sauf le fond de l'onglet actif en mode sombre (`dark:bg-input/30`) à confirmer dans Figma.
+
+## Règles
+
+- Deux à cinq onglets. Au-delà, passer à un Select.
+- Libellés courts, un ou deux mots, sans chiffre qui change.
+- Un seul onglet actif à la fois ; le contenu correspond toujours à l'onglet sélectionné.
+
+## Accessibilité
+
+- Les onglets forment une liste (`role="tablist"`) : navigation aux flèches, Début et Fin.
+- Chaque panneau est lié à son onglet par `aria-controls` et `aria-labelledby`.
+- Focus visible par l'anneau `ring`.
+
+## À éviter
+
+- Des onglets qui mènent à des pages différentes : ce sont des liens, pas des onglets.
+- Des onglets imbriqués dans des onglets.
+
+## Toutes les stories
+
+<Stories />
