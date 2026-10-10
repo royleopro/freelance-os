@@ -40,7 +40,7 @@ import {
   DialogFooter,
   DialogClose,
 } from "@/components/ui/dialog";
-import { Badge } from "@/components/ui/badge";
+import { Badge, type BadgeVariant } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   AlertDialog,
@@ -65,10 +65,10 @@ function formatEuro(n: number) {
   }).format(n);
 }
 
-const statutConfig: Record<DevisStatut, { label: string; className: string }> = {
-  en_cours: { label: "En cours", className: "bg-blue-500/20 text-blue-400 border-blue-500/30" },
-  signe: { label: "Signe", className: "bg-emerald-500/20 text-emerald-400 border-emerald-500/30" },
-  refuse: { label: "Refuse", className: "bg-red-500/20 text-red-400 border-red-500/30" },
+const statutConfig: Record<DevisStatut, { label: string; variant: BadgeVariant }> = {
+  en_cours: { label: "En cours", variant: "secondary" },
+  signe: { label: "Signe", variant: "success" },
+  refuse: { label: "Refuse", variant: "destructive" },
 };
 
 interface DevisAvecProjet extends Devis {
@@ -610,7 +610,7 @@ export default function DevisPage() {
                         onValueChange={(v) => { if (v) updateStatut(d.id, v as DevisStatut); }}
                       >
                         <SelectTrigger className="h-7 w-28 border-0 bg-transparent p-0">
-                          <Badge variant="outline" className={statutConfig[d.statut]?.className}>
+                          <Badge variant={statutConfig[d.statut]?.variant}>
                             {statutConfig[d.statut]?.label ?? d.statut}
                           </Badge>
                         </SelectTrigger>

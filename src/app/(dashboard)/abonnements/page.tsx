@@ -895,7 +895,7 @@ export default function AbonnementsPage() {
                             }}
                           />
                           {isPast && (
-                            <Badge variant="outline" className="shrink-0 text-[var(--muted-foreground)] border-[var(--muted-foreground)]/30">
+                            <Badge variant="secondary">
                               Passe
                             </Badge>
                           )}
@@ -1024,7 +1024,7 @@ export default function AbonnementsPage() {
                 </span>
               </div>
               {salaireDepasse && (
-                <p className="mt-1.5 text-[11px] text-[amber-500] max-w-xs leading-snug">
+                <p className="mt-1.5 text-[11px] text-amber-500 max-w-xs leading-snug">
                   Ce salaire depasse le maximum viable — tu seras a <Amount value={soldeFinProjection} compact /> dans 6 mois
                 </p>
               )}
@@ -1056,7 +1056,7 @@ export default function AbonnementsPage() {
                   <div
                     className={`mt-0.5 text-3xl font-bold leading-none ${
                       salaireDepasse
-                        ? "text-[amber-500]"
+                        ? "text-amber-500"
                         : salaireDansLeBudget
                           ? "text-[var(--brand-accent)]"
                           : "text-white"

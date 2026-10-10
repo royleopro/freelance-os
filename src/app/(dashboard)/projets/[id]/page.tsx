@@ -15,7 +15,7 @@ import type {
 } from "@/lib/types";
 import { getEtiquette } from "@/lib/etiquettes";
 import { computeHeuresParDevis, devisCapacityHeures } from "@/lib/heures-par-devis";
-import { Badge } from "@/components/ui/badge";
+import { Badge, type BadgeVariant } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -74,40 +74,40 @@ import { DevisDialog } from "./devis-dialog";
 import { ProjetDialog } from "../projet-dialog";
 import { GererPaiementsDialog } from "@/components/gerer-paiements-dialog";
 
-const typeConfig: Record<ProjetType, { label: string; className: string }> = {
+const typeConfig: Record<ProjetType, { label: string; variant: BadgeVariant }> = {
   client: {
     label: "Client",
-    className: "bg-blue-500/20 text-blue-400 border-blue-500/30",
+    variant: "secondary",
   },
   interne: {
     label: "Interne",
-    className: "bg-violet-500/20 text-violet-400 border-violet-500/30",
+    variant: "secondary",
   },
   prospect: {
     label: "Prospect",
-    className: "bg-amber-500/20 text-amber-400 border-amber-500/30",
+    variant: "warning",
   },
 };
 
 const statutConfig: Record<
   ProjetStatut,
-  { label: string; className: string }
+  { label: string; variant: BadgeVariant }
 > = {
   en_cours: {
     label: "En cours",
-    className: "bg-blue-500/20 text-blue-400 border-blue-500/30",
+    variant: "secondary",
   },
   cloture: {
     label: "Cloture",
-    className: "bg-green-500/20 text-green-400 border-green-500/30",
+    variant: "success",
   },
   pas_signe: {
     label: "Pas signe",
-    className: "bg-red-500/20 text-red-400 border-red-500/30",
+    variant: "destructive",
   },
   prospection: {
     label: "Prospection",
-    className: "bg-yellow-500/20 text-yellow-400 border-yellow-500/30",
+    variant: "warning",
   },
 };
 
@@ -140,14 +140,17 @@ function progressTextColor(pct: number): string {
   return "text-emerald-400";
 }
 
-function paiementBadge(totalPaye: number, totalCA: number) {
+function paiementBadge(
+  totalPaye: number,
+  totalCA: number
+): { label: string; variant: BadgeVariant } {
   if (totalCA <= 0)
-    return { label: "—", className: "bg-zinc-500/20 text-zinc-400 border-zinc-500/30" };
+    return { label: "—", variant: "secondary" };
   if (totalPaye >= totalCA)
-    return { label: "Paye", className: "bg-emerald-500/20 text-emerald-400 border-emerald-500/30" };
+    return { label: "Paye", variant: "success" };
   if (totalPaye > 0)
-    return { label: "En partie", className: "bg-amber-500/20 text-amber-400 border-amber-500/30" };
-  return { label: "En attente", className: "bg-red-500/20 text-red-400 border-red-500/30" };
+    return { label: "En partie", variant: "warning" };
+  return { label: "En attente", variant: "destructive" };
 }
 
 export default function ProjetDetailPage() {
@@ -479,10 +482,10 @@ export default function ProjetDetailPage() {
         <div className="flex-1">
           <div className="flex items-center gap-3">
             <h1 className="text-2xl font-bold">{projet.nom}</h1>
-            <Badge variant="outline" className={typeConfig[projet.type]?.className ?? typeConfig.client.className}>
+            <Badge variant={typeConfig[projet.type]?.variant ?? typeConfig.client.variant}>
               {typeConfig[projet.type]?.label ?? "Client"}
             </Badge>
-            <Badge variant="outline" className={config.className}>
+            <Badge variant={config.variant}>
               {config.label}
             </Badge>
           </div>
@@ -517,7 +520,7 @@ export default function ProjetDetailPage() {
                   <Euro className="size-3.5" />
                   Paye
                 </span>
-                <Badge variant="outline" className={paiementStatus.className}>
+                <Badge variant={paiementStatus.variant}>
                   {paiementStatus.label}
                 </Badge>
               </CardDescription>
@@ -684,7 +687,7 @@ export default function ProjetDetailPage() {
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-1">
                   <p className="text-xs text-muted-foreground">Statut</p>
-                  <Badge variant="outline" className={config.className}>
+                  <Badge variant={config.variant}>
                     {config.label}
                   </Badge>
                 </div>
@@ -712,7 +715,7 @@ export default function ProjetDetailPage() {
                     </div>
                     <div className="space-y-1">
                       <p className="text-xs text-muted-foreground">Statut prospection</p>
-                      <Badge variant="outline" className={statutConfig[projet.statut].className}>
+                      <Badge variant={statutConfig[projet.statut].variant}>
                         {statutConfig[projet.statut].label}
                       </Badge>
                     </div>
@@ -893,30 +896,26 @@ export default function ProjetDetailPage() {
                         </div>
                         {d.statut === "signe" ? (
                           <Badge
-                            variant="outline"
-                            className="bg-emerald-500/20 text-emerald-400 border-emerald-500/30"
+                            variant="success"
                           >
                             Signe
                           </Badge>
                         ) : d.statut === "en_cours" ? (
                           <Badge
-                            variant="outline"
-                            className="bg-blue-500/20 text-blue-400 border-blue-500/30"
+                            variant="secondary"
                           >
                             En cours
                           </Badge>
                         ) : (
                           <Badge
-                            variant="outline"
-                            className="bg-red-500/20 text-red-400 border-red-500/30"
+                            variant="destructive"
                           >
                             Refuse
                           </Badge>
                         )}
                         {d.statut_heures === "cloture" && (
                           <Badge
-                            variant="outline"
-                            className="bg-zinc-500/20 text-zinc-400 border-zinc-500/30"
+                            variant="secondary"
                           >
                             Cloture{d.date_cloture ? ` le ${formatDate(d.date_cloture)}` : ""}
                           </Badge>
@@ -1056,22 +1055,19 @@ export default function ProjetDetailPage() {
                                 <TableCell>
                                   {t.statut === "paye" ? (
                                     <Badge
-                                      variant="outline"
-                                      className="bg-emerald-500/20 text-emerald-400 border-emerald-500/30"
+                                      variant="success"
                                     >
                                       Paye
                                     </Badge>
                                   ) : t.statut === "signe" ? (
                                     <Badge
-                                      variant="outline"
-                                      className="bg-blue-500/20 text-blue-400 border-blue-500/30"
+                                      variant="secondary"
                                     >
                                       Signe
                                     </Badge>
                                   ) : (
                                     <Badge
-                                      variant="outline"
-                                      className="bg-amber-500/20 text-amber-400 border-amber-500/30"
+                                      variant="warning"
                                     >
                                       En attente
                                     </Badge>
@@ -1109,8 +1105,7 @@ export default function ProjetDetailPage() {
                         </div>
                         {devisIsClosed ? (
                           <Badge
-                            variant="outline"
-                            className="bg-zinc-500/20 text-zinc-400 border-zinc-500/30"
+                            variant="secondary"
                           >
                             Cloture — {devisHeuresAttribuees.toFixed(1)}h / {devisHeuresSignees}h
                           </Badge>
@@ -1163,11 +1158,11 @@ export default function ProjetDetailPage() {
                     <TableCell className="text-right"><Amount value={d.montant_total} /></TableCell>
                     <TableCell>
                       {d.statut === "signe" ? (
-                        <Badge variant="outline" className="bg-emerald-500/20 text-emerald-400 border-emerald-500/30">
+                        <Badge variant="success">
                           Signe
                         </Badge>
                       ) : (
-                        <Badge variant="outline" className="bg-blue-500/20 text-blue-400 border-blue-500/30">
+                        <Badge variant="secondary">
                           En cours
                         </Badge>
                       )}
@@ -1261,22 +1256,19 @@ export default function ProjetDetailPage() {
                     <TableCell>
                       {t.statut === "paye" ? (
                         <Badge
-                          variant="outline"
-                          className="bg-emerald-500/20 text-emerald-400 border-emerald-500/30"
+                          variant="success"
                         >
                           Paye
                         </Badge>
                       ) : t.statut === "signe" ? (
                         <Badge
-                          variant="outline"
-                          className="bg-blue-500/20 text-blue-400 border-blue-500/30"
+                          variant="secondary"
                         >
                           Signe
                         </Badge>
                       ) : (
                         <Badge
-                          variant="outline"
-                          className="bg-amber-500/20 text-amber-400 border-amber-500/30"
+                          variant="warning"
                         >
                           En attente
                         </Badge>

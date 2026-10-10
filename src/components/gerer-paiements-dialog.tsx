@@ -274,11 +274,11 @@ export function GererPaiementsDialog({
                         <TableCell className="text-right"><Amount value={tx.montant} /></TableCell>
                         <TableCell>
                           {tx.statut === "paye" ? (
-                            <Badge variant="outline" className="bg-emerald-500/20 text-emerald-400 border-emerald-500/30">Paye</Badge>
+                            <Badge variant="success">Paye</Badge>
                           ) : tx.statut === "signe" ? (
-                            <Badge variant="outline" className="bg-blue-500/20 text-blue-400 border-blue-500/30">Signe</Badge>
+                            <Badge variant="secondary">Signe</Badge>
                           ) : (
-                            <Badge variant="outline" className="bg-amber-500/20 text-amber-400 border-amber-500/30">En attente</Badge>
+                            <Badge variant="warning">En attente</Badge>
                           )}
                         </TableCell>
                         <TableCell className="text-muted-foreground">

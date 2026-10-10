@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import type { Projet, ProjetStatut, ProjetType, Devis } from "@/lib/types";
-import { Badge } from "@/components/ui/badge";
+import { Badge, type BadgeVariant } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -56,17 +56,17 @@ import {
 import { ProjetDialog } from "./projet-dialog";
 import { toast } from "sonner";
 
-const statutConfig: Record<ProjetStatut, { label: string; className: string }> = {
-  en_cours: { label: "En cours", className: "bg-blue-500/20 text-blue-400 border-blue-500/30" },
-  cloture: { label: "Cloture", className: "bg-green-500/20 text-green-400 border-green-500/30" },
-  pas_signe: { label: "Pas signe", className: "bg-red-500/20 text-red-400 border-red-500/30" },
-  prospection: { label: "Prospection", className: "bg-yellow-500/20 text-yellow-400 border-yellow-500/30" },
+const statutConfig: Record<ProjetStatut, { label: string; variant: BadgeVariant }> = {
+  en_cours: { label: "En cours", variant: "secondary" },
+  cloture: { label: "Cloture", variant: "success" },
+  pas_signe: { label: "Pas signe", variant: "destructive" },
+  prospection: { label: "Prospection", variant: "warning" },
 };
 
-const typeConfig: Record<ProjetType, { label: string; className: string }> = {
-  client: { label: "Client", className: "bg-blue-500/20 text-blue-400 border-blue-500/30" },
-  interne: { label: "Interne", className: "bg-violet-500/20 text-violet-400 border-violet-500/30" },
-  prospect: { label: "Prospect", className: "bg-amber-500/20 text-amber-400 border-amber-500/30" },
+const typeConfig: Record<ProjetType, { label: string; variant: BadgeVariant }> = {
+  client: { label: "Client", variant: "secondary" },
+  interne: { label: "Interne", variant: "secondary" },
+  prospect: { label: "Prospect", variant: "warning" },
 };
 
 const TYPES: ("tous" | ProjetType)[] = ["tous", "client", "interne", "prospect"];
@@ -480,14 +480,13 @@ export default function ProjetsPage() {
                         </TableCell>
                         <TableCell>
                           <Badge
-                            variant="outline"
-                            className={typeConfig[projet.type]?.className ?? typeConfig.client.className}
+                            variant={typeConfig[projet.type]?.variant ?? typeConfig.client.variant}
                           >
                             {typeConfig[projet.type]?.label ?? "Client"}
                           </Badge>
                         </TableCell>
                         <TableCell>
-                          <Badge variant="outline" className={config.className}>
+                          <Badge variant={config.variant}>
                             {config.label}
                           </Badge>
                         </TableCell>

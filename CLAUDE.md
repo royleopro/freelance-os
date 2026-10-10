@@ -54,6 +54,14 @@
 1. **Migrations SQL**: Après ALTER TABLE/CREATE VIEW, rappeler "⚠️ À exécuter manuellement dans Supabase SQL Editor"
 2. **Styleguide**: Source de vérité = `src/app/(dashboard)/styleguide/_data/tokens.ts`
 3. **Debt à tracer**: Design system sprawl (200+ hardcoded colors), 5x CustomTooltip dupliqué
+4. **Pas de couleur forcée** : aucun composant ni page ne met de couleur dans `className` (`bg-emerald-500/20 text-emerald-400`), ni dans un objet de configuration. On utilise une variante du composant (`variant="success"`) ou un token sémantique. Exception en attente de décision : les étiquettes (`getEtiquette`, `etiquetteConfig`).
+
+## Documentation (Storybook)
+- Config : `.storybook/` (Storybook 10, framework `@storybook/nextjs-vite`). Stories : `src/components/ui/**/*.stories.tsx`.
+- Fondations (tokens) : pages MDX dans `src/docs/fondations/`, blocs réutilisables dans `src/docs/blocks/`, lecture des sources dans `src/docs/tokens/`.
+- Sélecteurs dans la barre Storybook : Thème (classe `.dark` sur `<html>`) et Contexte (`data-context` sur `<html>`).
+- **Composants** : une page MDX par composant dans `src/docs/composants/`, avec le gabarit Rôle, Props, Tokens, Règles, Accessibilité, À éviter. Le lien Figma du composant figure en tête de page.
+- **Règle : jamais de valeur en dur dans la doc.** Les valeurs viennent des fichiers CSS source (`globals.css`, `tailwindcss/theme.css`) ou de `getComputedStyle` au moment de l'affichage. Ne jamais recopier un token à la main dans un MDX.
 
 ## Liens utiles
 - **Styleguide**: http://localhost:3000/styleguide (dev) — tokens, UI components, debt tracking

@@ -382,11 +382,11 @@ export default function QontoPage() {
                     <TableCell className="text-right"><Amount value={inv.montant} /></TableCell>
                     <TableCell>
                       {inv.statut === "paye" ? (
-                        <Badge variant="outline" className="bg-emerald-500/20 text-emerald-400 border-emerald-500/30">
+                        <Badge variant="success">
                           Paye
                         </Badge>
                       ) : (
-                        <Badge variant="outline" className="bg-amber-500/20 text-amber-400 border-amber-500/30">
+                        <Badge variant="warning">
                           En attente
                         </Badge>
                       )}
@@ -456,15 +456,13 @@ export default function QontoPage() {
                     <TableCell>
                       {tx.statut === "paye" ? (
                         <Badge
-                          variant="outline"
-                          className="bg-emerald-500/20 text-emerald-400 border-emerald-500/30"
+                          variant="success"
                         >
                           Paye
                         </Badge>
                       ) : (
                         <Badge
-                          variant="outline"
-                          className="bg-amber-500/20 text-amber-400 border-amber-500/30"
+                          variant="warning"
                         >
                           En attente
                         </Badge>

@@ -674,16 +674,14 @@ export default function ImportPage() {
                   </span>
                   {projetValid > 0 && (
                     <Badge
-                      variant="outline"
-                      className="bg-emerald-500/20 text-emerald-400 border-emerald-500/30"
+                      variant="success"
                     >
                       {projetValid} valide{projetValid > 1 ? "s" : ""}
                     </Badge>
                   )}
                   {projetErrors > 0 && (
                     <Badge
-                      variant="outline"
-                      className="bg-red-500/20 text-red-400 border-red-500/30"
+                      variant="destructive"
                     >
                       {projetErrors} erreur{projetErrors > 1 ? "s" : ""}
                     </Badge>
@@ -836,8 +834,7 @@ export default function ImportPage() {
                   </span>
                   {sessionCounts.valid > 0 && (
                     <Badge
-                      variant="outline"
-                      className="bg-emerald-500/20 text-emerald-400 border-emerald-500/30"
+                      variant="success"
                     >
                       {sessionCounts.valid} valide
                       {sessionCounts.valid > 1 ? "s" : ""}
@@ -845,16 +842,14 @@ export default function ImportPage() {
                   )}
                   {sessionCounts.warnings > 0 && (
                     <Badge
-                      variant="outline"
-                      className="bg-amber-500/20 text-amber-400 border-amber-500/30"
+                      variant="warning"
                     >
                       {sessionCounts.warnings} sans projet
                     </Badge>
                   )}
                   {sessionCounts.errors > 0 && (
                     <Badge
-                      variant="outline"
-                      className="bg-red-500/20 text-red-400 border-red-500/30"
+                      variant="destructive"
                     >
                       {sessionCounts.errors} erreur
                       {sessionCounts.errors > 1 ? "s" : ""}
@@ -1135,17 +1130,17 @@ export default function ImportPage() {
                     — {txRows.length} ligne{txRows.length > 1 ? "s" : ""}
                   </span>
                   {txCounts.valid > 0 && (
-                    <Badge variant="outline" className="bg-emerald-500/20 text-emerald-400 border-emerald-500/30">
+                    <Badge variant="success">
                       {txCounts.valid} valide{txCounts.valid > 1 ? "s" : ""}
                     </Badge>
                   )}
                   {txCounts.warnings > 0 && (
-                    <Badge variant="outline" className="bg-amber-500/20 text-amber-400 border-amber-500/30">
+                    <Badge variant="warning">
                       {txCounts.warnings} sans projet
                     </Badge>
                   )}
                   {txCounts.errors > 0 && (
-                    <Badge variant="outline" className="bg-red-500/20 text-red-400 border-red-500/30">
+                    <Badge variant="destructive">
                       {txCounts.errors} erreur{txCounts.errors > 1 ? "s" : ""}
                     </Badge>
                   )}

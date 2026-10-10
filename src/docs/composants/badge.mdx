@@ -1,0 +1,54 @@
+import { Meta } from "@storybook/addon-docs/blocks";
+import { FondationsPage } from "../lib/docs-page";
+
+<Meta title="Composants/Badge" parameters={{ docs: { page: FondationsPage } }} />
+
+# Badge
+
+Lien Figma : [Badge (Design System Global)](https://www.figma.com/design/R38cUz1kzuuxsee9r2mjDH/Design-System-Global?node-id=13-29&m=dev)
+
+## Rôle
+
+Étiquette courte qui affiche un statut ou une catégorie : « Payé », « En attente », « Brouillon ». Non interactif : pour une action, utiliser un Button. Pour une couleur de statut, choisir la variante, jamais une classe de couleur.
+
+## Props
+
+| Prop | Valeurs | Défaut |
+|---|---|---|
+| `variant` | `default`, `secondary`, `outline`, `success`, `warning`, `destructive` | `default` |
+| `children` | texte, éventuellement précédé d'une icône | — |
+| `className` | classes de mise en page uniquement (marges, largeur), jamais de couleur | — |
+
+Icône : placer un composant lucide **en premier enfant**, par exemple `<Badge><Check />Payé</Badge>`. Le padding gauche s'ajuste automatiquement (`has-[>svg:first-child]`), et l'icône fait 12 px. L'icône se change en remplaçant le composant lucide. Une icône à droite n'est pas prévue.
+
+## Tokens
+
+| Variante | Fond | Texte |
+|---|---|---|
+| `default` | `primary` | `primary-foreground` |
+| `secondary` | `secondary` | `secondary-foreground` |
+| `outline` | aucun (bordure `border`) | `foreground` |
+| `success` | `success` | `success-foreground` |
+| `warning` | `warning` | `warning-foreground` |
+| `destructive` | `destructive` | `destructive-foreground` |
+
+Dimensions : pastille (`rounded-full`), texte `text-xs` avec interligne 20 px, graisse semibold, hauteur de 24 px.
+
+## Règles
+
+- Choisir la variante selon le sens du statut : `success` pour un état réussi, `warning` pour un état en attente ou à surveiller, `destructive` pour un échec ou un retard, `secondary` pour une catégorie neutre.
+- Ne pas forcer de couleur : pas de `bg-*`, `text-*` ou `border-*` de couleur dans `className`, ni dans un objet de configuration. Si aucune variante ne convient, en parler avant d'ajouter une couleur.
+- Ne pas mettre plus d'un statut dans un même badge.
+
+## Accessibilité
+
+- Contraste AA : chaque paire `X` / `X-foreground` passe 4,5 : 1 en Light et en Dark. La paire la plus juste est `destructive` en Light (4,77 : 1).
+- Ne pas s'appuyer sur la couleur seule : le texte porte le sens du statut.
+- Pas de focus ni de hover : le badge n'est pas focusable. À valider si un badge devient cliquable.
+- Icône décorative : à valider (`aria-hidden` sur l'icône lucide).
+
+## À éviter
+
+- Forcer une couleur avec `className` (`bg-emerald-500/20 text-emerald-400`) : utiliser `variant="success"`.
+- Utiliser un Badge comme bouton ou lien.
+- Ajouter une variante sans l'ajouter à Figma d'abord.
