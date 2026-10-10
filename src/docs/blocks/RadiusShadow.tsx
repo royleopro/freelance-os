@@ -1,43 +1,51 @@
-import { projectTheme, tailwindTheme, readVar } from "../tokens/source";
+import { tailwindTheme } from "../tokens/source";
 import { useMeasured } from "../lib/use-measured";
 import { Mono, Panel } from "./ui";
 
-// Rayons lus dans le @theme de globals.css ; ombres dans les valeurs par défaut Tailwind.
-const RADII = projectTheme.filter((d) => /^radius-/.test(d.name));
+// Échelle native Tailwind v4 : les rayons du projet ne sont pas redéfinis dans globals.css.
+const RADII = tailwindTheme.filter((d) => /^radius-[a-z0-9]+$/.test(d.name));
 const SHADOWS = tailwindTheme.filter((d) => /^shadow(-|$)/.test(d.name));
 
-type Measure = { computed: string; measured: boolean };
+/** Rayon résolu en px : mesuré sur un élément temporaire styled avec la variable. */
+function measureRadiusPx(name: string): number {
+  const el = document.createElement("div");
+  el.style.borderRadius = `var(--${name})`;
+  document.body.appendChild(el);
+  const px = parseFloat(getComputedStyle(el).borderRadius);
+  el.remove();
+  return Number.isFinite(px) ? px : NaN;
+}
+
+const formatRem = (rem: number) => `${Number(rem.toFixed(4))}rem`;
 
 export function RadiusShadow() {
-  const base = useMeasured<string>(() => readVar("radius"), "");
-  const radii = useMeasured<Record<string, Measure>>(
-    () =>
-      Object.fromEntries(
-        RADII.map((d) => {
-          const computed = readVar(d.name);
-          return [d.name, { computed, measured: computed !== "" }];
-        }),
-      ),
-    {},
+  const radii = useMeasured<Record<string, number>>(() => {
+    const out: Record<string, number> = {};
+    for (const d of RADII) out[d.name] = measureRadiusPx(d.name);
+    return out;
+  }, {});
+  const rootPx = useMeasured<number>(
+    () => parseFloat(getComputedStyle(document.documentElement).fontSize) || 16,
+    16,
   );
 
   return (
     <div className="space-y-8">
       <section className="space-y-3">
-        <h3 className="text-sm font-semibold">Rayons</h3>
-        <p className="text-xs text-muted-foreground">
-          Rayon de base (legacy, non utilisé par les sémantiques) : <Mono>--radius = {base || "non définie"}</Mono>
-        </p>
+        <h3 className="text-sm font-semibold">Rayons (échelle native Tailwind v4)</h3>
         <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
           {RADII.map((d) => {
-            const m = radii[d.name];
-            const shown = m?.measured ? m.computed : d.raw;
+            const px = radii[d.name];
             return (
               <Panel key={d.name} className="space-y-3">
-                <div className="h-20 border border-primary bg-primary/10" style={{ borderRadius: `var(--${d.name}, ${d.raw})` }} />
+                <div className="h-20 border border-primary bg-primary/10" style={{ borderRadius: `var(--${d.name})` }} />
                 <p className="text-sm">--{d.name}</p>
-                <Mono>source : {d.raw}</Mono>
-                <Mono>calculée : {shown || "non définie"}</Mono>
+                <p>
+                  <Mono>{Number.isFinite(px) ? formatRem(px / rootPx) : "non mesuré"}</Mono>
+                </p>
+                <p>
+                  <Mono>{Number.isFinite(px) ? `${px}px` : ""}</Mono>
+                </p>
               </Panel>
             );
           })}
