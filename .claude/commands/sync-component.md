@@ -82,7 +82,6 @@ Sinon, passe directement à l'étape 6.
 
   <VariantMatrix meta={<Composant>Meta} />
 
-  <Controls />
 
   ## Rôle
   ...
