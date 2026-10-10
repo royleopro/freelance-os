@@ -1,0 +1,79 @@
+import { Meta, Stories } from "@storybook/addon-docs/blocks";
+import * as SeparatorStories from "../../components/ui/separator.stories";
+import SeparatorMeta from "../../components/ui/separator.stories";
+import { Separator } from "../../components/ui/separator";
+import { ComponentDoc, VariantMatrix, DocTable } from "../blocks";
+
+<Meta of={SeparatorStories} />
+
+# Separator
+
+<ComponentDoc name="Separator" />
+
+## Orientations
+
+<VariantMatrix
+  meta={SeparatorMeta}
+  axis="orientation"
+  values={["horizontal", "vertical"]}
+  render={(orientation) =>
+    orientation === "vertical" ? (
+      <div className="flex h-6 items-center gap-3 text-sm">
+        <span>Projets</span>
+        <Separator orientation="vertical" />
+        <span>Devis</span>
+      </div>
+    ) : (
+      <div className="w-48 space-y-3 text-sm">
+        <p>Au-dessus</p>
+        <Separator />
+        <p>En dessous</p>
+      </div>
+    )
+  }
+/>
+
+## Rôle
+
+Séparer visuellement deux blocs de contenu de même niveau. Il ne porte aucune information : si la séparation doit être lue par un lecteur d'écran, utiliser une vraie structure (titres, sections).
+
+## Props
+
+<DocTable
+  columns={["Prop", "Valeurs", "Défaut"]}
+  rows={[
+    [<span className="font-mono text-xs">orientation</span>, "horizontal, vertical", <span className="font-mono text-xs">horizontal</span>],
+    [<span className="font-mono text-xs">className</span>, "classes de mise en page (marges, longueur), jamais de couleur", "-"],
+  ]}
+/>
+
+## Tokens
+
+<DocTable
+  columns={["Élément", "Token", "Usage"]}
+  rows={[
+    ["Trait", <span className="font-mono text-xs">border</span>, "couleur du trait, 1 px"],
+  ]}
+/>
+
+Cible à valider après la synchro. Le code actuel est déjà conforme à ce jeu de tokens.
+
+## Règles
+
+- Un trait de 1 px, sans épaisseur plus forte.
+- Ne pas empiler plus de deux séparateurs dans une même zone : préférer l'espace.
+- Vertical seulement dans une ligne de hauteur fixe, ou un flex qui l'étire.
+
+## Accessibilité
+
+- Décoratif par défaut : il n'est pas annoncé aux lecteurs d'écran.
+- Pour séparer des sections nommées, utiliser un titre de section plutôt qu'un trait seul.
+
+## À éviter
+
+- Un séparateur pour marquer un changement de contexte : une navigation ou un titre le fait mieux.
+- Une couleur forcée pour le trait (`bg-*` dans `className`).
+
+## Toutes les stories
+
+<Stories />

@@ -4,7 +4,6 @@ import { Separator } from "./separator";
 const meta = {
   title: "UI/Separator",
   component: Separator,
-  tags: ["autodocs"],
   decorators: [(Story) => <div className="w-80"><Story /></div>],
 } satisfies Meta<typeof Separator>;
 
@@ -17,6 +16,16 @@ export const Horizontal: Story = {
       <p>Au-dessus</p>
       <Separator />
       <p>En dessous</p>
+    </div>
+  ),
+};
+
+export const Vertical: Story = {
+  render: () => (
+    <div className="flex h-6 items-center gap-3 text-sm">
+      <span>Projets</span>
+      <Separator orientation="vertical" />
+      <span>Devis</span>
     </div>
   ),
 };
