@@ -889,7 +889,7 @@ export default function HeuresPage() {
                             {s.projets?.nom ?? "—"}
                           </TableCell>
                           <TableCell>
-                            <Badge variant="outline" className={cfg.className}>
+                            <Badge variant={cfg.variant}>
                               {cfg.label}
                             </Badge>
                           </TableCell>

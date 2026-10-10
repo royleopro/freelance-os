@@ -150,7 +150,7 @@ function paiementBadge(
     return { label: "Paye", variant: "success" };
   if (totalPaye > 0)
     return { label: "En partie", variant: "warning" };
-  return { label: "En attente", variant: "destructive" };
+  return { label: "En attente", variant: "warning" };
 }
 
 export default function ProjetDetailPage() {
@@ -822,7 +822,7 @@ export default function ProjetDetailPage() {
                         month: "long",
                       })}
                       <span className="text-muted-foreground"> — </span>
-                      <Badge variant="outline" className={getEtiquette(derniereSession.etiquette).className}>
+                      <Badge variant={getEtiquette(derniereSession.etiquette).variant}>
                         {getEtiquette(derniereSession.etiquette).label}
                       </Badge>
                       <span className="text-muted-foreground"> {derniereSession.duree}h</span>
@@ -1362,7 +1362,7 @@ export default function ProjetDetailPage() {
                         })}
                       </TableCell>
                       <TableCell>
-                        <Badge variant="outline" className={cfg.className}>
+                        <Badge variant={cfg.variant}>
                           {cfg.label}
                         </Badge>
                       </TableCell>

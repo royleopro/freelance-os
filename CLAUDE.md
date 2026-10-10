@@ -54,7 +54,7 @@
 1. **Migrations SQL**: Après ALTER TABLE/CREATE VIEW, rappeler "⚠️ À exécuter manuellement dans Supabase SQL Editor"
 2. **Styleguide**: Source de vérité = `src/app/(dashboard)/styleguide/_data/tokens.ts`
 3. **Debt à tracer**: Design system sprawl (200+ hardcoded colors), 5x CustomTooltip dupliqué
-4. **Pas de couleur forcée** : aucun composant ni page ne met de couleur dans `className` (`bg-emerald-500/20 text-emerald-400`), ni dans un objet de configuration. On utilise une variante du composant (`variant="success"`) ou un token sémantique. Exception en attente de décision : les étiquettes (`getEtiquette`, `etiquetteConfig`).
+4. **Pas de couleur forcée** : aucun composant ni page ne met de couleur dans `className` (`bg-emerald-500/20 text-emerald-400`), ni dans un objet de configuration. On utilise une variante du composant (`variant="success"`) ou un token sémantique. Les étiquettes utilisent la variante `secondary`.
 
 ## Documentation (Storybook)
 - Config : `.storybook/` (Storybook 10, framework `@storybook/nextjs-vite`). Stories : `src/components/ui/**/*.stories.tsx`.

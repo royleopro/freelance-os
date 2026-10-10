@@ -855,7 +855,7 @@ export default function DashboardPage() {
                           </TableCell>
                           <TableCell className="text-right">{s.duree}h</TableCell>
                           <TableCell>
-                            <Badge variant="outline" className={cfg.className}>
+                            <Badge variant={cfg.variant}>
                               {cfg.label}
                             </Badge>
                           </TableCell>
@@ -914,7 +914,7 @@ export default function DashboardPage() {
                         />
                         {/* Segment amber — dépassement */}
                         <div
-                          className="h-full bg-[amber-500]"
+                          className="h-full bg-amber-500"
                           style={{ width: `${amberPct}%` }}
                         />
                         {/* Encoche blanche à la limite de l'objectif */}

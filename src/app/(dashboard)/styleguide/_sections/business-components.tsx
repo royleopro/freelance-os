@@ -1,6 +1,7 @@
 "use client";
 
 import { Badge } from "@/components/ui/badge";
+import { etiquetteConfig } from "@/lib/etiquettes";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Eye, EyeOff, AlertCircle } from "lucide-react";
@@ -50,37 +51,21 @@ export function BusinessComponentsSection() {
       <div>
         <h3 className="text-lg font-semibold mb-6">Task Labels (Étiquettes)</h3>
         <p className="text-sm text-[var(--muted-foreground)] mb-4">
-          From <code className="bg-[white/5] px-1">src/lib/etiquettes.ts</code>
+          From <code className="bg-white/5 px-1">src/lib/etiquettes.ts</code>
         </p>
         <div className="space-y-4">
           <div>
             <p className="text-sm text-[var(--muted-foreground)] mb-2">Available labels:</p>
             <div className="flex flex-wrap gap-2">
-              <Badge className="bg-teal-500/20 text-teal-400 border-teal-500/30">
-                Teal Label
-              </Badge>
-              <Badge className="bg-yellow-500/20 text-yellow-400 border-yellow-500/30">
-                Yellow Label
-              </Badge>
-              <Badge className="bg-indigo-500/20 text-indigo-400 border-indigo-500/30">
-                Indigo Label
-              </Badge>
-              <Badge className="bg-sky-500/20 text-sky-400 border-sky-500/30">
-                Sky Label
-              </Badge>
-              <Badge className="bg-purple-500/20 text-purple-400 border-purple-500/30">
-                Purple Label
-              </Badge>
-              <Badge className="bg-orange-500/20 text-orange-400 border-orange-500/30">
-                Orange Label
-              </Badge>
-              <Badge className="bg-cyan-500/20 text-cyan-400 border-cyan-500/30">
-                Cyan Label
-              </Badge>
+              {Object.values(etiquetteConfig).map((cfg) => (
+                <Badge key={cfg.label} variant={cfg.variant}>
+                  {cfg.label}
+                </Badge>
+              ))}
             </div>
           </div>
           <p className="text-xs text-[var(--muted-foreground)]">
-            Pattern: <code className="bg-[white/5] px-1">bg-{'{color}'}-500/20 text-{'{color}'}-400 border-{'{color}'}-500/30</code>
+            Toutes les étiquettes utilisent la variante <code className="bg-white/5 px-1">secondary</code>.
           </p>
         </div>
       </div>
@@ -171,13 +156,13 @@ export function BusinessComponentsSection() {
       {/* Tooltips & Recharts Components */}
       <div>
         <h3 className="text-lg font-semibold mb-6">Charts & Custom Tooltips</h3>
-        <div className="p-4 bg-[emerald-500/10] border border-[var(--brand-accent)] rounded-lg">
+        <div className="p-4 bg-emerald-500/10 border border-[var(--brand-accent)] rounded-lg">
           <p className="text-sm mb-2">
-            <strong>DEBT:</strong> Five identical <code className="bg-[white/5] px-1">CustomTooltip</code> components 
+            <strong>DEBT:</strong> Five identical <code className="bg-white/5 px-1">CustomTooltip</code> components 
             are duplicated across dashboard pages (CaMensuelChart, EvolutionHeuresChart, etc.)
           </p>
           <p className="text-sm text-[var(--muted-foreground)]">
-            Should be extracted to <code className="bg-[white/5] px-1">src/components/charts/custom-tooltip.tsx</code> for reuse.
+            Should be extracted to <code className="bg-white/5 px-1">src/components/charts/custom-tooltip.tsx</code> for reuse.
           </p>
         </div>
       </div>
