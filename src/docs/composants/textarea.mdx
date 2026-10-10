@@ -1,0 +1,80 @@
+import { Meta, Stories } from "@storybook/addon-docs/blocks";
+import * as TextareaStories from "../../components/ui/textarea.stories";
+import TextareaMeta from "../../components/ui/textarea.stories";
+import { Textarea } from "../../components/ui/textarea";
+import { ComponentDoc, VariantMatrix, DocTable } from "../blocks";
+
+<Meta of={TextareaStories} />
+
+# Textarea
+
+<ComponentDoc name="Textarea" />
+
+## États
+
+<VariantMatrix
+  meta={TextareaMeta}
+  axis="state"
+  values={["default", "disabled", "invalid"]}
+  render={(state) => {
+    if (state === "disabled") return <Textarea disabled value="Lecture seule" readOnly />;
+    if (state === "invalid") return <Textarea aria-invalid defaultValue="Ce champ est obligatoire" />;
+    return <Textarea placeholder="Notes sur le projet…" />;
+  }}
+/>
+
+Focus : anneau `ring` au clavier, présent dans Figma (variante `focus`).
+
+## Rôle
+
+Saisir un texte libre sur plusieurs lignes : commentaire, description, note. Pour une valeur courte, utiliser un Input.
+
+## Props
+
+<DocTable
+  columns={["Prop", "Valeurs", "Défaut"]}
+  rows={[
+    [<span className="font-mono text-xs">rows</span>, "nombre de lignes visibles", "3"],
+    [<span className="font-mono text-xs">placeholder</span>, "texte affiché sans valeur", "—"],
+    [<span className="font-mono text-xs">disabled</span>, "booléen", "false"],
+    [<span className="font-mono text-xs">aria-invalid</span>, "booléen : état d'erreur", "false"],
+    [<span className="font-mono text-xs">className</span>, "classes de mise en page uniquement, jamais de couleur", "—"],
+  ]}
+/>
+
+## Tokens
+
+<DocTable
+  columns={["Élément", "Token", "Usage"]}
+  rows={[
+    ["Fond", <span className="font-mono text-xs">background</span>, "fond du champ"],
+    ["Bordure", <span className="font-mono text-xs">input</span>, "contour au repos"],
+    ["Bordure focus", <span className="font-mono text-xs">ring</span>, "contour et anneau au focus"],
+    ["Bordure erreur", <span className="font-mono text-xs">destructive</span>, "état invalide"],
+    ["Texte", <span className="font-mono text-xs">foreground</span>, "texte saisi"],
+    ["Placeholder", <span className="font-mono text-xs">muted-foreground</span>, "texte d'aide sans valeur"],
+  ]}
+/>
+
+Cible à valider après la synchro. Le code actuel utilise encore des classes legacy (`bg-[var(--brand-surface-hover)]`, `text-white`).
+
+## Règles
+
+- Un libellé visible au-dessus de la zone.
+- Hauteur minimale de 96 px ; la zone grandit avec le texte si le composant le permet.
+- Pas de couleur forcée dans `className`.
+
+## Accessibilité
+
+- Libellé associé (`Label` avec `htmlFor`, ou `aria-label`).
+- `aria-invalid` et message d'erreur lié par `aria-describedby`.
+- Focus visible par l'anneau `ring`.
+
+## À éviter
+
+- Un Textarea pour une valeur d'une ligne.
+- Désactiver la zone sans indiquer pourquoi : préférer un texte en lecture seule.
+
+## Toutes les stories
+
+<Stories />
