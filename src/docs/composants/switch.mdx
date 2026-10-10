@@ -1,0 +1,86 @@
+import { Meta, Stories } from "@storybook/addon-docs/blocks";
+import * as SwitchStories from "../../components/ui/switch.stories";
+import SwitchMeta from "../../components/ui/switch.stories";
+import { Switch } from "../../components/ui/switch";
+import { Label } from "../../components/ui/label";
+import { ComponentDoc, VariantMatrix, DocTable } from "../blocks";
+
+<Meta of={SwitchStories} />
+
+# Switch
+
+<ComponentDoc name="Switch" />
+
+## États
+
+<VariantMatrix
+  meta={SwitchMeta}
+  axis="state"
+  values={["off", "on", "disabled"]}
+  render={(state) => {
+    if (state === "on") return <Switch defaultChecked aria-label="Mode privé" />;
+    if (state === "disabled") return <Switch disabled aria-label="Mode privé" />;
+    return <Switch aria-label="Mode privé" />;
+  }}
+/>
+
+## Tailles
+
+<VariantMatrix
+  meta={SwitchMeta}
+  axis="size"
+  values={["default", "sm"]}
+  render={(size) => <Switch size={size} defaultChecked aria-label="Mode privé" />}
+/>
+
+## Rôle
+
+Activer ou désactiver un réglage qui prend effet tout de suite, comme le mode privé. Pour un choix qui se valide avec un bouton (case à cocher dans un formulaire), utiliser une Checkbox.
+
+## Props
+
+<DocTable
+  columns={["Prop", "Valeurs", "Défaut"]}
+  rows={[
+    [<span className="font-mono text-xs">size</span>, "default, sm", <span className="font-mono text-xs">default</span>],
+    [<span className="font-mono text-xs">checked / defaultChecked</span>, "booléen : état activé", "false"],
+    [<span className="font-mono text-xs">disabled</span>, "booléen", "false"],
+    [<span className="font-mono text-xs">onCheckedChange</span>, "fonction appelée avec le nouvel état", "-"],
+    [<span className="font-mono text-xs">className</span>, "classes de mise en page uniquement, jamais de couleur", "-"],
+  ]}
+/>
+
+## Tokens
+
+<DocTable
+  columns={["Élément", "Token", "Usage"]}
+  rows={[
+    ["Piste activée", <span className="font-mono text-xs">primary</span>, "fond quand le réglage est actif"],
+    ["Piste désactivée", <span className="font-mono text-xs">input</span>, "fond quand le réglage est inactif"],
+    ["Pouce", <span className="font-mono text-xs">background</span>, "rond mobile"],
+    ["Focus", <span className="font-mono text-xs">ring</span>, "anneau au clavier"],
+  ]}
+/>
+
+Cible à valider après la synchro. Le code actuel est conforme à ce jeu de tokens ; en mode sombre, le pouce activé passe sur `primary-foreground`.
+
+## Règles
+
+- Un libellé visible à côté du switch, toujours.
+- L'effet est immédiat : pas de bouton « Enregistrer » derrière un switch.
+- Taille `sm` seulement dans une ligne dense (liste, tableau).
+
+## Accessibilité
+
+- Le switch est un `role="switch"` : il annonce son état activé ou désactivé.
+- Relier le libellé avec `htmlFor`, ou `aria-label` si aucun libellé n'est visible.
+- Focus visible par l'anneau `ring`, jamais supprimé.
+
+## À éviter
+
+- Un switch pour une action ponctuelle (« Envoyer », « Supprimer »).
+- Un libellé qui change avec l'état (« Activer » puis « Désactiver ») : le nom reste le même.
+
+## Toutes les stories
+
+<Stories />
