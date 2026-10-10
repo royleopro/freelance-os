@@ -1,0 +1,77 @@
+import { Meta, Stories } from "@storybook/addon-docs/blocks";
+import * as DatePickerStories from "../../components/ui/date-picker.stories";
+import DatePickerMeta from "../../components/ui/date-picker.stories";
+import { DatePicker } from "../../components/ui/date-picker";
+import { ComponentDoc, VariantMatrix, DocTable } from "../blocks";
+
+<Meta of={DatePickerStories} />
+
+# DatePicker
+
+<ComponentDoc name="DatePicker" />
+
+## États
+
+<VariantMatrix
+  meta={DatePickerMeta}
+  axis="state"
+  values={["default", "disabled", "invalid"]}
+  render={(state) => {
+    if (state === "disabled") return <DatePicker disabled defaultValue="2026-10-10" />;
+    if (state === "invalid") return <DatePicker aria-invalid defaultValue="2026-02-30" />;
+    return <DatePicker />;
+  }}
+/>
+
+## Rôle
+
+Saisir une date précise : échéance de facture, date de session, début de projet. Le champ natif du navigateur donne le sélecteur de date du système, sur ordinateur comme sur mobile. Pour une plage de dates, utiliser deux champs liés.
+
+## Props
+
+<DocTable
+  columns={["Prop", "Valeurs", "Défaut"]}
+  rows={[
+    [<span className="font-mono text-xs">value / defaultValue</span>, "date au format AAAA-MM-JJ", "-"],
+    [<span className="font-mono text-xs">min / max</span>, "bornes de date, au même format", "-"],
+    [<span className="font-mono text-xs">disabled</span>, "booléen", "false"],
+    [<span className="font-mono text-xs">aria-invalid</span>, "booléen : état d'erreur (bordure destructive)", "false"],
+    [<span className="font-mono text-xs">className</span>, "classes de mise en page uniquement, jamais de couleur", "-"],
+  ]}
+/>
+
+## Tokens
+
+<DocTable
+  columns={["Élément", "Token", "Usage"]}
+  rows={[
+    ["Fond", <span className="font-mono text-xs">background</span>, "fond du champ"],
+    ["Bordure", <span className="font-mono text-xs">input</span>, "contour au repos"],
+    ["Focus", <span className="font-mono text-xs">ring</span>, "contour et anneau au focus"],
+    ["Erreur", <span className="font-mono text-xs">destructive</span>, "bordure en état invalide"],
+    ["Texte", <span className="font-mono text-xs">foreground</span>, "date saisie"],
+  ]}
+/>
+
+Cible à valider après la synchro. Le code actuel utilise des classes legacy (`bg-[var(--brand-surface-hover)]`, `text-white`, `focus-visible:border-brand-accent`, `aria-invalid:border-red-500`) : les états sont donc à aligner sur ceux de l'Input.
+
+## Règles
+
+- Même hauteur et même style que l'Input, pour qu'ils se suivent sans rupture.
+- Un libellé visible au-dessus du champ.
+- Format d'affichage imposé par le navigateur : ne pas le remplacer par du texte libre.
+
+## Accessibilité
+
+- Le champ natif garde son sélecteur clavier et son annonce de date.
+- Libellé associé par `htmlFor` ; message d'erreur lié par `aria-describedby`.
+- Une date invalide (30 février) déclenche `aria-invalid` côté application.
+
+## À éviter
+
+- Un champ date personnalisé qui réimplémente le calendrier, sauf besoin précis.
+- Une date sans année quand elle peut être lue hors contexte.
+
+## Toutes les stories
+
+<Stories />
