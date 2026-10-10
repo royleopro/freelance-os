@@ -1,0 +1,64 @@
+import { Meta, Stories } from "@storybook/addon-docs/blocks";
+import * as SheetStories from "../../components/ui/sheet.stories";
+import { ComponentDoc, DocTable } from "../blocks";
+
+<Meta of={SheetStories} />
+
+# Sheet
+
+<ComponentDoc name="Sheet" />
+
+La story ouvre le panneau au chargement. Le bouton « Voir le devis » le rouvre.
+
+## Structure
+
+`Sheet` contient un `SheetContent` qui glisse depuis un bord de l'écran (droite par défaut), avec un `SheetHeader` (`SheetTitle`, `SheetDescription`), un corps libre, et un `SheetFooter`. Le bouton × est en haut à droite.
+
+## Rôle
+
+Afficher un détail ou un formulaire court à côté de la page sans la quitter : fiche d'un devis, édition d'une tâche. Le contenu de la page reste visible derrière. Pour une confirmation qui bloque, utiliser un Dialog ou un AlertDialog.
+
+## Props
+
+<DocTable
+  columns={["Prop", "Valeurs", "Défaut"]}
+  rows={[
+    [<span className="font-mono text-xs">open / onOpenChange</span>, "booléen contrôlé et fonction de changement", "-"],
+    [<span className="font-mono text-xs">SheetContent / side</span>, "top, right, bottom, left", <span className="font-mono text-xs">right</span>],
+    [<span className="font-mono text-xs">SheetContent / showCloseButton</span>, "booléen : affiche le ×", "true"],
+  ]}
+/>
+
+## Tokens
+
+<DocTable
+  columns={["Élément", "Token", "Usage"]}
+  rows={[
+    ["Panneau", <span className="font-mono text-xs">popover</span>, "fond du panneau"],
+    ["Texte", <span className="font-mono text-xs">popover-foreground</span>, "titre et contenu"],
+    ["Ombre", <span className="font-mono text-xs">shadow-lg</span>, "séparation avec la page"],
+  ]}
+/>
+
+Cible à valider après la synchro. Le code actuel est conforme à ce jeu de tokens.
+
+## Règles
+
+- Largeur de 3/4 de l'écran sur mobile, 24 rem maximum sur ordinateur.
+- Un titre qui nomme l'objet affiché (« Devis DV-2026-014 »).
+- Un seul panneau à la fois ; pas de panneau dans un panneau.
+
+## Accessibilité
+
+- Le focus entre dans le panneau à l'ouverture et revient au déclencheur à la fermeture.
+- Échap ferme le panneau.
+- Le titre est lié au panneau (`SheetTitle`).
+
+## À éviter
+
+- Un Sheet pour une navigation principale : utiliser la Sidebar.
+- Un formulaire long dans un Sheet sur mobile : préférer une page.
+
+## Toutes les stories
+
+<Stories />
