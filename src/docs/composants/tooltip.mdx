@@ -1,0 +1,80 @@
+import { Meta, Stories } from "@storybook/addon-docs/blocks";
+import * as TooltipStories from "../../components/ui/tooltip.stories";
+import TooltipMeta from "../../components/ui/tooltip.stories";
+import { Tooltip, TooltipContent, TooltipTrigger } from "../../components/ui/tooltip";
+import { Button } from "../../components/ui/button";
+import { Zap } from "lucide-react";
+import { ComponentDoc, VariantMatrix, DocTable } from "../blocks";
+
+<Meta of={TooltipStories} />
+
+# Tooltip
+
+<ComponentDoc name="Tooltip" />
+
+## Aperçu
+
+<VariantMatrix
+  meta={TooltipMeta}
+  axis="state"
+  values={["ouvert"]}
+  render={() => (
+    <Tooltip open>
+      <TooltipTrigger render={<Button variant="outline" size="icon" aria-label="Activer" />}>
+        <Zap />
+      </TooltipTrigger>
+      <TooltipContent>Activer le mode focus</TooltipContent>
+    </Tooltip>
+  )}
+/>
+
+Le tooltip n'apparaît qu'au survol ou au focus. Ici il est forcé ouvert pour la documentation (`open`).
+
+## Rôle
+
+Donner un nom court à une icône seule, ou un rappel bref sur un élément. Il ne porte jamais une information nécessaire : elle doit être visible sans survol.
+
+## Props
+
+<DocTable
+  columns={["Prop", "Valeurs", "Défaut"]}
+  rows={[
+    [<span className="font-mono text-xs">side</span>, "top, right, bottom, left", <span className="font-mono text-xs">top</span>],
+    [<span className="font-mono text-xs">sideOffset</span>, "distance au déclencheur, en px", "4"],
+    [<span className="font-mono text-xs">delay</span>, "délai avant ouverture (sur TooltipProvider)", "0"],
+    [<span className="font-mono text-xs">open</span>, "booléen : affichage forcé", "-"],
+  ]}
+/>
+
+## Tokens
+
+<DocTable
+  columns={["Élément", "Token", "Usage"]}
+  rows={[
+    ["Fond", <span className="font-mono text-xs">foreground</span>, "fond de la bulle (inversé)"],
+    ["Texte", <span className="font-mono text-xs">background</span>, "texte de la bulle"],
+  ]}
+/>
+
+Cible à valider après la synchro. Le code actuel est conforme à ce jeu de tokens : la bulle est inversée par rapport au thème.
+
+## Règles
+
+- Un texte de deux à quatre mots, sans point final.
+- Un tooltip sur chaque bouton icône seul.
+- Pas de contenu interactif dedans : un lien ou un bouton doit être dans la page.
+
+## Accessibilité
+
+- Le tooltip s'ouvre au focus clavier, pas seulement à la souris.
+- Le déclencheur garde un `aria-label` : le tooltip ne remplace pas le nom accessible.
+- Fermeture avec la touche Échap.
+
+## À éviter
+
+- Un tooltip qui porte une info obligatoire.
+- Un tooltip sur un élément désactivé : il ne s'ouvre pas, le lecteur ne le lit pas.
+
+## Toutes les stories
+
+<Stories />
