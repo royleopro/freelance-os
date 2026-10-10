@@ -12,7 +12,6 @@ import { Button } from "./button";
 
 const meta = {
   title: "UI/Dialog",
-  tags: ["autodocs"],
 } satisfies Meta;
 
 export default meta;

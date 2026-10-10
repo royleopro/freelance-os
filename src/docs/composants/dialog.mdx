@@ -1,0 +1,68 @@
+import { Meta, Stories } from "@storybook/addon-docs/blocks";
+import * as DialogStories from "../../components/ui/dialog.stories";
+import { ComponentDoc, DocTable } from "../blocks";
+
+<Meta of={DialogStories} />
+
+# Dialog
+
+<ComponentDoc name="Dialog" />
+
+Le dialog s'ouvre par-dessus la page et la bloque le temps de la décision. Il se présente ici en story interactive (bouton « Ouvrir ») : la fenêtre est ouverte au chargement, la fermer libère la page.
+
+## Structure
+
+Un `Dialog` contient un `DialogContent` (fenêtre centrée, fond `popover`, rayon `xl`), qui se compose d'un `DialogHeader` (`DialogTitle`, `DialogDescription`), d'un corps libre, et d'un `DialogFooter` (actions alignées à droite, sur fond `muted`). Le bouton de fermeture (×) est en haut à droite.
+
+## Rôle
+
+Demander une confirmation ou une saisie courte qui bloque la suite : enregistrer une session, confirmer une suppression. Pour une action longue ou un détail à consulter à côté de la page, utiliser un Sheet.
+
+## Props
+
+<DocTable
+  columns={["Prop", "Valeurs", "Défaut"]}
+  rows={[
+    [<span className="font-mono text-xs">open / onOpenChange</span>, "booléen contrôlé et fonction de changement", "-"],
+    [<span className="font-mono text-xs">showCloseButton</span>, "booléen : affiche le × sur DialogContent", "true"],
+    [<span className="font-mono text-xs">DialogFooter / showCloseButton</span>, "booléen : ajoute un bouton « Close » (à remplacer par un libellé français)", "false"],
+  ]}
+/>
+
+## Tokens
+
+<DocTable
+  columns={["Élément", "Token", "Usage"]}
+  rows={[
+    ["Fenêtre", <span className="font-mono text-xs">popover</span>, "fond de la fenêtre"],
+    ["Texte", <span className="font-mono text-xs">popover-foreground</span>, "texte de la fenêtre"],
+    ["Anneau", <span className="font-mono text-xs">foreground</span>, "trait fin à 10 % autour de la fenêtre"],
+    ["Pied", <span className="font-mono text-xs">muted</span>, "fond du DialogFooter"],
+    ["Voile", <span className="font-mono text-xs">foreground</span>, "fond derrière la fenêtre, à 10 % (à valider)"],
+  ]}
+/>
+
+Cible à valider après la synchro. Le code actuel utilise encore `bg-muted/50` et `bg-black/10`, à confirmer dans Figma.
+
+## Règles
+
+- Un titre qui dit l'action : « Nouvelle session », pas « Attention ».
+- Le bouton principal est à droite, l'annulation à sa gauche.
+- Une seule fenêtre à la fois.
+
+## Accessibilité
+
+- Le focus entre dans la fenêtre à l'ouverture et y reste (piège de focus).
+- Échap ferme la fenêtre ; le focus revient au déclencheur.
+- Le titre est lié à la fenêtre (`DialogTitle`), la description à `DialogDescription`.
+- Le bouton × porte un libellé lisible : le code actuel dit « Close » en anglais, à traduire.
+
+## À éviter
+
+- Un dialog dans un dialog.
+- Un dialog pour afficher un long formulaire : préférer une page ou un Sheet.
+- Une action destructive sans confirmation explicite dans le pied.
+
+## Toutes les stories
+
+<Stories />
