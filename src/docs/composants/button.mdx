@@ -1,0 +1,85 @@
+import { Meta, Stories } from "@storybook/addon-docs/blocks";
+import * as ButtonStories from "../../components/ui/button.stories";
+import ButtonMeta from "../../components/ui/button.stories";
+import { Zap } from "lucide-react";
+import { ComponentDoc, VariantMatrix, DocTable } from "../blocks";
+
+<Meta of={ButtonStories} />
+
+# Button
+
+<ComponentDoc name="Button" />
+
+## Variantes
+
+<VariantMatrix meta={ButtonMeta} />
+
+Avec icône (à gauche) :
+
+<VariantMatrix meta={ButtonMeta} icon={<Zap />} />
+
+## Tailles
+
+<VariantMatrix meta={ButtonMeta} axis="size" values={["xs", "sm", "default", "lg"]} />
+
+Les tailles `icon`, `icon-xs`, `icon-sm` et `icon-lg` sont carrées et ne contiennent qu'une icône. Elles sont visibles dans la story `IconOnly`.
+
+## Rôle
+
+Action déclenchée par l'utilisateur : valider, ouvrir un formulaire, supprimer. Un lien de navigation n'est pas un Button : utiliser un lien. Une seule action principale (`default`) par zone.
+
+## Props
+
+<DocTable
+  columns={["Prop", "Valeurs", "Défaut"]}
+  rows={[
+    [<span className="font-mono text-xs">variant</span>, "default, secondary, outline, ghost, destructive, link", <span className="font-mono text-xs">default</span>],
+    [<span className="font-mono text-xs">size</span>, "xs, sm, default, lg, icon, icon-xs, icon-sm, icon-lg", <span className="font-mono text-xs">default</span>],
+    [<span className="font-mono text-xs">disabled</span>, "booléen", "false"],
+    [<span className="font-mono text-xs">children</span>, "texte, éventuellement précédé d'une icône", "—"],
+  ]}
+/>
+
+Icône : placer un composant lucide en premier enfant, par exemple `<Button><Zap />Activer</Button>`.
+
+## Tokens
+
+Cible à valider après la création du composant dans Figma. Le code actuel utilise encore des classes legacy (`bg-brand-accent`, couleurs en dur) : c'est ce que `/sync-component Button` corrigera.
+
+<DocTable
+  columns={["Variante", "Fond", "Texte", "Bordure"]}
+  rows={[
+    [<span className="font-mono text-xs">default</span>, <span className="font-mono text-xs">primary</span>, <span className="font-mono text-xs">primary-foreground</span>, "aucune"],
+    [<span className="font-mono text-xs">secondary</span>, <span className="font-mono text-xs">secondary</span>, <span className="font-mono text-xs">secondary-foreground</span>, "aucune"],
+    [<span className="font-mono text-xs">outline</span>, "aucun", <span className="font-mono text-xs">foreground</span>, <span className="font-mono text-xs">border</span>],
+    [<span className="font-mono text-xs">ghost</span>, "aucun", <span className="font-mono text-xs">foreground</span>, "aucune"],
+    [<span className="font-mono text-xs">destructive</span>, <span className="font-mono text-xs">destructive</span>, <span className="font-mono text-xs">destructive-foreground</span>, "aucune"],
+    [<span className="font-mono text-xs">link</span>, "aucun", <span className="font-mono text-xs">primary</span>, "aucune"],
+  ]}
+/>
+
+Focus : anneau `ring` visible au clavier. Hover et état pressé : à définir dans Figma avant d'être codés.
+
+## Règles
+
+- Une seule action `default` par zone. Les autres actions passent en `secondary` ou `outline`.
+- `destructive` uniquement pour une action irréversible ou une suppression, et toujours avec une confirmation.
+- Ne pas forcer de couleur : pas de `bg-*`, `text-*` ou `border-*` de couleur dans `className`.
+- Libellé court, à l'infinitif : « Enregistrer », « Supprimer ».
+
+## Accessibilité
+
+- Contraste AA : chaque paire `X` / `X-foreground` passe 4,5 : 1 en Light et en Dark (à vérifier une fois les variantes créées dans Figma).
+- Cible tactile : `default` fait 32 px de haut, en dessous de la cible de 44 px recommandée sur mobile. À valider pour le site.
+- Un bouton icône seul (`icon-*`) a besoin d'un `aria-label`.
+- Focus visible au clavier via `ring`.
+
+## À éviter
+
+- Utiliser un Button pour naviguer : un lien est plus adapté.
+- Mettre deux actions `default` dans la même zone.
+- Forcer une couleur avec `className` (`bg-red-500 text-white`) : utiliser `variant="destructive"`.
+
+## Toutes les stories
+
+<Stories />

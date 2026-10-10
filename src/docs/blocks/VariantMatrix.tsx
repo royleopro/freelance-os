@@ -28,13 +28,15 @@ export function VariantMatrix({
   meta,
   icon,
   axis = "variant",
+  values: valuesProp,
 }: {
   meta: StoriesMeta;
   icon?: ReactNode;
   axis?: string;
+  values?: string[];
 }) {
   const Component = meta.component;
-  const values = meta.argTypes?.[axis]?.options ?? [];
+  const values = valuesProp ?? meta.argTypes?.[axis]?.options ?? [];
   const text = String(meta.args?.children ?? "Texte");
 
   if (!Component) return null;
