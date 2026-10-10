@@ -1,0 +1,93 @@
+import { Meta, Stories } from "@storybook/addon-docs/blocks";
+import * as CardStories from "../../components/ui/card.stories";
+import CardMeta from "../../components/ui/card.stories";
+import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "../../components/ui/card";
+import { Button } from "../../components/ui/button";
+import { ComponentDoc, VariantMatrix, DocTable } from "../blocks";
+
+<Meta of={CardStories} />
+
+# Card
+
+<ComponentDoc name="Card" />
+
+## Variantes
+
+<VariantMatrix
+  meta={CardMeta}
+  axis="size"
+  values={["default", "sm"]}
+  render={(size) => (
+    <Card size={size} className="w-72">
+      <CardHeader>
+        <CardTitle>Chiffre d'affaires</CardTitle>
+        <CardDescription>Mois en cours</CardDescription>
+      </CardHeader>
+      <CardContent>Contenu de la carte</CardContent>
+      <CardFooter>
+        <Button variant="outline" size="sm">Button</Button>
+      </CardFooter>
+    </Card>
+  )}
+/>
+
+## Rôle
+
+Conteneur d'un bloc d'information : un indicateur, un projet, un devis. Une carte regroupe un sujet et ses actions. Ne pas imbriquer une carte dans une carte, et ne pas utiliser une carte pour une simple liste : utiliser une table.
+
+## Composition
+
+Une carte se compose d'un en-tête (`CardHeader` avec `CardTitle` et `CardDescription`), d'un contenu (`CardContent`) et d'un pied optionnel (`CardFooter`). Le pied accueille des actions, généralement un Button `outline` en taille `sm`.
+
+## Props
+
+<DocTable
+  columns={["Prop", "Valeurs", "Défaut"]}
+  rows={[
+    [<span className="font-mono text-xs">size</span>, "default, sm", <span className="font-mono text-xs">default</span>],
+    [<span className="font-mono text-xs">className</span>, "classes de mise en page uniquement (largeur, marges), jamais de couleur", "—"],
+    [<span className="font-mono text-xs">CardHeader, CardTitle, CardDescription, CardContent, CardFooter</span>, "sous-composants de composition", "—"],
+    [<span className="font-mono text-xs">CardAction</span>, "action placée à droite de l'en-tête (code uniquement, absent de Figma pour l'instant)", "—"],
+  ]}
+/>
+
+La taille `sm` réduit les marges intérieures (16 px au lieu de 20 px) et la taille du titre (14 px au lieu de 16 px).
+
+## Tokens
+
+<DocTable
+  columns={["Élément", "Token", "Usage"]}
+  rows={[
+    ["Fond", <span className="font-mono text-xs">card</span>, "fond de la carte"],
+    ["Bordure", <span className="font-mono text-xs">border</span>, "contour de 1 px"],
+    ["Texte principal", <span className="font-mono text-xs">foreground</span>, "titre et contenu"],
+    ["Description", <span className="font-mono text-xs">muted-foreground</span>, "texte secondaire sous le titre"],
+    ["Pied", <span className="font-mono text-xs">muted</span>, "fond du pied"],
+    ["Rayon", <span className="font-mono text-xs">radius-xl</span>, "coins arrondis"],
+  ]}
+/>
+
+Cible à valider après la synchro du composant. Le code actuel utilise encore des classes legacy (`text-white`, `bg-[var(--brand-surface-hover)]`, `border-[var(--border)]`) : c'est ce que `/sync-component Card` corrigera. C'est aussi la raison pour laquelle le texte de la matrice est blanc sur fond clair en Light.
+
+## Règles
+
+- Une seule action principale par carte, dans le pied.
+- Un titre court et une description d'une ligne.
+- Pas de couleur forcée : pas de `bg-*`, `text-*` ou `border-*` de couleur dans `className`.
+- Une carte cliquable entière est à éviter : préférer un lien dans le titre.
+
+## Accessibilité
+
+- Une carte n'est pas un élément interactif par défaut : pas de rôle `button` sur le conteneur.
+- Titre dans un niveau de titre sémantique (`h2`, `h3`) selon la page : `CardTitle` est un `div` à ce stade, à valider.
+- Contraste AA du texte et de la description sur le fond `card` : à vérifier en Light et en Dark une fois les variables appliquées.
+
+## À éviter
+
+- Imbriquer une carte dans une carte.
+- Mettre plusieurs boutons `default` dans le pied.
+- Forcer une couleur de fond avec `className` (`bg-white`, `bg-[#…]`) : utiliser le token `card` via le composant.
+
+## Toutes les stories
+
+<Stories />

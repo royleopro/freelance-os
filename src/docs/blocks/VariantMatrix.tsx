@@ -29,11 +29,13 @@ export function VariantMatrix({
   icon,
   axis = "variant",
   values: valuesProp,
+  render,
 }: {
   meta: StoriesMeta;
   icon?: ReactNode;
   axis?: string;
   values?: string[];
+  render?: (value: string) => ReactNode;
 }) {
   const Component = meta.component;
   const values = valuesProp ?? meta.argTypes?.[axis]?.options ?? [];
@@ -43,8 +45,8 @@ export function VariantMatrix({
 
   const cell = (mode: "light" | "dark", value: string) => (
     <div style={scopeStyle(mode)} className="flex items-center gap-3 rounded-lg bg-background p-3 text-foreground">
-      <Component {...{ [axis]: value }}>{text}</Component>
-      {icon && (
+      {render ? render(value) : <Component {...{ [axis]: value }}>{text}</Component>}
+      {icon && !render && (
         <Component {...{ [axis]: value }}>
           {icon}
           {text}

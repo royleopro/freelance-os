@@ -5,7 +5,6 @@ import { Button } from "./button";
 const meta = {
   title: "UI/Card",
   component: Card,
-  tags: ["autodocs"],
   argTypes: { size: { control: "select", options: ["default", "sm"] } },
 } satisfies Meta<typeof Card>;
 
