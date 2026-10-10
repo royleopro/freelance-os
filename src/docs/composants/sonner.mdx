@@ -1,0 +1,63 @@
+import { Meta, Stories } from "@storybook/addon-docs/blocks";
+import * as SonnerStories from "../../components/ui/sonner.stories";
+import { ComponentDoc, DocTable } from "../blocks";
+
+<Meta of={SonnerStories} />
+
+# Sonner
+
+<ComponentDoc name="Sonner" />
+
+Les boutons de la story déclenchent chacune des quatre variantes. Le toast apparaît en bas à droite.
+
+## Rôle
+
+Confirmer qu'une action a été faite, ou signaler un problème sans bloquer l'écran. Le toast disparaît seul. Ne jamais y mettre l'unique trace d'une erreur qui demande une action : utiliser un message dans la page.
+
+## Props
+
+<DocTable
+  columns={["Appel", "Usage", "Défaut"]}
+  rows={[
+    [<span className="font-mono text-xs">toast("…")</span>, "information neutre", "-"],
+    [<span className="font-mono text-xs">toast.success("…")</span>, "action réussie", "-"],
+    [<span className="font-mono text-xs">toast.warning("…")</span>, "à surveiller (échéance proche)", "-"],
+    [<span className="font-mono text-xs">toast.error("…")</span>, "action échouée", "-"],
+    [<span className="font-mono text-xs">Toaster / theme</span>, "thème du toast, sombre sur l'application", <span className="font-mono text-xs">dark</span>],
+  ]}
+/>
+
+## Tokens
+
+<DocTable
+  columns={["Élément", "Token", "Usage"]}
+  rows={[
+    ["Fond", <span className="font-mono text-xs">popover</span>, "fond du toast"],
+    ["Texte", <span className="font-mono text-xs">popover-foreground</span>, "message"],
+    ["Bordure", <span className="font-mono text-xs">border</span>, "contour du toast"],
+    ["Rayon", <span className="font-mono text-xs">radius</span>, "rayon du toast"],
+  ]}
+/>
+
+Cible à valider après la synchro. Les icônes de statut (succès, attention, erreur) utilisent les couleurs sémantiques ; le code actuel les fixe dans le composant, à vérifier au moment de la synchro.
+
+## Règles
+
+- Un message court, à l'indicatif passé pour une réussite : « Facture envoyée ».
+- Pas de bouton dans le toast : s'il faut agir, utiliser un Dialog.
+- Un seul `Toaster` par application, monté une fois dans la mise en page.
+
+## Accessibilité
+
+- Les toasts sont annoncés aux lecteurs d'écran (zone `aria-live`).
+- Ne pas s'appuyer sur la couleur : l'icône et le texte portent le statut.
+- Le toast reste visible assez longtemps pour être lu ; ne pas le raccourcir pour un message important.
+
+## À éviter
+
+- Un toast pour une erreur de formulaire : le message va à côté du champ.
+- Plusieurs toasts identiques empilés : regrouper ou remplacer.
+
+## Toutes les stories
+
+<Stories />
