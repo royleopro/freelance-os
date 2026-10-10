@@ -1,0 +1,66 @@
+import { Meta, Stories } from "@storybook/addon-docs/blocks";
+import * as AlertDialogStories from "../../components/ui/alert-dialog.stories";
+import { ComponentDoc, DocTable } from "../blocks";
+
+<Meta of={AlertDialogStories} />
+
+# AlertDialog
+
+<ComponentDoc name="AlertDialog" />
+
+La story ouvre la fenêtre au chargement. Le bouton « Supprimer » la rouvre.
+
+## Structure
+
+`AlertDialog` contient un `AlertDialogContent` (fenêtre centrée, fond `popover`), avec un `AlertDialogHeader` (`AlertDialogTitle`, `AlertDialogDescription`) et un `AlertDialogFooter` (`AlertDialogCancel` puis `AlertDialogAction`). Pas de bouton ×: la décision se prend par l'un des deux boutons.
+
+## Rôle
+
+Demander une confirmation avant une action destructive ou irréversible : supprimer un projet, annuler une facture. Pour une information ou une saisie, utiliser un Dialog.
+
+## Props
+
+<DocTable
+  columns={["Prop", "Valeurs", "Défaut"]}
+  rows={[
+    [<span className="font-mono text-xs">open / onOpenChange</span>, "booléen contrôlé et fonction de changement", "-"],
+    [<span className="font-mono text-xs">AlertDialogContent / size</span>, "default, sm (fenêtre plus étroite)", "default"],
+    [<span className="font-mono text-xs">AlertDialogAction / variant</span>, "variante du Button : destructive pour une suppression", "default"],
+  ]}
+/>
+
+## Tokens
+
+<DocTable
+  columns={["Élément", "Token", "Usage"]}
+  rows={[
+    ["Fenêtre", <span className="font-mono text-xs">popover</span>, "fond de la fenêtre"],
+    ["Texte", <span className="font-mono text-xs">popover-foreground</span>, "titre et texte"],
+    ["Description", <span className="font-mono text-xs">muted-foreground</span>, "explication de la conséquence"],
+    ["Pied", <span className="font-mono text-xs">muted</span>, "fond du pied"],
+    ["Action destructive", <span className="font-mono text-xs">destructive</span>, "bouton de confirmation d'une suppression"],
+  ]}
+/>
+
+Cible à valider après la synchro. Le code actuel utilise `bg-muted/50` et `bg-black/10`, à confirmer dans Figma.
+
+## Règles
+
+- Le titre pose la question : « Supprimer ce projet ? ».
+- La description dit la conséquence : ce qui disparaît, ce qui est conservé.
+- L'action destructive est à droite ; l'annulation, à gauche, et elle a le focus à l'ouverture.
+
+## Accessibilité
+
+- Le focus entre dans la fenêtre et reste piégé dedans ; Échap annule.
+- Le titre et la description sont liés à la fenêtre, donc lus à l'ouverture.
+- Pas de fermeture par clic sur le fond : la décision doit être explicite.
+
+## À éviter
+
+- Un AlertDialog pour une information sans choix : utiliser un Dialog ou un toast.
+- Un libellé de confirmation vague (« OK », « Oui »).
+
+## Toutes les stories
+
+<Stories />
