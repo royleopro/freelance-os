@@ -1,0 +1,70 @@
+import { Meta, Stories } from "@storybook/addon-docs/blocks";
+import * as SkeletonStories from "../../components/ui/skeleton.stories";
+import { Skeleton } from "../../components/ui/skeleton";
+import { ComponentDoc, DocTable } from "../blocks";
+import { Panel } from "../blocks/ui";
+
+<Meta of={SkeletonStories} />
+
+# Skeleton
+
+<ComponentDoc name="Skeleton" />
+
+## Aperçu
+
+<Panel>
+  <div className="flex w-72 items-center gap-3">
+    <Skeleton className="size-10 rounded-full" />
+    <div className="flex-1 space-y-2">
+      <Skeleton className="h-4 w-3/4" />
+      <Skeleton className="h-3 w-1/2" />
+    </div>
+  </div>
+</Panel>
+
+Une seule variante : la forme se règle par `className` (taille et rayon), jamais la couleur.
+
+## Rôle
+
+Montrer la forme d'un contenu en cours de chargement, pour que la mise en page ne saute pas quand les données arrivent. Pour une attente sans forme connue (action en cours), utiliser un indicateur.
+
+## Props
+
+<DocTable
+  columns={["Prop", "Valeurs", "Défaut"]}
+  rows={[
+    [<span className="font-mono text-xs">className</span>, "taille et rayon de la forme (ex. h-4 w-full, rounded-full)", "-"],
+  ]}
+/>
+
+## Tokens
+
+<DocTable
+  columns={["Élément", "Token", "Usage"]}
+  rows={[
+    ["Fond", <span className="font-mono text-xs">muted</span>, "fond de la forme, animation de pulsation"],
+    ["Rayon", <span className="font-mono text-xs">rounded-md</span>, "rayon par défaut, à surcharger si la forme l'exige"],
+  ]}
+/>
+
+Cible à valider après la synchro. Le code actuel est conforme à ce jeu de tokens.
+
+## Règles
+
+- Reproduire la forme réelle du contenu : mêmes hauteurs de lignes, mêmes proportions.
+- Pas plus de six formes pour un bloc.
+- Respecter `prefers-reduced-motion` : la pulsation doit s'arrêter.
+
+## Accessibilité
+
+- Marquer la zone en chargement avec `aria-busy="true"` sur son conteneur, et annoncer le chargement une seule fois.
+- Les formes seules ne sont pas lues par un lecteur d'écran : ne pas leur donner de texte.
+
+## À éviter
+
+- Un squelette qui ne ressemble pas au contenu final : le saut de mise en page revient.
+- Un squelette qui reste affiché après une erreur.
+
+## Toutes les stories
+
+<Stories />
