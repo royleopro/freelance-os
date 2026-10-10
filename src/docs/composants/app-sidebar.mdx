@@ -1,0 +1,52 @@
+import { Meta, Stories } from "@storybook/addon-docs/blocks";
+import * as AppSidebarViewStories from "../../components/layout/app-sidebar-view.stories";
+import { DocTable } from "../blocks";
+
+<Meta of={AppSidebarViewStories} />
+
+# AppSidebar
+
+Barre latérale de l'application : navigation entre les pages, et déconnexion. Elle est composée du Sidebar shadcn (`UI/Sidebar`). Cette page documente la version présentationnelle `AppSidebarView`, qui ne dépend ni du routeur ni de Supabase. Le composant de l'application (`AppSidebar`) ne fait que brancher le chemin courant, la navigation et la déconnexion sur cette vue.
+
+## Rôle
+
+Donner accès aux sections de l'application depuis chaque page. Une seule entrée est active : celle de la section courante.
+
+## Props
+
+<DocTable
+  columns={["Prop", "Valeurs", "Défaut"]}
+  rows={[
+    [<span className="font-mono text-xs">items</span>, "liste de { title, href, icon } (icône lucide)", "—"],
+    [<span className="font-mono text-xs">pathname</span>, "chemin courant, comparé au href de chaque entrée", "—"],
+    [<span className="font-mono text-xs">onSignOut</span>, "action du bouton « Se déconnecter »", "—"],
+    [<span className="font-mono text-xs">version</span>, "texte affiché en pied de barre", <span className="font-mono text-xs">v0.1.0</span>],
+  ]}
+/>
+
+## Tokens
+
+Les couleurs de la barre sont aujourd'hui en classes legacy (`text-brand-muted`, `bg-emerald-500/10`, `text-brand-accent`, `hover:bg-white/5`). La cible est le jeu de tokens `sidebar-*` défini dans la page Sidebar. Ce passage se fera avec la synchro de la barre, une fois qu'un set Figma existera pour elle.
+
+## Règles
+
+- Les entrées suivent l'ordre de la navigation de l'application.
+- Une entrée par section de premier niveau.
+- Le libellé et l'icône d'une entrée restent identiques d'une page à l'autre.
+- Ajouter une section : l'ajouter dans `navItems` de `AppSidebar`, pas dans la vue.
+
+## Accessibilité
+
+- La navigation est une liste de liens : chaque entrée est un `Link`, ce qui permet d'ouvrir une page dans un nouvel onglet.
+- L'entrée courante doit être identifiable autrement que par la couleur : à valider (`aria-current="page"` sur le lien actif).
+- Le bouton de déconnexion est un `button` : il ne doit pas être remplacé par un lien.
+
+## À éviter
+
+- Dupliquer la liste des entrées dans une page : elle vit à un seul endroit.
+- Un libellé trop long : la barre a une largeur fixe.
+- Brancher une logique métier (requête, session) dans la vue : elle reste dans le conteneur.
+
+## Toutes les stories
+
+<Stories />
