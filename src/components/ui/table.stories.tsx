@@ -4,7 +4,6 @@ import { Badge } from "./badge";
 
 const meta = {
   title: "UI/Table",
-  tags: ["autodocs"],
 } satisfies Meta;
 
 export default meta;

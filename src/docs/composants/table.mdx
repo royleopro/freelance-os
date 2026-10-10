@@ -1,0 +1,95 @@
+import { Meta, Stories } from "@storybook/addon-docs/blocks";
+import * as TableStories from "../../components/ui/table.stories";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../../components/ui/table";
+import { Badge } from "../../components/ui/badge";
+import { ComponentDoc, DocTable } from "../blocks";
+import { Panel } from "../blocks/ui";
+
+<Meta of={TableStories} />
+
+# Table
+
+<ComponentDoc name="Table" />
+
+## Aperçu
+
+<Panel>
+  <Table>
+    <TableHeader>
+      <TableRow>
+        <TableHead>Client</TableHead>
+        <TableHead>Statut</TableHead>
+        <TableHead className="text-right">Montant</TableHead>
+      </TableRow>
+    </TableHeader>
+    <TableBody>
+      <TableRow>
+        <TableCell>Atelier Lumen</TableCell>
+        <TableCell><Badge variant="success">Payé</Badge></TableCell>
+        <TableCell className="text-right tabular-nums">3 200 €</TableCell>
+      </TableRow>
+      <TableRow>
+        <TableCell>Maison Oda</TableCell>
+        <TableCell><Badge variant="destructive">En retard</Badge></TableCell>
+        <TableCell className="text-right tabular-nums">2 900 €</TableCell>
+      </TableRow>
+    </TableBody>
+  </Table>
+</Panel>
+
+## Rôle
+
+Comparer des enregistrements sur les mêmes colonnes : factures, sessions d'heures, projets. Au-delà de quelques colonnes sur mobile, la table défile horizontalement dans son conteneur.
+
+## Composition
+
+`Table` enveloppe `TableHeader` (`TableRow` + `TableHead`), `TableBody` (`TableRow` + `TableCell`), et optionnellement `TableFooter` (totaux) et `TableCaption`.
+
+## Props
+
+<DocTable
+  columns={["Prop", "Valeurs", "Défaut"]}
+  rows={[
+    [<span className="font-mono text-xs">className</span>, "classes de mise en page (largeur, alignement) ; jamais de couleur", "-"],
+    [<span className="font-mono text-xs">TableCell / className</span>, "ex. text-right tabular-nums pour les montants", "-"],
+    [<span className="font-mono text-xs">TableRow / data-state</span>, "selected : ligne sélectionnée", "-"],
+  ]}
+/>
+
+## Tokens
+
+<DocTable
+  columns={["Élément", "Token", "Usage"]}
+  rows={[
+    ["En-tête", <span className="font-mono text-xs">muted-foreground</span>, "libellés de colonnes, 12 px, majuscules"],
+    ["Fond d'en-tête", <span className="font-mono text-xs">muted</span>, "bande de l'en-tête"],
+    ["Ligne", <span className="font-mono text-xs">border</span>, "séparation entre lignes"],
+    ["Ligne au survol", <span className="font-mono text-xs">accent</span>, "fond au survol"],
+    ["Ligne sélectionnée", <span className="font-mono text-xs">primary</span>, "fond très léger de la ligne sélectionnée"],
+    ["Texte", <span className="font-mono text-xs">foreground</span>, "valeurs des cellules"],
+  ]}
+/>
+
+Cible à valider après la synchro. Le code actuel utilise des classes legacy (`bg-[var(--brand-surface-hover)]`, `text-white`, `hover:bg-white/5`, `bg-[rgba(10,207,131,0.05)]`) à remplacer par les tokens ci-dessus.
+
+## Règles
+
+- Montants alignés à droite, en chiffres tabulaires (`tabular-nums`).
+- Statut sous forme de Badge, jamais de couleur seule.
+- Une ligne de total dans `TableFooter`, en gras.
+- Pas plus de six colonnes visibles d'un coup.
+
+## Accessibilité
+
+- Chaque en-tête est un `th` : il est lu avec sa cellule.
+- Une légende (`TableCaption`) quand le tableau ne se devine pas à partir du titre de page.
+- Le défilement horizontal est possible au clavier : le conteneur doit rester focusable si la table dépasse.
+
+## À éviter
+
+- Un tableau pour une mise en page (grille de cartes).
+- Une cellule avec plus de deux actions : déplacer les actions dans un menu.
+
+## Toutes les stories
+
+<Stories />
