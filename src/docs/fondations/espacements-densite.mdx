@@ -1,0 +1,11 @@
+import { Meta } from "@storybook/addon-docs/blocks";
+import { FondationsPage } from "../lib/docs-page";
+import { SpacingScale } from "../blocks";
+
+<Meta title="Fondations/Espacements & densité" parameters={{ docs: { page: FondationsPage } }} />
+
+# Espacements & densité
+
+Tous les espacements dérivent d'une unité de base unique (`--spacing`) : on n'écrit jamais de pixels en dur. Le contexte Site / CRM doit faire varier cette échelle, mais aucune variable ne le fait encore.
+
+<SpacingScale />

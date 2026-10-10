@@ -1,0 +1,3 @@
+/* Storybook uniquement : émet toutes les variables Tailwind (même non utilisées) dans la couche theme,
+   pour que la doc les lise via getComputedStyle sans écraser les tokens du projet. */
+@import "tailwindcss/theme.css" layer(theme) theme(static);

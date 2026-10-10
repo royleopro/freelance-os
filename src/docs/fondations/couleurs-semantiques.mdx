@@ -1,0 +1,19 @@
+import { Meta } from "@storybook/addon-docs/blocks";
+import { FondationsPage } from "../lib/docs-page";
+import { SemanticTable, ContrastPairs } from "../blocks";
+
+<Meta title="Fondations/Couleurs sémantiques" parameters={{ docs: { page: FondationsPage } }} />
+
+# Couleurs sémantiques
+
+Les composants utilisent uniquement les tokens sémantiques, jamais les primitives. Un token sémantique pointe vers une primitive, ce qui permet de changer l'apparence sans toucher aux composants.
+
+## Tokens
+
+<SemanticTable />
+
+## Contraste
+
+Chaque paire texte / fond est mesurée selon WCAG 2.1. Un échec doit être corrigé avant d'utiliser la paire dans un composant.
+
+<ContrastPairs />
