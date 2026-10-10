@@ -1,0 +1,95 @@
+import { Meta, Stories } from "@storybook/addon-docs/blocks";
+import * as SelectStories from "../../components/ui/select.stories";
+import SelectMeta from "../../components/ui/select.stories";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../components/ui/select";
+import { ComponentDoc, VariantMatrix, DocTable } from "../blocks";
+
+<Meta of={SelectStories} />
+
+# Select
+
+<ComponentDoc name="Select" />
+
+## Variantes
+
+<VariantMatrix
+  meta={SelectMeta}
+  axis="size"
+  values={["default", "sm"]}
+  render={(size) => (
+    <div className="w-56">
+      <Select defaultValue="fr" items={{ fr: "France" }}>
+        <SelectTrigger size={size} className="w-full">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="fr">France</SelectItem>
+        </SelectContent>
+      </Select>
+    </div>
+  )}
+/>
+
+Placeholder (aucune valeur choisie) : le texte passe en gris, et la bordure et le fond ne changent pas.
+
+## Rôle
+
+Choisir une valeur parmi une liste courte et connue : pays, statut, type de projet. Au-delà d'une dizaine d'options, ou si la saisie libre est utile, utiliser un champ avec suggestions. Pour une action, utiliser un Button.
+
+## Composition
+
+Un Select se compose d'un déclencheur (`SelectTrigger`, avec `SelectValue` pour le texte) et d'une liste (`SelectContent`) de `SelectItem`. Chaque option de la liste a trois états dans Figma : par défaut, surbrillée (survol ou clavier), et sélectionnée (coche à droite).
+
+## Props
+
+<DocTable
+  columns={["Prop", "Valeurs", "Défaut"]}
+  rows={[
+    [<span className="font-mono text-xs">size</span>, "default, sm", <span className="font-mono text-xs">default</span>],
+    [<span className="font-mono text-xs">value / defaultValue</span>, "valeur de l'option choisie", "—"],
+    [<span className="font-mono text-xs">placeholder</span>, "texte affiché sans valeur (sur SelectValue)", "—"],
+    [<span className="font-mono text-xs">disabled</span>, "booléen", "false"],
+    [<span className="font-mono text-xs">className</span>, "classes de mise en page uniquement (largeur), jamais de couleur", "—"],
+  ]}
+/>
+
+## Tokens
+
+<DocTable
+  columns={["Élément", "Token", "Usage"]}
+  rows={[
+    ["Fond du déclencheur", <span className="font-mono text-xs">background</span>, "fond du champ"],
+    ["Bordure", <span className="font-mono text-xs">input</span>, "contour du déclencheur"],
+    ["Texte", <span className="font-mono text-xs">foreground</span>, "valeur choisie"],
+    ["Placeholder", <span className="font-mono text-xs">muted-foreground</span>, "texte sans valeur, chevron"],
+    ["Option surbrillée", <span className="font-mono text-xs">accent / accent-foreground</span>, "survol et navigation clavier"],
+    ["Coche", <span className="font-mono text-xs">foreground</span>, "option sélectionnée"],
+  ]}
+/>
+
+Cible à valider après la synchro du composant. Le code actuel utilise encore des classes legacy (`bg-[var(--brand-surface-hover)]`, `text-white`, `focus:bg-emerald-500/10`) : c'est ce que `/sync-component Select` corrigera. C'est aussi la raison pour laquelle le texte est blanc sur fond clair en Light.
+
+## Règles
+
+- Libellé du champ au-dessus du déclencheur, jamais seulement le placeholder.
+- Une valeur par défaut est acceptable si elle est la plus fréquente ; sinon, laisser le placeholder.
+- Les options gardent le même ordre partout dans l'application.
+- Pas de couleur forcée : pas de `bg-*`, `text-*` ou `border-*` de couleur dans `className`.
+
+## Accessibilité
+
+- Le déclencheur est un bouton avec un rôle `combobox` ou `listbox` (fourni par la primitive base-ui) : ne pas le remplacer par un `div`.
+- Navigation clavier : flèches haut et bas dans la liste, Entrée pour choisir, Échap pour fermer.
+- Focus visible sur le déclencheur : anneau `ring`. Le code actuel utilise `border-brand-accent` et `ring-brand-accent/30` (legacy).
+- Taille `default` : 32 px de haut, en dessous de la cible de 44 px recommandée sur mobile. À valider pour le site.
+- Contraste AA du texte et du placeholder sur le fond : à vérifier en Light et en Dark une fois les variables appliquées.
+
+## À éviter
+
+- Un Select pour deux options : préférer un groupe de boutons radio ou un switch.
+- Un placeholder qui répète le libellé (« Pays » dans le champ « Pays »).
+- Mettre une couleur de texte forcée sur `SelectItem` (`text-red-500`) : utiliser un token ou une variante.
+
+## Toutes les stories
+
+<Stories />
