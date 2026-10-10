@@ -17,7 +17,8 @@ Donner accès aux sections de l'application depuis chaque page. Une seule entré
 <DocTable
   columns={["Prop", "Valeurs", "Défaut"]}
   rows={[
-    [<span className="font-mono text-xs">items</span>, "liste de { title, href, icon } (icône lucide)", "—"],
+    [<span className="font-mono text-xs">groups</span>, "liste de { label?, items } : un SidebarGroup par entrée, label optionnel affiché en SidebarGroupLabel", "-"],
+    [<span className="font-mono text-xs">footerItems</span>, "entrées au pied, au-dessus de la déconnexion (Styleguide, Paramètres)", "[]"],
     [<span className="font-mono text-xs">pathname</span>, "chemin courant, comparé au href de chaque entrée", "—"],
     [<span className="font-mono text-xs">onSignOut</span>, "action du bouton « Se déconnecter »", "—"],
     [<span className="font-mono text-xs">version</span>, "texte affiché en pied de barre", <span className="font-mono text-xs">v0.1.0</span>],
@@ -30,10 +31,10 @@ Les couleurs de la barre sont aujourd'hui en classes legacy (`text-brand-muted`,
 
 ## Règles
 
-- Les entrées suivent l'ordre de la navigation de l'application.
-- Une entrée par section de premier niveau.
+- Les pages sont regroupées par thème : Dashboard seul, puis Aujourd'hui, Activité, Finances.
+- Une entrée appartient à un seul groupe.
 - Le libellé et l'icône d'une entrée restent identiques d'une page à l'autre.
-- Ajouter une section : l'ajouter dans `navItems` de `AppSidebar`, pas dans la vue.
+- Ajouter une page : l'ajouter dans `navGroups` de `AppSidebar`, pas dans la vue.
 
 ## Accessibilité
 

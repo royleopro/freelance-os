@@ -17,20 +17,40 @@ import {
   Share2,
   Palette,
 } from "lucide-react";
-import { AppSidebarView } from "./app-sidebar-view";
+import { AppSidebarView, type AppNavGroup } from "./app-sidebar-view";
 
-const navItems = [
-  { title: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
-  { title: "Projets", href: "/projets", icon: FolderKanban },
-  { title: "Devis", href: "/devis", icon: FileText },
-  { title: "Heures", href: "/heures", icon: Clock },
-  { title: "Calendrier", href: "/calendrier", icon: CalendarDays },
-  { title: "Tâches", href: "/taches", icon: CheckSquare },
-  { title: "LinkedIn", href: "/linkedin", icon: Share2 },
-  { title: "Objectifs", href: "/objectifs", icon: Target },
-  { title: "Simulateur", href: "/simulateur", icon: Calculator },
-  { title: "Tresorerie", href: "/abonnements", icon: Landmark },
-  { title: "Rapport", href: "/rapport", icon: FileBarChart },
+const navGroups: AppNavGroup[] = [
+  {
+    items: [{ title: "Dashboard", href: "/dashboard", icon: LayoutDashboard }],
+  },
+  {
+    label: "Aujourd'hui",
+    items: [
+      { title: "Tâches", href: "/taches", icon: CheckSquare },
+      { title: "Calendrier", href: "/calendrier", icon: CalendarDays },
+      { title: "Heures", href: "/heures", icon: Clock },
+    ],
+  },
+  {
+    label: "Activité",
+    items: [
+      { title: "Projets", href: "/projets", icon: FolderKanban },
+      { title: "Devis", href: "/devis", icon: FileText },
+      { title: "LinkedIn", href: "/linkedin", icon: Share2 },
+    ],
+  },
+  {
+    label: "Finances",
+    items: [
+      { title: "Trésorerie", href: "/abonnements", icon: Landmark },
+      { title: "Objectifs", href: "/objectifs", icon: Target },
+      { title: "Simulateur", href: "/simulateur", icon: Calculator },
+      { title: "Rapports", href: "/rapport", icon: FileBarChart },
+    ],
+  },
+];
+
+const footerItems = [
   { title: "Styleguide", href: "/styleguide", icon: Palette },
   { title: "Paramètres", href: "/parametres", icon: Settings },
 ];
@@ -46,5 +66,12 @@ export function AppSidebar() {
     router.refresh();
   }
 
-  return <AppSidebarView items={navItems} pathname={pathname} onSignOut={handleSignOut} />;
+  return (
+    <AppSidebarView
+      groups={navGroups}
+      footerItems={footerItems}
+      pathname={pathname}
+      onSignOut={handleSignOut}
+    />
+  );
 }
