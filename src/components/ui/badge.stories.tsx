@@ -7,7 +7,6 @@ const VARIANTS = ["default", "secondary", "outline", "success", "warning", "dest
 const meta = {
   title: "UI/Badge",
   component: Badge,
-  tags: ["autodocs"],
   args: { children: "Badge", variant: "default" },
   argTypes: {
     variant: {
