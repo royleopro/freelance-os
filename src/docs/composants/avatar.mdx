@@ -1,0 +1,74 @@
+import { Meta, Stories } from "@storybook/addon-docs/blocks";
+import * as AvatarStories from "../../components/ui/avatar.stories";
+import AvatarMeta from "../../components/ui/avatar.stories";
+import { Avatar, AvatarFallback } from "../../components/ui/avatar";
+import { ComponentDoc, VariantMatrix, DocTable } from "../blocks";
+
+<Meta of={AvatarStories} />
+
+# Avatar
+
+<ComponentDoc name="Avatar" />
+
+## Tailles
+
+<VariantMatrix
+  meta={AvatarMeta}
+  axis="size"
+  values={["sm", "default", "lg"]}
+  render={(size) => (
+    <Avatar size={size}>
+      <AvatarFallback>LR</AvatarFallback>
+    </Avatar>
+  )}
+/>
+
+## Rôle
+
+Représenter une personne ou une entité (client, membre de l'équipe) par ses initiales ou une photo. Sans photo, les initiales sont le repli obligatoire.
+
+## Props
+
+<DocTable
+  columns={["Prop", "Valeurs", "Défaut"]}
+  rows={[
+    [<span className="font-mono text-xs">size</span>, "sm (24 px), default (32 px), lg (40 px)", <span className="font-mono text-xs">default</span>],
+    [<span className="font-mono text-xs">AvatarImage / src</span>, "adresse de la photo", "-"],
+    [<span className="font-mono text-xs">AvatarFallback</span>, "initiales affichées si la photo manque", "-"],
+    [<span className="font-mono text-xs">AvatarGroup / AvatarGroupCount</span>, "pile de plusieurs avatars et compteur de restants", "-"],
+  ]}
+/>
+
+## Tokens
+
+<DocTable
+  columns={["Élément", "Token", "Usage"]}
+  rows={[
+    ["Repli", <span className="font-mono text-xs">muted</span>, "fond des initiales"],
+    ["Texte du repli", <span className="font-mono text-xs">muted-foreground</span>, "initiales"],
+    ["Contour", <span className="font-mono text-xs">border</span>, "trait fin autour de la photo"],
+    ["Anneau de groupe", <span className="font-mono text-xs">background</span>, "séparation entre avatars empilés"],
+  ]}
+/>
+
+Cible à valider après la synchro. Le code actuel est conforme à ce jeu de tokens.
+
+## Règles
+
+- Initiales sur deux lettres maximum, en majuscules.
+- Trois avatars empilés au maximum, puis un compteur (`AvatarGroupCount`).
+- Taille `sm` dans un tableau, `default` dans une carte, `lg` dans un en-tête de fiche.
+
+## Accessibilité
+
+- L'image porte un `alt` qui donne le nom de la personne. Les initiales seules ne sont pas annoncées comme nom : ajouter le nom dans le texte voisin ou un `aria-label` sur le conteneur.
+- Un avatar décoratif (à côté d'un nom déjà affiché) reste sans texte, et le lecteur d'écran le saute.
+
+## À éviter
+
+- Un avatar sans initiales ni photo : le fond vide ne dit rien.
+- Une couleur de fond forcée par personne : utiliser le repli neutre.
+
+## Toutes les stories
+
+<Stories />

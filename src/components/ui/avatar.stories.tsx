@@ -1,11 +1,11 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { Avatar, AvatarFallback } from "./avatar";
+import { Avatar, AvatarFallback, AvatarGroup, AvatarGroupCount } from "./avatar";
 
 const meta = {
   title: "UI/Avatar",
-  tags: ["autodocs"],
+  component: Avatar,
   argTypes: { size: { control: "select", options: ["default", "sm", "lg"] } },
-} satisfies Meta;
+} satisfies Meta<typeof Avatar>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
@@ -16,5 +16,16 @@ export const Default: Story = {
       <Avatar {...args}><AvatarFallback>LR</AvatarFallback></Avatar>
       <Avatar {...args}><AvatarFallback>MO</AvatarFallback></Avatar>
     </div>
+  ),
+};
+
+export const Groupe: Story = {
+  render: () => (
+    <AvatarGroup>
+      <Avatar><AvatarFallback>LR</AvatarFallback></Avatar>
+      <Avatar><AvatarFallback>MO</AvatarFallback></Avatar>
+      <Avatar><AvatarFallback>JD</AvatarFallback></Avatar>
+      <AvatarGroupCount>+3</AvatarGroupCount>
+    </AvatarGroup>
   ),
 };
