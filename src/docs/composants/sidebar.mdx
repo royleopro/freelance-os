@@ -1,0 +1,72 @@
+import { Meta, Stories } from "@storybook/addon-docs/blocks";
+import * as SidebarStories from "../../components/ui/sidebar.stories";
+import { ComponentDoc, DocTable } from "../blocks";
+
+<Meta of={SidebarStories} />
+
+# Sidebar
+
+<ComponentDoc name="Sidebar" />
+
+Pas encore de set Figma pour ce composant : la capture et le lien s'ajouteront quand il existera dans le fichier « Design System Global ».
+
+## Rôle
+
+Navigation principale de l'application, à gauche de la page. Elle reste visible pendant la navigation et peut se replier en icônes pour gagner de la place. Pour une navigation secondaire (onglets, filtres), utiliser des boutons ou des onglets.
+
+## Composition
+
+Un Sidebar se compose d'un `SidebarProvider` (état ouvert ou replié), d'un `Sidebar` avec un en-tête (`SidebarHeader`), un contenu (`SidebarContent`) organisé en groupes (`SidebarGroup`, `SidebarGroupLabel`), et un pied (`SidebarFooter`). Les entrées sont des `SidebarMenuItem` contenant un `SidebarMenuButton`. La zone de page est un `SidebarInset`, avec un `SidebarTrigger` pour replier la barre.
+
+## Props
+
+<DocTable
+  columns={["Prop", "Valeurs", "Défaut"]}
+  rows={[
+    [<span className="font-mono text-xs">collapsible</span>, "offcanvas, icon, none", <span className="font-mono text-xs">offcanvas</span>],
+    [<span className="font-mono text-xs">variant</span>, "sidebar, floating, inset", <span className="font-mono text-xs">sidebar</span>],
+    [<span className="font-mono text-xs">SidebarMenuButton / isActive</span>, "booléen : entrée de la page courante", "false"],
+    [<span className="font-mono text-xs">SidebarMenuButton / tooltip</span>, "texte affiché au survol quand la barre est repliée", "—"],
+    [<span className="font-mono text-xs">SidebarProvider / defaultOpen</span>, "booléen : ouvert au premier affichage", "true"],
+  ]}
+/>
+
+## Tokens
+
+<DocTable
+  columns={["Élément", "Token", "Usage"]}
+  rows={[
+    ["Fond", <span className="font-mono text-xs">sidebar</span>, "fond de la barre"],
+    ["Texte", <span className="font-mono text-xs">sidebar-foreground</span>, "entrées non actives"],
+    ["Entrée active", <span className="font-mono text-xs">sidebar-accent / sidebar-accent-foreground</span>, "page courante"],
+    ["Action principale", <span className="font-mono text-xs">sidebar-primary / sidebar-primary-foreground</span>, "action mise en avant dans la barre"],
+    ["Bordure", <span className="font-mono text-xs">sidebar-border</span>, "séparation avec la page"],
+    ["Focus", <span className="font-mono text-xs">sidebar-ring</span>, "anneau de focus clavier"],
+  ]}
+/>
+
+Ces tokens existent dans `globals.css`. Le composant shadcn actuel utilise encore des classes legacy : la synchro se fera une fois la page Figma créée.
+
+## Règles
+
+- Une entrée active par page, et une seule.
+- Les libellés sont courts (un ou deux mots) et ont une icône.
+- Ne pas mettre plus de sept entrées au premier niveau : au-delà, regrouper.
+- Le replié en icônes exige un `tooltip` sur chaque entrée.
+
+## Accessibilité
+
+- Le menu est une liste : garder les `SidebarMenuItem` dans un `SidebarMenu`.
+- L'entrée active porte `isActive` : le lecteur d'écran et le style doivent refléter la page courante.
+- Le `SidebarTrigger` doit avoir un libellé (`aria-label`), surtout en mode icônes.
+- Focus clavier visible sur chaque entrée.
+
+## À éviter
+
+- Une barre latérale dans une page déjà pleine (modale, tiroir) : préférer un Sheet.
+- Des entrées sans icône en mode replié : elles deviennent invisibles.
+- Des couleurs forcées sur les entrées (`text-brand-accent`) : utiliser les tokens `sidebar-*`.
+
+## Toutes les stories
+
+<Stories />
