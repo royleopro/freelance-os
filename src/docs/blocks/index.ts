@@ -5,3 +5,6 @@ export { TypeScale } from "./TypeScale";
 export { SpacingScale } from "./SpacingScale";
 export { RadiusShadow } from "./RadiusShadow";
 export { IconGallery } from "./IconGallery";
+export { ComponentDoc } from "./ComponentDoc";
+export { VariantMatrix } from "./VariantMatrix";
+export { DocTable } from "./DocTable";

@@ -6,7 +6,7 @@ const config: StorybookConfig = {
     "../src/components/ui/**/*.stories.@(ts|tsx)",
     "../src/docs/**/*.mdx",
   ],
-  addons: ["@storybook/addon-docs", "@storybook/addon-a11y"],
+  addons: ["@storybook/addon-a11y", "@storybook/addon-docs"],
   framework: {
     name: "@storybook/nextjs-vite",
     options: {},

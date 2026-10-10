@@ -1,5 +1,11 @@
 # Changelog design system
 
+## 2026-10-10 — docs: page composant (Figma, matrice Light/Dark)
+
+- Page Storybook par composant : lien Figma (registre `components.json`), capture Figma (`public/figma/<composant>.png`), matrice des variantes en Light et en Dark côte à côte, tableaux de props en `DocTable`.
+- Décorateur Storybook : plus de `min-h-screen` ni de padding global, `layout: "centered"`. Les composants ne prennent plus toute la hauteur de l'écran dans la doc.
+- Commande `/sync-component` mise à jour pour ce modèle.
+
 ## 2026-10-10 — ui: sync Badge depuis Figma
 
 **Composant** : `Badge` (node 13-29, Design System Global).

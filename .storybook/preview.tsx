@@ -32,6 +32,7 @@ const preview: Preview = {
   },
   initialGlobals: { theme: "dark", context: "site" },
   parameters: {
+    layout: "centered",
     backgrounds: { default: "app" },
     controls: {
       matchers: { color: /(background|color)$/i, date: /Date$/i },
@@ -42,7 +43,7 @@ const preview: Preview = {
     (Story, context) => {
       applyDocGlobals({ theme: String(context.globals.theme), context: String(context.globals.context) });
       return (
-        <div className="min-h-screen bg-background p-6 text-foreground">
+        <div className="bg-background text-foreground">
           <Story />
         </div>
       );

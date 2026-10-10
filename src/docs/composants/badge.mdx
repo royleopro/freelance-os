@@ -1,13 +1,18 @@
-import { Meta, Primary, Controls, Stories } from "@storybook/addon-docs/blocks";
+import { Meta, Controls, Stories } from "@storybook/addon-docs/blocks";
 import * as BadgeStories from "../../components/ui/badge.stories";
+import BadgeMeta from "../../components/ui/badge.stories";
+import { Check } from "lucide-react";
+import { ComponentDoc, VariantMatrix, DocTable } from "../blocks";
 
 <Meta of={BadgeStories} />
 
 # Badge
 
-Lien Figma : [Badge (Design System Global)](https://www.figma.com/design/R38cUz1kzuuxsee9r2mjDH/Design-System-Global?node-id=13-29&m=dev)
+<ComponentDoc name="Badge" />
 
-<Primary />
+## Variantes
+
+<VariantMatrix meta={BadgeMeta} icon={<Check />} />
 
 <Controls />
 
@@ -17,24 +22,30 @@ Lien Figma : [Badge (Design System Global)](https://www.figma.com/design/R38cUz1
 
 ## Props
 
-| Prop | Valeurs | Défaut |
-|---|---|---|
-| `variant` | `default`, `secondary`, `outline`, `success`, `warning`, `destructive` | `default` |
-| `children` | texte, éventuellement précédé d'une icône | — |
-| `className` | classes de mise en page uniquement (marges, largeur), jamais de couleur | — |
+<DocTable
+  columns={["Prop", "Valeurs", "Défaut"]}
+  rows={[
+    [<span className="font-mono text-xs">variant</span>, "default, secondary, outline, success, warning, destructive", <span className="font-mono text-xs">default</span>],
+    [<span className="font-mono text-xs">children</span>, "texte, éventuellement précédé d'une icône", "—"],
+    [<span className="font-mono text-xs">className</span>, "classes de mise en page uniquement (marges, largeur), jamais de couleur", "—"],
+  ]}
+/>
 
 Icône : placer un composant lucide **en premier enfant**, par exemple `<Badge><Check />Payé</Badge>`. Le padding gauche s'ajuste automatiquement (`has-[>svg:first-child]`), et l'icône fait 12 px. L'icône se change en remplaçant le composant lucide. Une icône à droite n'est pas prévue.
 
 ## Tokens
 
-| Variante | Fond | Texte |
-|---|---|---|
-| `default` | `primary` | `primary-foreground` |
-| `secondary` | `secondary` | `secondary-foreground` |
-| `outline` | aucun (bordure `border`) | `foreground` |
-| `success` | `success` | `success-foreground` |
-| `warning` | `warning` | `warning-foreground` |
-| `destructive` | `destructive` | `destructive-foreground` |
+<DocTable
+  columns={["Variante", "Fond", "Texte"]}
+  rows={[
+    [<span className="font-mono text-xs">default</span>, <span className="font-mono text-xs">primary</span>, <span className="font-mono text-xs">primary-foreground</span>],
+    [<span className="font-mono text-xs">secondary</span>, <span className="font-mono text-xs">secondary</span>, <span className="font-mono text-xs">secondary-foreground</span>],
+    [<span className="font-mono text-xs">outline</span>, "aucun (bordure border)", <span className="font-mono text-xs">foreground</span>],
+    [<span className="font-mono text-xs">success</span>, <span className="font-mono text-xs">success</span>, <span className="font-mono text-xs">success-foreground</span>],
+    [<span className="font-mono text-xs">warning</span>, <span className="font-mono text-xs">warning</span>, <span className="font-mono text-xs">warning-foreground</span>],
+    [<span className="font-mono text-xs">destructive</span>, <span className="font-mono text-xs">destructive</span>, <span className="font-mono text-xs">destructive-foreground</span>],
+  ]}
+/>
 
 Dimensions : pastille (`rounded-full`), texte `text-xs` avec interligne 20 px, graisse semibold, hauteur de 24 px.
 
