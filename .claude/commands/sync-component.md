@@ -67,7 +67,7 @@ Sinon, passe directement à l'étape 6.
 - **Page MDX** (`src/docs/composants/<composant>.mdx`), rattachée aux stories. Gabarit :
 
   ```mdx
-  import { Meta, Controls, Stories } from "@storybook/addon-docs/blocks";
+  import { Meta, Stories } from "@storybook/addon-docs/blocks";
   import * as <Composant>Stories from "../../components/ui/<composant>.stories";
   import <Composant>Meta from "../../components/ui/<composant>.stories";
   import { ComponentDoc, VariantMatrix, DocTable } from "../blocks";
