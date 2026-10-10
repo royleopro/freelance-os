@@ -1,0 +1,78 @@
+import { Meta, Stories } from "@storybook/addon-docs/blocks";
+import * as CheckboxStories from "../../components/ui/checkbox.stories";
+import CheckboxMeta from "../../components/ui/checkbox.stories";
+import { Checkbox } from "../../components/ui/checkbox";
+import { Label } from "../../components/ui/label";
+import { ComponentDoc, VariantMatrix, DocTable } from "../blocks";
+
+<Meta of={CheckboxStories} />
+
+# Checkbox
+
+<ComponentDoc name="Checkbox" />
+
+## États
+
+<VariantMatrix
+  meta={CheckboxMeta}
+  axis="state"
+  values={["unchecked", "checked", "disabled"]}
+  render={(state) => {
+    if (state === "checked") return <Checkbox defaultChecked aria-label="Facture payée" />;
+    if (state === "disabled") return <Checkbox disabled aria-label="Facture payée" />;
+    return <Checkbox aria-label="Facture payée" />;
+  }}
+/>
+
+## Rôle
+
+Cocher une option parmi d'autres, ou un oui/non qui se valide avec un formulaire. Pour un réglage qui prend effet tout de suite, utiliser un Switch.
+
+## Props
+
+<DocTable
+  columns={["Prop", "Valeurs", "Défaut"]}
+  rows={[
+    [<span className="font-mono text-xs">checked / defaultChecked</span>, "booléen : case cochée", "false"],
+    [<span className="font-mono text-xs">disabled</span>, "booléen", "false"],
+    [<span className="font-mono text-xs">aria-invalid</span>, "booléen : état d'erreur (bordure destructive)", "false"],
+    [<span className="font-mono text-xs">onCheckedChange</span>, "fonction appelée avec le nouvel état", "-"],
+    [<span className="font-mono text-xs">className</span>, "classes de mise en page uniquement, jamais de couleur", "-"],
+  ]}
+/>
+
+## Tokens
+
+<DocTable
+  columns={["Élément", "Token", "Usage"]}
+  rows={[
+    ["Bordure au repos", <span className="font-mono text-xs">input</span>, "contour de la case"],
+    ["Case cochée", <span className="font-mono text-xs">primary</span>, "fond et bordure quand cochée"],
+    ["Coche", <span className="font-mono text-xs">primary-foreground</span>, "couleur de la coche"],
+    ["Focus", <span className="font-mono text-xs">ring</span>, "anneau au clavier"],
+    ["Erreur", <span className="font-mono text-xs">destructive</span>, "bordure en état invalide"],
+  ]}
+/>
+
+Cible à valider après la synchro. Le code actuel est conforme à ce jeu de tokens, à l'exception de `dark:bg-input/30` (opacité à valider dans Figma).
+
+## Règles
+
+- Un libellé visible à côté de la case, cliquable (le `Label` lié par `htmlFor`).
+- Une case seule ne suffit pas : toujours un libellé.
+- Ordre des cases : celui du texte, sans réordonner selon l'état.
+
+## Accessibilité
+
+- Le libellé est associé (`htmlFor` ou `aria-label`) : il est lu avec l'état coché ou non.
+- Focus visible par l'anneau `ring`.
+- Taille de la zone de clic élargie par `after` : la cible reste proche de 24 px.
+
+## À éviter
+
+- Une case à cocher pour un réglage immédiat : utiliser un Switch.
+- Un état « indéterminé » sans libellé qui l'explique.
+
+## Toutes les stories
+
+<Stories />

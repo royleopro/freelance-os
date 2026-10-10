@@ -5,7 +5,6 @@ import { Label } from "./label";
 const meta = {
   title: "UI/Checkbox",
   component: Checkbox,
-  tags: ["autodocs"],
 } satisfies Meta<typeof Checkbox>;
 
 export default meta;
@@ -24,6 +23,14 @@ export const Checked: Story = {
     <div className="flex items-center gap-2">
       <Checkbox id="cb-checked" defaultChecked />
       <Label htmlFor="cb-checked">Facture payée</Label>
+    </div>
+  ),
+};
+export const Disabled: Story = {
+  render: () => (
+    <div className="flex items-center gap-2">
+      <Checkbox id="cb-dis" disabled />
+      <Label htmlFor="cb-dis">Facture payée</Label>
     </div>
   ),
 };
