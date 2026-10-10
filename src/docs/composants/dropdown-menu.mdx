@@ -1,0 +1,67 @@
+import { Meta, Stories } from "@storybook/addon-docs/blocks";
+import * as DropdownMenuStories from "../../components/ui/dropdown-menu.stories";
+import { ComponentDoc, DocTable } from "../blocks";
+
+<Meta of={DropdownMenuStories} />
+
+# DropdownMenu
+
+<ComponentDoc name="DropdownMenu" />
+
+La story ouvre le menu au chargement. Le bouton « Actions » le déclenche.
+
+## Structure
+
+`DropdownMenu` relie un `DropdownMenuTrigger` (bouton) à un `DropdownMenuContent`. Le contenu se compose de `DropdownMenuItem`, `DropdownMenuCheckboxItem` et `DropdownMenuRadioItem`, séparés par `DropdownMenuSeparator`, et groupés par `DropdownMenuGroup` avec un `DropdownMenuLabel`. Un raccourci clavier s'affiche avec `DropdownMenuShortcut`.
+
+## Rôle
+
+Regrouper plusieurs actions sur un même objet derrière un seul bouton (« Actions » sur une ligne de tableau). Pour un choix unique et visible en permanence, utiliser un Select.
+
+## Props
+
+<DocTable
+  columns={["Prop", "Valeurs", "Défaut"]}
+  rows={[
+    [<span className="font-mono text-xs">open / defaultOpen</span>, "booléen d'ouverture (contrôlé ou non)", "false"],
+    [<span className="font-mono text-xs">DropdownMenuItem / variant</span>, "default, destructive", "default"],
+    [<span className="font-mono text-xs">DropdownMenuItem / inset</span>, "booléen : aligne le libellé sur les items avec icône", "false"],
+    [<span className="font-mono text-xs">DropdownMenuContent / side, align</span>, "position par rapport au déclencheur", "bottom, start"],
+  ]}
+/>
+
+## Tokens
+
+<DocTable
+  columns={["Élément", "Token", "Usage"]}
+  rows={[
+    ["Fond du menu", <span className="font-mono text-xs">popover</span>, "fond du menu"],
+    ["Texte", <span className="font-mono text-xs">popover-foreground</span>, "libellés des actions"],
+    ["Élément actif", <span className="font-mono text-xs">accent</span>, "fond de l'action survolée ou au clavier"],
+    ["Action destructive", <span className="font-mono text-xs">destructive</span>, "libellé et icône de l'action de suppression"],
+    ["Séparateur", <span className="font-mono text-xs">border</span>, "trait entre groupes"],
+  ]}
+/>
+
+Cible à valider après la synchro. Le code actuel est conforme à ce jeu de tokens.
+
+## Règles
+
+- Libellés à l'infinitif, un ou deux mots : « Modifier », « Dupliquer ».
+- L'action destructive est en dernier, après un séparateur.
+- Pas plus de sept actions dans un menu ; au-delà, regrouper.
+
+## Accessibilité
+
+- Le menu s'ouvre au clavier (Entrée, Espace, flèche bas) et se navigue aux flèches.
+- Échap ferme le menu et rend le focus au déclencheur.
+- Le déclencheur porte un libellé (« Actions ») ou un `aria-label` s'il est une icône.
+
+## À éviter
+
+- Un menu avec une seule action : mettre le bouton directement.
+- Une action destructive directement dans la liste sans confirmation (voir AlertDialog).
+
+## Toutes les stories
+
+<Stories />
