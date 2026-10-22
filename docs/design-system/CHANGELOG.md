@@ -1,5 +1,10 @@
 # Changelog design system
 
+## 2026-10-22 — tokens: sync Figma (2e passe)
+
+- **Modifié (Dark)** : `glow` passe de `purple-500` à `blue-500`. Seul écart trouvé à la relecture Figma (Light et Dark relus, tous modes).
+- Aucun token ajouté, supprimé ni renommé. Pas de changement de contraste (`glow` n'est pas une paire texte).
+
 ## 2026-10-22 — tokens: sync Figma
 
 **Source** : « Design System Global » (R38cUz1kzuuxsee9r2mjDH), lecture `use_figma` en lecture seule, Light et Dark. Dump : `design-tokens/figma-variables.json`.

@@ -472,7 +472,7 @@
       "modes": ["Light", "Dark"],
       "variables": {
         "background": { "type": "COLOR", "values": { "Light": "color/neutral/100", "Dark": "color/neutral/950" } },
-        "glow": { "type": "COLOR", "values": { "Light": "color/blue/500", "Dark": "color/purple/500" } },
+        "glow": { "type": "COLOR", "values": { "Light": "color/blue/500", "Dark": "color/blue/500" } },
         "foreground": { "type": "COLOR", "values": { "Light": "color/neutral/950", "Dark": "color/neutral/100" } },
         "priority/low": { "type": "COLOR", "values": { "Light": "color/brand/200", "Dark": "color/brand/800" } },
         "priority/low-foreground": { "type": "COLOR", "values": { "Light": "color/brand/800", "Dark": "color/brand/200" } },
