@@ -1,5 +1,19 @@
 # Changelog design system
 
+## 2026-10-22 — tokens: sync Figma
+
+**Source** : « Design System Global » (R38cUz1kzuuxsee9r2mjDH), lecture `use_figma` en lecture seule, Light et Dark. Dump : `design-tokens/figma-variables.json`.
+
+- **Modifiés, échelle brand** : les 11 valeurs `brand-50…950` (brand-500 passe de `#00ff85` à `#5cfa75`).
+- **Modifiés, polices** : `sans` = Work Sans (remplace Plus Jakarta Sans), `display` = Bricolage Grotesque (remplace Anton). `heading` (Satoshi) et `mono` (Geist Mono) inchangés. Chargement dans `src/app/fonts.ts`, classes dans `src/app/layout.tsx`.
+- **Modifiés, références Light** : `background`, `secondary`, `sidebar` (slate-50/100 → neutral-100), `foreground`, `card-foreground`, `popover-foreground` (slate-950 → neutral-950), `secondary-foreground`, `sidebar-foreground` (→ neutral-900), `muted` (→ neutral-200), `muted-foreground` (→ neutral-600), `border` (→ neutral-200), `input` (→ neutral-300), `ring` (brand-800 → brand-600), `chart-1` (brand-800 → brand-500).
+- **Modifiés, références Dark** : `background`, `foreground`, `card`, `card-foreground`, `popover`, `popover-foreground`, `secondary`, `secondary-foreground`, `muted`, `muted-foreground`, `border` (→ neutral-700), `input` (→ neutral-600), `sidebar`, `sidebar-foreground` : passage de la famille slate à neutral.
+- **Ajoutés** (`:root`, `.dark`, `@theme inline`) : `glow`, `priority-low`, `priority-low-foreground`, `priority-medium`, `priority-medium-foreground`, `priority-high`, `priority-high-foreground`, `secondary-hover`, `secondary-active`, `primary-hover`, `primary-active`.
+- **Supprimés** : aucun.
+- **Renommés** : aucun.
+- Primitives natives Tailwind utilisées partout ; aucune primitive sur mesure.
+- À trancher : `secondary-hover` (Figma `neutral/750` = `#333333`) et `secondary-active` (`neutral/850` = `#1e1e1e`) n'ont pas de primitive native exacte. Mappés sur `neutral-700` et `neutral-900` (écart de 13 et 7 par canal).
+
 ## 2026-10-10 — docs: page composant (Figma, matrice Light/Dark)
 
 - Page Storybook par composant : lien Figma (registre `components.json`), capture Figma (`public/figma/<composant>.png`), matrice des variantes en Light et en Dark côte à côte, tableaux de props en `DocTable`.

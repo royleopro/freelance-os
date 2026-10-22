@@ -1,5 +1,5 @@
 import localFont from "next/font/local";
-import { Anton, Geist_Mono, Plus_Jakarta_Sans } from "next/font/google";
+import { Bricolage_Grotesque, Geist_Mono, Work_Sans } from "next/font/google";
 
 export const satoshi = localFont({
   src: [
@@ -10,14 +10,13 @@ export const satoshi = localFont({
   variable: "--font-satoshi",
 });
 
-export const plusJakarta = Plus_Jakarta_Sans({
-  variable: "--font-plus-jakarta-sans",
+export const workSans = Work_Sans({
+  variable: "--font-work-sans",
   subsets: ["latin"],
 });
 
-export const anton = Anton({
-  variable: "--font-anton",
-  weight: "400",
+export const bricolage = Bricolage_Grotesque({
+  variable: "--font-bricolage-grotesque",
   subsets: ["latin"],
 });
 
@@ -27,7 +26,7 @@ export const geistMono = Geist_Mono({
 });
 
 /** Classes à poser sur <html> : les variables `--font-*` doivent exister sur :root. */
-export const fontClassNames = [satoshi, plusJakarta, anton, geistMono]
+export const fontClassNames = [satoshi, workSans, bricolage, geistMono]
   .map((f) => f.variable)
   .join(" ")
   .split(" ");

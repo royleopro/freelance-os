@@ -7,21 +7,21 @@
 /* Source : Figma « Design System Global » (Primitives, Theme, Typography). Figma gagne en cas d'écart. */
 
 @theme {
-  --color-brand-50: #f0fff7;
-  --color-brand-100: #d9ffec;
-  --color-brand-200: #b3ffd9;
-  --color-brand-300: #78ffbe;
-  --color-brand-400: #3dffa3;
-  --color-brand-500: #00ff85;
-  --color-brand-600: #00cf6c;
-  --color-brand-700: #009f53;
-  --color-brand-800: #006f3a;
-  --color-brand-900: #003d20;
-  --color-brand-950: #001f10;
+  --color-brand-50: #f1fff3;
+  --color-brand-100: #dcffe2;
+  --color-brand-200: #b9fcc4;
+  --color-brand-300: #99fca8;
+  --color-brand-400: #7afb8d;
+  --color-brand-500: #5cfa75;
+  --color-brand-600: #35c951;
+  --color-brand-700: #299d40;
+  --color-brand-800: #237637;
+  --color-brand-900: #1c4b29;
+  --color-brand-950: #102d19;
 
-  --font-sans: var(--font-plus-jakarta-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-work-sans), ui-sans-serif, system-ui, sans-serif;
   --font-heading: var(--font-satoshi), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-anton), ui-sans-serif, sans-serif;
+  --font-display: var(--font-bricolage-grotesque), ui-sans-serif, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 }
 
@@ -62,35 +62,46 @@
   --color-success-foreground: var(--success-foreground);
   --color-warning: var(--warning);
   --color-warning-foreground: var(--warning-foreground);
+  --color-glow: var(--glow);
+  --color-priority-low: var(--priority-low);
+  --color-priority-low-foreground: var(--priority-low-foreground);
+  --color-priority-medium: var(--priority-medium);
+  --color-priority-medium-foreground: var(--priority-medium-foreground);
+  --color-priority-high: var(--priority-high);
+  --color-priority-high-foreground: var(--priority-high-foreground);
+  --color-secondary-hover: var(--secondary-hover);
+  --color-secondary-active: var(--secondary-active);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-active: var(--primary-active);
 }
 
 :root {
-  --background: var(--color-slate-50);
-  --foreground: var(--color-slate-950);
+  --background: var(--color-neutral-100);
+  --foreground: var(--color-neutral-950);
   --card: var(--color-white);
-  --card-foreground: var(--color-slate-950);
+  --card-foreground: var(--color-neutral-950);
   --popover: var(--color-white);
-  --popover-foreground: var(--color-slate-950);
+  --popover-foreground: var(--color-neutral-950);
   --primary: var(--color-brand-500);
   --primary-foreground: var(--color-brand-900);
-  --secondary: var(--color-slate-100);
-  --secondary-foreground: var(--color-slate-900);
-  --muted: var(--color-slate-100);
-  --muted-foreground: var(--color-slate-600);
+  --secondary: var(--color-neutral-100);
+  --secondary-foreground: var(--color-neutral-900);
+  --muted: var(--color-neutral-200);
+  --muted-foreground: var(--color-neutral-600);
   --accent: var(--color-brand-100);
   --accent-foreground: var(--color-brand-900);
   --destructive: var(--color-red-600);
   --destructive-foreground: var(--color-white);
-  --border: var(--color-slate-200);
-  --input: var(--color-slate-300);
-  --ring: var(--color-brand-800);
-  --chart-1: var(--color-brand-800);
+  --border: var(--color-neutral-200);
+  --input: var(--color-neutral-300);
+  --ring: var(--color-brand-600);
+  --chart-1: var(--color-brand-500);
   --chart-2: var(--color-blue-600);
   --chart-3: var(--color-violet-600);
   --chart-4: var(--color-amber-600);
   --chart-5: var(--color-red-600);
-  --sidebar: var(--color-slate-100);
-  --sidebar-foreground: var(--color-slate-900);
+  --sidebar: var(--color-neutral-100);
+  --sidebar-foreground: var(--color-neutral-900);
   --sidebar-primary: var(--color-brand-500);
   --sidebar-primary-foreground: var(--color-brand-900);
   --sidebar-accent: var(--color-brand-100);
@@ -101,35 +112,46 @@
   --success-foreground: var(--color-white);
   --warning: var(--color-amber-700);
   --warning-foreground: var(--color-white);
+  --glow: var(--color-blue-500);
+  --priority-low: var(--color-brand-200);
+  --priority-low-foreground: var(--color-brand-800);
+  --priority-medium: var(--color-orange-200);
+  --priority-medium-foreground: var(--color-orange-800);
+  --priority-high: var(--color-red-200);
+  --priority-high-foreground: var(--color-red-800);
+  --secondary-hover: var(--color-neutral-700);
+  --secondary-active: var(--color-neutral-900);
+  --primary-hover: var(--color-brand-400);
+  --primary-active: var(--color-brand-600);
 }
 
 .dark {
-  --background: var(--color-slate-950);
-  --foreground: var(--color-slate-50);
-  --card: var(--color-slate-900);
-  --card-foreground: var(--color-slate-50);
-  --popover: var(--color-slate-900);
-  --popover-foreground: var(--color-slate-50);
+  --background: var(--color-neutral-950);
+  --foreground: var(--color-neutral-100);
+  --card: var(--color-neutral-900);
+  --card-foreground: var(--color-neutral-50);
+  --popover: var(--color-neutral-900);
+  --popover-foreground: var(--color-neutral-50);
   --primary: var(--color-brand-500);
   --primary-foreground: var(--color-brand-900);
-  --secondary: var(--color-slate-800);
-  --secondary-foreground: var(--color-slate-50);
-  --muted: var(--color-slate-800);
-  --muted-foreground: var(--color-slate-400);
+  --secondary: var(--color-neutral-800);
+  --secondary-foreground: var(--color-neutral-50);
+  --muted: var(--color-neutral-800);
+  --muted-foreground: var(--color-neutral-400);
   --accent: var(--color-brand-900);
   --accent-foreground: var(--color-brand-100);
   --destructive: var(--color-red-400);
   --destructive-foreground: var(--color-slate-950);
-  --border: var(--color-slate-700);
-  --input: var(--color-slate-600);
+  --border: var(--color-neutral-700);
+  --input: var(--color-neutral-600);
   --ring: var(--color-brand-400);
   --chart-1: var(--color-brand-500);
   --chart-2: var(--color-blue-400);
   --chart-3: var(--color-violet-400);
   --chart-4: var(--color-amber-400);
   --chart-5: var(--color-red-400);
-  --sidebar: var(--color-slate-900);
-  --sidebar-foreground: var(--color-slate-50);
+  --sidebar: var(--color-neutral-900);
+  --sidebar-foreground: var(--color-neutral-50);
   --sidebar-primary: var(--color-brand-500);
   --sidebar-primary-foreground: var(--color-brand-900);
   --sidebar-accent: var(--color-brand-900);
@@ -140,6 +162,17 @@
   --success-foreground: var(--color-teal-950);
   --warning: var(--color-amber-400);
   --warning-foreground: var(--color-amber-950);
+  --glow: var(--color-purple-500);
+  --priority-low: var(--color-brand-800);
+  --priority-low-foreground: var(--color-brand-200);
+  --priority-medium: var(--color-orange-800);
+  --priority-medium-foreground: var(--color-orange-200);
+  --priority-high: var(--color-red-800);
+  --priority-high-foreground: var(--color-red-200);
+  --secondary-hover: var(--color-neutral-700);
+  --secondary-active: var(--color-neutral-900);
+  --primary-hover: var(--color-brand-400);
+  --primary-active: var(--color-brand-600);
 }
 
 @layer base {

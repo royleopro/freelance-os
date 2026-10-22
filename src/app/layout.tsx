@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { satoshi, plusJakarta, anton, geistMono } from "./fonts";
+import { satoshi, workSans, bricolage, geistMono } from "./fonts";
 import "./globals.css";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "@/components/ui/sonner";
@@ -18,7 +18,7 @@ export default function RootLayout({
   return (
     <html
       lang="fr"
-      className={`${geistMono.variable} ${satoshi.variable} ${plusJakarta.variable} ${anton.variable} h-full antialiased dark`}
+      className={`${geistMono.variable} ${satoshi.variable} ${workSans.variable} ${bricolage.variable} h-full antialiased dark`}
     >
       <body className="h-full">
         <NextAuthProvider>
