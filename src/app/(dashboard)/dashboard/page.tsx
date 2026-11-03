@@ -66,7 +66,12 @@ import { Amount } from "@/components/amount";
 import { usePrivacyMode } from "@/lib/privacy-context";
 
 const CURRENT_YEAR = new Date().getFullYear();
-const YEAR_OPTIONS = ["all", "2024", "2025", "2026"] as const;
+const FIRST_YEAR = 2024;
+// De FIRST_YEAR à l'année prochaine incluse (ex. 2027 visible dès nov. 2026)
+const YEAR_OPTIONS = [
+  "all",
+  ...Array.from({ length: CURRENT_YEAR + 1 - FIRST_YEAR + 1 }, (_, i) => String(FIRST_YEAR + i)),
+];
 const MOIS_NOMS = [
   "jan", "fev", "mar", "avr", "mai", "juin",
   "juil", "aout", "sep", "oct", "nov", "dec",
