@@ -708,7 +708,7 @@ export default function DashboardPage() {
   const pageActions = [
     { label: "Ajouter des heures", icon: Clock, onSelect: () => setPanel("heures") },
     { label: "Créer un devis", icon: FileText, onSelect: () => setPanel("devis") },
-    { label: "Exporter un rapport", icon: Download, onSelect: () => router.push("/rapport") },
+    { label: "Exporter un rapport", icon: Download, onSelect: () => router.push("/statistiques") },
     { label: "Simuler mon URSSAF", icon: Calculator, onSelect: () => setPanel("urssaf") },
   ];
 

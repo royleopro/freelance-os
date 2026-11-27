@@ -19,13 +19,13 @@ export interface NavItem {
 /*
  * Navigation plate (lot 1, maquette dashboard.html) : pas de titres de section.
 *
- * /rapport changera au lot 8 (Statistiques).
+
  */
 export const NAV_ITEMS: NavItem[] = [
   { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
   { label: "Projets", href: "/projets", icon: FolderKanban },
   { label: "Devis", href: "/devis", icon: FileText },
-  { label: "Statistiques", href: "/rapport", icon: ChartColumn },
+  { label: "Statistiques", href: "/statistiques", icon: ChartColumn },
   { label: "Heures", href: "/heures", icon: Clock },
   { label: "Trésorerie", href: "/tresorerie", icon: Wallet },
   { label: "Objectifs", href: "/objectifs", icon: Target },
