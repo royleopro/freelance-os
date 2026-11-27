@@ -39,6 +39,9 @@ import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Download } from "lucide-react";
 import { toast } from "sonner";
+import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Segmented } from "@/components/segmented";
+import { formatHeures as fh2 } from "@/lib/format";
 import { PageHeader } from "@/components/layout/page-header";
 import { KpiGrid, KpiCard } from "@/components/kpi-card";
 import { SidePanel } from "@/components/side-panel";
@@ -767,6 +770,19 @@ export default function RapportPage() {
     return [...set].sort((a, b) => b - a);
   }, [transactions, sessions, now]);
 
+  const caParProjet = useMemo(() => {
+    const map = new Map<string, { nom: string; value: number }>();
+    for (const t of txInPeriod) {
+      if (t.statut !== "paye") continue;
+      const nom = projets.find((p) => p.id === t.projet_id)?.nom ?? "Inconnu";
+      const cur = map.get(t.projet_id) ?? { nom, value: 0 };
+      cur.value += t.montant;
+      map.set(t.projet_id, cur);
+    }
+    return [...map.values()].sort((a, b) => b.value - a.value).map((p) => ({ name: p.nom, value: Math.round(p.value) }));
+  }, [txInPeriod, projets]);
+  const [repartition, setRepartition] = useState<"projets" | "statuts">("projets");
+
   if (loading) {
     return (
       <>
@@ -782,6 +798,34 @@ export default function RapportPage() {
   }
 
   const libellePeriode = label;
+  const { start: dStart, end: dEnd } = periodRange(periodType, year, monthOrQuarter);
+
+  const devisPeriode = devis.filter((d) => {
+    if (d.statut !== "signe") return false;
+    const day = (d.date_signature ?? d.created_at).slice(0, 10);
+    return day >= dStart && day <= dEnd;
+  });
+  const joursSignes = devisPeriode.reduce((s, d) => s + (d.jours_signes ?? 0), 0);
+  const montantSignePeriode = devisPeriode.reduce((s, d) => s + (d.montant_total ?? 0), 0);
+  const tjmMoyen = joursSignes > 0 ? montantSignePeriode / joursSignes : null;
+  const nbPaiements = txInPeriod.filter((t) => t.statut === "paye").length;
+  const panierMoyen = nbPaiements > 0 ? caPaye / nbPaiements : null;
+  const objectifAtteint = objectifPeriode > 0 ? Math.round(pctObjectif) : null;
+
+  const cumulData = caChartData.reduce<{ label: string; value: number }[]>((acc, d) => {
+    const prev = acc.length ? acc[acc.length - 1].value : 0;
+    acc.push({ label: d.label, value: prev + d.value });
+    return acc;
+  }, []);
+
+  const caParStatut = [
+    { name: "CA payé", value: Math.round(caPaye) },
+    { name: "Facturé en attente", value: Math.round(txInPeriod.filter((t) => t.statut === "en_attente").reduce((s, t) => s + t.montant, 0)) },
+    { name: "Signé", value: Math.round(txInPeriod.filter((t) => t.statut === "signe").reduce((s, t) => s + t.montant, 0)) },
+  ].filter((x) => x.value > 0);
+
+  const repartitionData = repartition === "projets" ? caParProjet : caParStatut;
+  const repartitionColors = ["var(--chart-1)", "var(--chart-2)", "var(--chart-3)", "var(--chart-4)", "var(--chart-5)"];
 
   const filtersNode = (
     <div className="flex flex-wrap items-center gap-2">
@@ -796,9 +840,7 @@ export default function RapportPage() {
       {periodType !== "annee" && (
         <Select
           value={String(monthOrQuarter)}
-          items={periodType === "mois"
-            ? MOIS_LABELS.map((m, i) => ({ value: String(i + 1), label: m }))
-            : [1, 2, 3, 4].map((q) => ({ value: String(q), label: `T${q}` }))}
+          items={periodType === "mois" ? MOIS_LABELS.map((m, i) => ({ value: String(i + 1), label: m })) : [1, 2, 3, 4].map((q) => ({ value: String(q), label: `T${q}` }))}
           onValueChange={(v) => v && setMonthOrQuarter(Number(v))}
         >
           <SelectTrigger aria-label={periodType === "mois" ? "Mois" : "Trimestre"} className="w-36"><SelectValue /></SelectTrigger>
@@ -828,74 +870,121 @@ export default function RapportPage() {
       />
 
       <div className="flex flex-col gap-6">
-        <p className="text-sm text-muted-foreground">Période : {libellePeriode}</p>
-
         <KpiGrid>
+          <KpiCard label="Jours signés" value={`${Math.round(joursSignes * 10) / 10} j`} footer={<span>{devisPeriode.length} devis signé{devisPeriode.length > 1 ? "s" : ""}</span>} />
+          <KpiCard label="TJM moyen" value={tjmMoyen !== null ? <Amount value={tjmMoyen} /> : "—"} footer={<span>Montant signé ÷ jours signés</span>} />
+          <KpiCard label="Panier moyen" value={panierMoyen !== null ? <Amount value={panierMoyen} /> : "—"} footer={<span>CA payé ÷ nombre de paiements</span>} />
           <KpiCard
-            label="CA payé"
-            value={<Amount value={caPaye} />}
-            footer={
-              objectifPeriode > 0 ? (
-                <div className="flex flex-col gap-2">
-                  <div className="h-2 overflow-hidden rounded-full bg-secondary">
-                    <div className="h-full rounded-full bg-primary" style={{ width: `${Math.min(100, pctObjectif)}%` }} />
-                  </div>
-                  <span>{Math.round(pctObjectif)} % de <Amount value={objectifPeriode} /></span>
-                </div>
-              ) : (
-                <span>Aucun objectif sur cette période</span>
-              )
-            }
-          />
-          <KpiCard label="CA signé" value={<Amount value={caSigne} />} />
-          <KpiCard label="Net estimé" value={<Amount value={netEstime} />} footer={<span>Après URSSAF et impôts</span>} />
-          <KpiCard
-            label="Total heures"
-            value={formatHeures(totalHeures)}
-            footer={<span>Facturables : {formatHeures(heuresFacturables)} · {Math.round(tauxFacturable)} %</span>}
+            label="Objectif atteint"
+            value={objectifAtteint !== null ? `${objectifAtteint} %` : "—"}
+            footer={objectifPeriode > 0 ? <span><Amount value={caPaye} /> sur <Amount value={objectifPeriode} /></span> : <span>Aucun objectif sur la période</span>}
           />
         </KpiGrid>
 
-        <div className="grid gap-4 xl:grid-cols-2">
-          <Card className="xl:col-span-2">
+        <div className="grid gap-4 desk:grid-cols-12">
+          <Card className="desk:col-span-8">
             <CardHeader>
-              <CardTitle>CA mensuel</CardTitle>
-              <CardDescription>CA payé par {periodType === "mois" ? "jour" : "mois"}</CardDescription>
+              <CardTitle className="font-heading text-xl font-medium">CA mensuel</CardTitle>
+              <CardDescription>CA payé · {libellePeriode}</CardDescription>
             </CardHeader>
-            <CardContent>
-              <MiniBarChart data={caChartData} />
+            <CardContent className="h-64">
+              {caChartData.length === 0 ? (
+                <p className="text-sm text-muted-foreground">Aucun CA sur la période.</p>
+              ) : (
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={caChartData}>
+                    <CartesianGrid vertical={false} stroke="var(--border)" />
+                    <XAxis dataKey="label" tick={{ fill: "var(--muted-foreground)", fontSize: 12 }} axisLine={false} tickLine={false} />
+                    <YAxis tick={{ fill: "var(--muted-foreground)", fontSize: 12 }} axisLine={false} tickLine={false} />
+                    <Tooltip cursor={{ fill: "var(--secondary)" }} formatter={(v) => formatEuro(Number(v))} contentStyle={{ background: "var(--popover)", border: "1px solid var(--border)", borderRadius: 8 }} />
+                    <Bar dataKey="value" name="CA payé" fill="var(--chart-1)" radius={4} />
+                  </BarChart>
+                </ResponsiveContainer>
+              )}
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader>
-              <CardTitle>Heures par projet</CardTitle>
-              <CardDescription>Top 5 de la période</CardDescription>
+          <Card className="desk:col-span-4">
+            <CardHeader className="flex-row items-start justify-between gap-3">
+              <div>
+                <CardTitle className="font-heading text-xl font-medium">Répartition du CA</CardTitle>
+                <CardDescription>{repartition === "projets" ? "Par projet" : "Par statut"}</CardDescription>
+              </div>
+              <Segmented label="Répartir le CA par" value={repartition} onChange={setRepartition} options={[{ value: "projets", label: "Projets" }, { value: "statuts", label: "Statuts" }]} />
             </CardHeader>
-            <CardContent>
-              {donutData.length > 0 ? <DonutLegend data={donutData} /> : <p className="text-sm text-muted-foreground">Aucune heure sur cette période.</p>}
+            <CardContent className="flex flex-col items-center gap-3">
+              {repartitionData.length === 0 ? (
+                <p className="text-sm text-muted-foreground">Aucun CA sur la période.</p>
+              ) : (
+                <>
+                  <div className="h-44 w-full">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <PieChart>
+                        <Pie data={repartitionData} dataKey="value" nameKey="name" innerRadius="55%" outerRadius="90%" stroke="none">
+                          {repartitionData.map((_, i) => <Cell key={i} fill={repartitionColors[i % repartitionColors.length]} />)}
+                        </Pie>
+                        <Tooltip formatter={(v) => formatEuro(Number(v))} contentStyle={{ background: "var(--popover)", border: "1px solid var(--border)", borderRadius: 8 }} />
+                      </PieChart>
+                    </ResponsiveContainer>
+                  </div>
+                  <ul className="flex w-full flex-col gap-1 text-xs text-muted-foreground">
+                    {repartitionData.slice(0, 6).map((d, i) => (
+                      <li key={d.name} className="flex items-center justify-between gap-2">
+                        <span className="flex min-w-0 items-center gap-1.5"><span className="size-2.5 shrink-0 rounded-sm" style={{ background: repartitionColors[i % repartitionColors.length] }} aria-hidden /><span className="truncate">{d.name}</span></span>
+                        <span className="tabular-nums"><Amount value={d.value} /></span>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
             </CardContent>
           </Card>
 
-          {includeValeurTemps && (
-            <Card>
-              <CardHeader>
-                <CardTitle>Valeur temps facturable</CardTitle>
-                <CardDescription>Heures facturables × TJM ÷ 8</CardDescription>
-              </CardHeader>
-              <CardContent className="flex flex-col gap-3">
-                <p className="font-mono text-2xl tabular-nums"><Amount value={valeurTempsTotale} /></p>
-                <ul className="flex flex-col divide-y divide-border text-sm">
-                  {valeurTempsParProjet.map((p) => (
-                    <li key={p.id ?? p.nom} className="flex items-center justify-between gap-3 py-2">
-                      <span className="truncate">{p.nom}</span>
-                      <span className="tabular-nums text-muted-foreground"><Amount value={p.valeur} /></span>
-                    </li>
-                  ))}
+          <Card className="desk:col-span-8">
+            <CardHeader>
+              <CardTitle className="font-heading text-xl font-medium">CA cumulé</CardTitle>
+              <CardDescription>Cumul du CA payé · {libellePeriode}</CardDescription>
+            </CardHeader>
+            <CardContent className="h-64">
+              {cumulData.length === 0 ? (
+                <p className="text-sm text-muted-foreground">Aucun CA sur la période.</p>
+              ) : (
+                <ResponsiveContainer width="100%" height="100%">
+                  <AreaChart data={cumulData}>
+                    <CartesianGrid vertical={false} stroke="var(--border)" />
+                    <XAxis dataKey="label" tick={{ fill: "var(--muted-foreground)", fontSize: 12 }} axisLine={false} tickLine={false} />
+                    <YAxis tick={{ fill: "var(--muted-foreground)", fontSize: 12 }} axisLine={false} tickLine={false} />
+                    <Tooltip formatter={(v) => formatEuro(Number(v))} contentStyle={{ background: "var(--popover)", border: "1px solid var(--border)", borderRadius: 8 }} />
+                    <Area type="monotone" dataKey="value" name="CA cumulé" stroke="var(--chart-1)" fill="var(--chart-1)" fillOpacity={0.15} strokeWidth={2} />
+                  </AreaChart>
+                </ResponsiveContainer>
+              )}
+            </CardContent>
+          </Card>
+
+          <Card className="desk:col-span-4">
+            <CardHeader>
+              <CardTitle className="font-heading text-xl font-medium">Heures par projet</CardTitle>
+              <CardDescription>Heures facturables · {formatHeures(totalHeures)} au total</CardDescription>
+            </CardHeader>
+            <CardContent>
+              {heuresParProjet.length === 0 ? (
+                <p className="text-sm text-muted-foreground">Aucune heure facturable sur la période.</p>
+              ) : (
+                <ul className="flex flex-col gap-3 text-sm">
+                  {heuresParProjet.slice(0, 8).map((p) => {
+                    const max = heuresParProjet[0]?.heures || 1;
+                    return (
+                      <li key={p.id ?? p.nom} className="flex flex-col gap-1">
+                        <div className="flex items-center justify-between gap-2"><span className="truncate">{p.nom}</span><span className="tabular-nums text-muted-foreground">{formatHeures(p.heures)}</span></div>
+                        <div className="h-1.5 overflow-hidden rounded-full bg-secondary"><div className="h-full rounded-full bg-primary" style={{ width: `${(p.heures / max) * 100}%` }} /></div>
+                      </li>
+                    );
+                  })}
                 </ul>
-              </CardContent>
-            </Card>
-          )}
+              )}
+            </CardContent>
+          </Card>
         </div>
       </div>
 
@@ -903,10 +992,10 @@ export default function RapportPage() {
         open={exportOpen}
         onOpenChange={setExportOpen}
         title="Exporter un rapport"
-        description="PDF vectoriel léger, sur la période affichée."
+        description="Génère un rapport PDF de la période."
         footer={
           <Button className="w-full" onClick={downloadPdf} disabled={exporting}>
-            <Download /> {exporting ? "Génération…" : "Télécharger le PDF"}
+            <Download /> {exporting ? "Génération…" : "Exporter le PDF"}
           </Button>
         }
       >
