@@ -6,7 +6,7 @@ Rappel : changements additifs, rétrocompatibles, idempotents. La base est parta
 
 | Lot | Fichier | Statut |
 |---|---|---|
-| 9 | `supabase/20261127-regime-impot-par-annee.sql` (à créer au lot 9) | ⏳ prévu |
+| 9 | `supabase/20261127-regime-impot-par-annee.sql` | ⏳ à exécuter (en attente de confirmation de Léo) |
 
 ## Changement prévu : régime d'impôt par année (lot 9)
 
@@ -37,3 +37,15 @@ Pourquoi : …
 Retour arrière : …
 Code qui en dépend : …
 ```
+
+## Entrée lot 9 — régime d'impôt par année
+
+Pourquoi : onglet Fiscalité (régime versement libératoire / barème par année).
+⚠️ À exécuter manuellement dans Supabase SQL Editor
+Fichier : `supabase/20261127-regime-impot-par-annee.sql`
+Retour arrière : `delete from parametres where cle like 'regime_impot_%';`
+Code qui en dépend : sélecteur de régime par année (Paramètres > Fiscalité), lecture dans Dashboard (salaire net), Trésorerie et simulateur URSSAF.
+
+Questions à trancher avant exécution :
+- valeurs par année (2024 barème, 2025 à 2027 versement libératoire) : OK ?
+- si une année n'a aucune ligne, faut-il reprendre le régime de l'année précédente ?
