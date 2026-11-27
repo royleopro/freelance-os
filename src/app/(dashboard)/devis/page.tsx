@@ -17,6 +17,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { KpiGrid, KpiCard } from "@/components/kpi-card";
 import { Segmented } from "@/components/segmented";
 import { EmptyState, ErrorState, LoadingState } from "@/components/states";
+import { ResponsiveTable } from "@/components/responsive-table";
 import { SidePanel } from "@/components/side-panel";
 import { DetailDialog } from "@/components/detail-dialog";
 import { ConfirmDialog } from "@/components/confirm-dialog";
@@ -26,10 +27,17 @@ import { GererPaiementsDialog } from "@/components/gerer-paiements-dialog";
 import { cn } from "@/lib/utils";
 
 const statutLabel: Record<DevisStatut, string> = {
-  en_cours: "En cours",
+  en_cours: "Envoyé",
   signe: "Signé",
   refuse: "Refusé",
 };
+
+const PALETTE = ["var(--chart-1)", "var(--chart-2)", "var(--chart-3)", "var(--chart-4)", "var(--chart-5)"];
+
+function dateCourte(d: string | null | undefined) {
+  if (!d) return "";
+  return new Date(d.length > 10 ? d : d + "T00:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" });
+}
 
 const statutVariant: Record<DevisStatut, "default" | "secondary" | "outline"> = {
   en_cours: "outline",
@@ -72,10 +80,21 @@ function Mini({ label, value, pct, text, paid }: { label: string; value: React.R
   );
 }
 
+function BarreSegments({ segments, total }: { segments: { value: number; className: string }[]; total: number }) {
+  return (
+    <div className="flex h-2 overflow-hidden rounded-full bg-secondary">
+      {segments.map((seg, i) => (
+        <div key={i} className={cn("h-full", seg.className)} style={{ width: `${total > 0 ? Math.min(100, (seg.value / total) * 100) : 0}%` }} />
+      ))}
+    </div>
+  );
+}
+
 export default function DevisPage() {
   const [devisList, setDevisList] = useState<DevisAvecProjet[]>([]);
   const [projets, setProjets] = useState<{ id: string; nom: string }[]>([]);
   const [paiementsParDevis, setPaiementsParDevis] = useState<Record<string, number>>({});
+  const [attenteParDevis, setAttenteParDevis] = useState<Record<string, number>>({});
   const [allSessions, setAllSessions] = useState<{ projet_id: string; date: string; duree: number; facturable: boolean }[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -100,7 +119,7 @@ export default function DevisPage() {
       const [devisRes, projetsRes, txRes, sessionsRes] = await Promise.all([
         supabase.from("devis").select("*, projets(nom)").order("created_at", { ascending: false }),
         supabase.from("projets").select("id, nom").order("nom", { ascending: true }),
-        supabase.from("transactions_ca").select("devis_id, montant").not("devis_id", "is", null),
+        supabase.from("transactions_ca").select("devis_id, montant, statut").not("devis_id", "is", null),
         supabase.from("sessions_heures").select("projet_id, date, duree, facturable"),
       ]);
       if (devisRes.error) {
@@ -111,10 +130,13 @@ export default function DevisPage() {
       setDevisList((devisRes.data as DevisAvecProjet[]) ?? []);
       setProjets((projetsRes.data as { id: string; nom: string }[]) ?? []);
       const map: Record<string, number> = {};
-      for (const tx of (txRes.data as { devis_id: string; montant: number }[]) ?? []) {
-        map[tx.devis_id] = (map[tx.devis_id] ?? 0) + tx.montant;
+      const attente: Record<string, number> = {};
+      for (const tx of (txRes.data as { devis_id: string; montant: number; statut: string }[]) ?? []) {
+        if (tx.statut === "paye") map[tx.devis_id] = (map[tx.devis_id] ?? 0) + tx.montant;
+        else if (tx.statut === "en_attente") attente[tx.devis_id] = (attente[tx.devis_id] ?? 0) + tx.montant;
       }
       setPaiementsParDevis(map);
+      setAttenteParDevis(attente);
       setAllSessions((sessionsRes.data as { projet_id: string; date: string; duree: number; facturable: boolean }[]) ?? []);
       setError(null);
     } catch {
@@ -134,6 +156,7 @@ export default function DevisPage() {
   }, [devisList]);
 
   const projetOptions = useMemo(() => projets.map((p) => ({ value: p.id, label: p.nom })), [projets]);
+  const couleurProjet = (id: string | null) => PALETTE[Math.max(0, projets.findIndex((p) => p.id === id)) % PALETTE.length];
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -244,6 +267,107 @@ export default function DevisPage() {
   }
 
   const paiementsDe = (d: DevisAvecProjet) => paiementsParDevis[d.id] ?? 0;
+
+  function resume(d: DevisAvecProjet) {
+    const cap = devisCapacityHeures(d);
+    const attr = heuresParDevis[d.id] ?? 0;
+    const pctH = cap > 0 ? (attr / cap) * 100 : 0;
+    const paye = paiementsDe(d);
+    const attente = attenteParDevis[d.id] ?? 0;
+    const cloture = d.statut_heures === "cloture";
+    return { cap, attr, pctH, paye, attente, cloture };
+  }
+
+  function boutonsDevis(d: DevisAvecProjet) {
+    return (
+      <div className="flex justify-end gap-1">
+        <Button variant="ghost" size="icon-sm" aria-label={`Voir ${d.libelle}`} onClick={() => setDetail(d)}><Eye /></Button>
+        <Button variant="ghost" size="icon-sm" aria-label={`Modifier ${d.libelle}`} onClick={() => { setEditing(d); setPanel("edit"); }}><Pencil /></Button>
+      </div>
+    );
+  }
+
+  function renderLigne(d: DevisAvecProjet) {
+    const r = resume(d);
+    return (
+      <TableRow key={d.id}>
+        <TableCell>
+          <span className="flex items-center gap-2">
+            <span className="size-2.5 shrink-0 rounded-full" style={{ background: couleurProjet(d.projet_id) }} aria-hidden />
+            <span className="truncate">{d.projets?.nom ?? "—"}</span>
+          </span>
+        </TableCell>
+        <TableCell>
+          <div className="flex min-w-0 flex-col">
+            <span className="font-medium">{d.libelle}</span>
+            <span className="text-xs text-muted-foreground">{d.jours_signes ?? 0} j × {formatEuro(d.jours_signes ? d.montant_total / d.jours_signes : 0)} · {d.base_journee ?? 7}h/j</span>
+          </div>
+        </TableCell>
+        <TableCell>
+          <div className="flex flex-col items-start gap-1">
+            <Badge variant={statutVariant[d.statut]}>{statutLabel[d.statut]}</Badge>
+            {d.statut === "signe" && d.date_signature && <span className="text-xs text-muted-foreground">Signé le {dateCourte(d.date_signature)}</span>}
+          </div>
+        </TableCell>
+        <TableCell className="text-right tabular-nums"><Amount value={d.montant_total} /></TableCell>
+        <TableCell>
+          <div className="flex flex-col gap-1">
+            <div className="flex justify-between text-sm">
+              <span className="tabular-nums">{r.cloture ? "Clôturé" : `${formatHeures(r.attr)} / ${formatHeures(r.cap)}`}</span>
+              <span className="tabular-nums text-muted-foreground">{Math.round(r.pctH)} %</span>
+            </div>
+            <BarreSegments segments={[{ value: r.attr, className: r.pctH >= 80 ? "bg-warning" : "bg-chart-2" }]} total={r.cap} />
+            <div className="flex justify-between gap-2 text-xs">
+              <span className={r.pctH >= 80 ? "text-warning" : "text-muted-foreground"}>Reste {formatHeures(Math.max(0, r.cap - r.attr))}</span>
+              {d.statut === "signe" && !r.cloture && (
+                <button type="button" className="text-success hover:underline" onClick={() => { setCloture(d); setClotureDate(todayIso()); }}>Clôturer</button>
+              )}
+            </div>
+          </div>
+        </TableCell>
+        <TableCell>
+          <div className="flex flex-col gap-1">
+            <BarreSegments segments={[{ value: r.paye, className: "bg-success" }, { value: r.attente, className: "bg-chart-2" }]} total={d.montant_total} />
+            <div className="flex justify-between gap-2 text-xs">
+              <span className="tabular-nums"><Amount value={r.paye} /> payés</span>
+              <span className="tabular-nums"><Amount value={Math.max(0, d.montant_total - r.paye)} /> à encaisser</span>
+            </div>
+          </div>
+        </TableCell>
+        <TableCell className="text-right">{boutonsDevis(d)}</TableCell>
+      </TableRow>
+    );
+  }
+
+  function renderCarte(d: DevisAvecProjet) {
+    const r = resume(d);
+    return (
+      <li key={d.id} className="flex flex-col gap-3 rounded-xl border border-border bg-card/60 p-4">
+        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+          <span className="size-2.5 rounded-full" style={{ background: couleurProjet(d.projet_id) }} aria-hidden />
+          {d.projets?.nom ?? "—"}
+        </div>
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p className="font-heading font-medium">{d.libelle}</p>
+            <p className="text-xs text-muted-foreground">{d.jours_signes ?? 0} j × {formatEuro(d.jours_signes ? d.montant_total / d.jours_signes : 0)} · {d.base_journee ?? 7}h/j</p>
+          </div>
+          <Badge variant={statutVariant[d.statut]}>{statutLabel[d.statut]}</Badge>
+        </div>
+        <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
+          <dt className="text-muted-foreground">Montant</dt><dd className="text-right tabular-nums"><Amount value={d.montant_total} /></dd>
+          <dt className="text-muted-foreground">Heures</dt><dd className="text-right tabular-nums">{r.cloture ? "Clôturé" : `${formatHeures(r.attr)} / ${formatHeures(r.cap)}`}</dd>
+          <dt className="text-muted-foreground">Paiements</dt><dd className="text-right tabular-nums"><Amount value={r.paye} /> payés</dd>
+        </dl>
+        <BarreSegments segments={[{ value: r.attr, className: r.pctH >= 80 ? "bg-warning" : "bg-chart-2" }]} total={r.cap} />
+        <BarreSegments segments={[{ value: r.paye, className: "bg-success" }, { value: r.attente, className: "bg-chart-2" }]} total={d.montant_total} />
+        <div className="flex items-center justify-between gap-2 border-t border-border pt-3">
+          <span className="text-xs text-muted-foreground">Reste {formatHeures(Math.max(0, r.cap - r.attr))} · <Amount value={Math.max(0, d.montant_total - r.paye)} /> à encaisser</span>
+          {boutonsDevis(d)}
+        </div>
+      </li>
+    );
+  }
 
   return (
     <>
@@ -358,81 +482,30 @@ export default function DevisPage() {
         ) : (
           <>
             <div className={cn(view === "tableau" ? "hidden desk:block" : "hidden")}>
-              <div className="overflow-hidden rounded-xl border border-border">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Devis</TableHead>
-                      <TableHead>Statut</TableHead>
-                      <TableHead className="text-right">Montant</TableHead>
-                      <TableHead className="w-56">Heures</TableHead>
-                      <TableHead className="w-56">Paiements</TableHead>
-                      <TableHead className="w-24 text-right"><span className="sr-only">Actions</span></TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {filtered.map((d) => {
-                      const cap = devisCapacityHeures(d);
-                      const attr = heuresParDevis[d.id] ?? 0;
-                      const pctH = cap > 0 ? (attr / cap) * 100 : 0;
-                      const pctP = d.montant_total > 0 ? (paiementsDe(d) / d.montant_total) * 100 : 0;
-                      return (
-                        <TableRow key={d.id}>
-                          <TableCell>
-                            <div className="flex min-w-0 flex-col">
-                              <span className="truncate font-medium">{d.libelle}</span>
-                              <span className="truncate text-xs text-muted-foreground">{d.projets?.nom ?? "—"}</span>
-                            </div>
-                          </TableCell>
-                          <TableCell><Badge variant={statutVariant[d.statut]}>{statutLabel[d.statut]}</Badge></TableCell>
-                          <TableCell className="text-right"><Amount value={d.montant_total} /></TableCell>
-                          <TableCell>
-                            <Mini label={d.statut_heures === "cloture" ? "Clôturé" : "En cours"} value={`${formatHeures(attr)} / ${formatHeures(cap)}`} pct={pctH} text={`${Math.round(pctH)} %`} />
-                          </TableCell>
-                          <TableCell>
-                            <Mini label="Payé" value={<Amount value={paiementsDe(d)} />} pct={pctP} paid text={`${Math.round(pctP)} %`} />
-                          </TableCell>
-                          <TableCell className="text-right">
-                            <div className="flex justify-end gap-1">
-                              <Button variant="ghost" size="icon-sm" aria-label={`Voir ${d.libelle}`} onClick={() => setDetail(d)}><Eye /></Button>
-                              <Button variant="ghost" size="icon-sm" aria-label={`Modifier ${d.libelle}`} onClick={() => { setEditing(d); setPanel("edit"); }}><Pencil /></Button>
-                            </div>
-                          </TableCell>
-                        </TableRow>
-                      );
-                    })}
-                  </TableBody>
-                </Table>
-              </div>
+              <ResponsiveTable>
+                <div className="overflow-hidden rounded-xl border border-border">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Projet</TableHead>
+                        <TableHead>Devis</TableHead>
+                        <TableHead>Statut</TableHead>
+                        <TableHead className="text-right">Montant</TableHead>
+                        <TableHead className="w-48">Heures</TableHead>
+                        <TableHead className="w-48">Paiements</TableHead>
+                        <TableHead className="w-24 text-right"><span className="sr-only">Actions</span></TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {filtered.map((d) => renderLigne(d))}
+                    </TableBody>
+                  </Table>
+                </div>
+              </ResponsiveTable>
             </div>
 
-            <ul className={cn("grid grid-cols-1 gap-3 desk:grid-cols-2 xl:grid-cols-3", view === "tableau" && "desk:hidden")}>
-              {filtered.map((d) => {
-                const cap = devisCapacityHeures(d);
-                const attr = heuresParDevis[d.id] ?? 0;
-                const pctH = cap > 0 ? (attr / cap) * 100 : 0;
-                const pctP = d.montant_total > 0 ? (paiementsDe(d) / d.montant_total) * 100 : 0;
-                return (
-                  <li key={d.id} className="flex flex-col gap-3 rounded-xl border border-border bg-card/60 p-4">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <p className="truncate font-heading font-medium">{d.libelle}</p>
-                        <p className="truncate text-sm text-muted-foreground">{d.projets?.nom ?? "—"}</p>
-                      </div>
-                      <Badge variant={statutVariant[d.statut]}>{statutLabel[d.statut]}</Badge>
-                    </div>
-                    <p className="font-mono text-xl tabular-nums"><Amount value={d.montant_total} /></p>
-                    <div className="grid grid-cols-2 gap-3">
-                      <Mini label="Heures" value={`${formatHeures(attr)} / ${formatHeures(cap)}`} pct={pctH} />
-                      <Mini label="Paiements" value={<Amount value={paiementsDe(d)} />} pct={pctP} paid />
-                    </div>
-                    <div className="flex justify-end gap-2 border-t border-border pt-3">
-                      <Button variant="secondary" size="sm" onClick={() => setDetail(d)}><Eye /> Détail</Button>
-                      <Button variant="ghost" size="sm" aria-label={`Modifier ${d.libelle}`} onClick={() => { setEditing(d); setPanel("edit"); }}><Pencil /></Button>
-                    </div>
-                  </li>
-                );
-              })}
+            <ul className={cn("grid grid-cols-1 gap-3 desk:hidden", view === "cartes" && "desk:grid desk:grid-cols-2 xl:grid-cols-3")}>
+              {filtered.map((d) => renderCarte(d))}
             </ul>
           </>
         )}
