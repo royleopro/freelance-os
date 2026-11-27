@@ -19,13 +19,14 @@ import { CreateDevisForm } from "@/components/forms/create-devis-form";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
-import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { Calculator, Clock, Download, Eye, FileText } from "lucide-react";
+import { Bar, BarChart, CartesianGrid, Cell, LabelList, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Calculator, Clock, Download, Eye, ExternalLink, FileText, RefreshCw } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const CURRENT_YEAR = new Date().getFullYear();
 const YEARS = Array.from({ length: CURRENT_YEAR - 2023 }, (_, i) => 2024 + i);
 const MOIS = ["Janvier", "Février", "Mars", "Avril", "Mai", "Juin", "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre"];
+const MOIS_COURT = ["Jan", "Fév", "Mar", "Avr", "Mai", "Juin", "Juil", "Août", "Sep", "Oct", "Nov", "Déc"];
 const JOURS = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
 
 type Level = "annee" | "mois" | "semaine" | "jour";
@@ -40,6 +41,14 @@ function lundiDe(d: Date) {
   x.setDate(x.getDate() - diff);
   return x;
 }
+function numeroSemaine(d: Date): number {
+  const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  const jour = t.getUTCDay() || 7;
+  t.setUTCDate(t.getUTCDate() + 4 - jour);
+  const debutAnnee = new Date(Date.UTC(t.getUTCFullYear(), 0, 1));
+  return Math.ceil(((t.getTime() - debutAnnee.getTime()) / 86400000 + 1) / 7);
+}
+
 function getParam(params: Parametre[], cle: string, fallback: number): number {
   const p = params.find((x) => x.cle === cle);
   return p ? parseFloat(p.valeur) || fallback : fallback;
@@ -64,7 +73,8 @@ export default function DashboardPage() {
   const [hWeek, setHWeek] = useState(() => iso(lundiDe(new Date())));
   const [hDay, setHDay] = useState(() => iso(new Date()));
   const [panel, setPanel] = useState<null | "heures" | "devis">(null);
-  const [dialog, setDialog] = useState<null | "urssaf" | "salaire" | "solde">(null);
+  const [dialog, setDialog] = useState<null | "urssaf" | "salaire" | "solde" | "ca">(null);
+  const [syncing, setSyncing] = useState(false);
   const [montantUrssaf, setMontantUrssaf] = useState("");
 
   const fetchData = useCallback(async () => {
@@ -256,6 +266,35 @@ export default function DashboardPage() {
   }, [level, hoursByMonth, weekDays, dayByProject]);
 
 
+  // Heures : barres empilées par projet (un segment par projet)
+  const projetsAnnee = useMemo(() => [...new Set(sessionsAnnee.map((s) => s.projets?.nom ?? "Inconnu"))], [sessionsAnnee]);
+  const heuresRows = useMemo(() => {
+    const todayKey = iso(new Date());
+    const make = (label: string, key: string, today: boolean, pred: (s: SessionHeureAvecProjet) => boolean) => {
+      const row: Record<string, string | number | boolean> = { label, key, today, total: 0 };
+      for (const nom of projetsAnnee) row[nom] = 0;
+      let total = 0;
+      for (const s of sessionsAnnee) {
+        if (!pred(s)) continue;
+        const nom = s.projets?.nom ?? "Inconnu";
+        row[nom] = (row[nom] as number) + s.duree;
+        total += s.duree;
+      }
+      row.total = total;
+      return row;
+    };
+    if (level === "annee") return MOIS.map((_, i) => make(MOIS_COURT[i], String(i), i === new Date().getMonth(), (s) => new Date(s.date).getMonth() === i));
+    if (level === "mois") return weeksOfMonth.map((w, i) => make(`S${i + 1}`, w.key, w.days.includes(todayKey), (s) => w.days.includes(s.date)));
+    if (level === "semaine") return weekDays.map((d) => make(d.label, d.key, d.key === todayKey, (s) => s.date === d.key));
+    return [];
+  }, [level, sessionsAnnee, projetsAnnee, weeksOfMonth, weekDays]);
+  const legendeHeures = projetsAnnee.filter((nom) => heuresRows.some((r) => Number(r[nom]) > 0));
+  const couleurProjet = (nom: string) => `var(--chart-${(legendeHeures.indexOf(nom) % 5) + 1})`;
+
+  const caFixe = caHorsPrev;
+  const previsionnel = Math.max(0, objectifPeriode - caFixe);
+  const caTotalBarre = Math.max(objectifPeriode, caFixe, 1);
+
   if (loading) {
     return (
       <>
@@ -305,7 +344,15 @@ export default function DashboardPage() {
             <div>
               <CardTitle className="font-heading text-xl font-medium">Heures de travail</CardTitle>
               <CardDescription>
-                {level === "annee" ? "Par mois" : level === "mois" ? `${MOIS[hMonth]} par semaine` : level === "semaine" ? "Semaine" : "Jour"}
+                {level === "annee" && `Par mois · ${year}`}
+                {level === "mois" && `${MOIS[hMonth]} ${year} · par semaine`}
+                {level === "semaine" && (() => {
+                  const d = new Date(hWeek + "T00:00:00");
+                  const fin = new Date(d);
+                  fin.setDate(d.getDate() + 6);
+                  return `Semaine ${numeroSemaine(d)} · ${d.getDate()} – ${fin.getDate()} ${MOIS[fin.getMonth()].toLowerCase()}`;
+                })()}
+                {level === "jour" && new Date(hDay + "T00:00:00").toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })}
               </CardDescription>
             </div>
             <Segmented
@@ -324,9 +371,14 @@ export default function DashboardPage() {
             />
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
-            <p className="font-mono text-3xl font-medium tabular-nums">{formatHeures(heuresAffichees)}</p>
+            <p className="font-mono text-3xl font-medium tabular-nums">
+              {formatHeures(heuresAffichees)}
+              <small className="ml-2 font-sans text-base text-muted-foreground">
+                {level === "jour" ? "sur la journée" : level === "semaine" ? "sur la semaine" : level === "mois" ? "sur le mois" : "sur l'année"}
+              </small>
+            </p>
 
-            <div className="h-64">
+            <div className="h-72">
               {level === "jour" ? (
                 dayByProject.length === 0 ? (
                   <p className="text-sm text-muted-foreground">Aucune heure ce jour-là.</p>
@@ -334,7 +386,7 @@ export default function DashboardPage() {
                   <ResponsiveContainer width="100%" height="100%">
                     <PieChart>
                       <Pie data={dayByProject} dataKey="value" nameKey="name" innerRadius="55%" outerRadius="90%" stroke="none">
-                        {dayByProject.map((_, i) => <Cell key={i} fill={`var(--chart-${(i % 5) + 1})`} />)}
+                        {dayByProject.map((d) => <Cell key={d.name} fill={couleurProjet(d.name)} />)}
                       </Pie>
                       <Tooltip formatter={(v) => formatHeures(Number(v))} contentStyle={{ background: "var(--popover)", border: "1px solid var(--border)", borderRadius: 8 }} />
                     </PieChart>
@@ -342,49 +394,61 @@ export default function DashboardPage() {
                 )
               ) : (
                 <ResponsiveContainer width="100%" height="100%">
-                  <BarChart
-                    data={
-                      level === "annee" || level === "mois"
-                        ? hoursByMonth.map((v, i) => ({ key: String(i), label: MOIS[i].slice(0, 3), value: Math.round(v * 10) / 10 }))
-                        : level === "semaine"
-                          ? weekDays.map((d) => ({ key: d.key, label: d.label, value: Math.round(d.total * 10) / 10 }))
-                          : []
-                    }
-                  >
+                  <BarChart data={heuresRows}>
                     <CartesianGrid vertical={false} stroke="var(--border)" />
                     <XAxis dataKey="label" tick={{ fill: "var(--muted-foreground)", fontSize: 12 }} axisLine={false} tickLine={false} />
-                    <YAxis tick={{ fill: "var(--muted-foreground)", fontSize: 12 }} axisLine={false} tickLine={false} />
-                    <Tooltip cursor={{ fill: "var(--secondary)" }} formatter={(v) => formatHeures(Number(v))} contentStyle={{ background: "var(--popover)", border: "1px solid var(--border)", borderRadius: 8 }} />
-                    <Bar
-                      dataKey="value"
-                      fill="var(--chart-1)"
-                      radius={4}
-                      onClick={(d: unknown) => {
-                        const key = (d as { payload?: { key?: string } }).payload?.key;
-                        if (!key) return;
-                        if (level === "annee") {
-                          setHMonth(Number(key));
-                          setLevel("mois");
-                        } else if (level === "mois") {
-                          setHWeek(key);
-                          setLevel("semaine");
-                        } else if (level === "semaine") {
-                          setHDay(key);
-                          setLevel("jour");
-                        }
-                      }}
-                    />
+                    <YAxis tickFormatter={(v) => `${v}h`} tick={{ fill: "var(--muted-foreground)", fontSize: 12 }} axisLine={false} tickLine={false} />
+                    <Tooltip cursor={{ fill: "var(--secondary)" }} formatter={(v, nom) => [formatHeures(Number(v)), String(nom)]} contentStyle={{ background: "var(--popover)", border: "1px solid var(--border)", borderRadius: 8 }} />
+                    {legendeHeures.map((nom, i) => (
+                      <Bar
+                        key={nom}
+                        dataKey={nom}
+                        stackId="heures"
+                        fill={couleurProjet(nom)}
+                        radius={i === legendeHeures.length - 1 ? 3 : 0}
+                        onClick={(d: unknown) => {
+                          const key = (d as { payload?: { key?: string } }).payload?.key;
+                          if (!key) return;
+                          if (level === "annee") { setHMonth(Number(key)); setLevel("mois"); }
+                          else if (level === "mois") { setHWeek(key); setLevel("semaine"); }
+                          else if (level === "semaine") { setHDay(key); setLevel("jour"); }
+                        }}
+                      >
+                        {i === legendeHeures.length - 1 && (
+                          <LabelList
+                            position="top"
+                            content={(props: unknown) => {
+                              const p = props as { x?: number; y?: number; width?: number; index?: number };
+                              const row = heuresRows[p.index ?? -1];
+                              if (!row || Number(row.total) <= 0) return null;
+                              return (
+                                <text x={(p.x ?? 0) + (p.width ?? 0) / 2} y={(p.y ?? 0) - 6} textAnchor="middle" fill="var(--foreground)" fontSize={12}>
+                                  {formatHeures(Number(row.total))}
+                                </text>
+                              );
+                            }}
+                          />
+                        )}
+                      </Bar>
+                    ))}
                   </BarChart>
                 </ResponsiveContainer>
               )}
             </div>
 
-            <p className="text-sm text-muted-foreground">
+            <p className="text-center text-sm text-muted-foreground">
               {level === "annee" && "Cliquez sur un mois pour voir le détail par semaine."}
               {level === "mois" && "Cliquez sur une semaine pour voir le détail par jour."}
               {level === "semaine" && "Cliquez sur un jour pour voir sa répartition."}
               {level === "jour" && "Répartition par projet pour ce jour."}
             </p>
+            {level !== "jour" && legendeHeures.length > 0 && (
+              <ul className="flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                {legendeHeures.map((nom) => (
+                  <li key={nom} className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm" style={{ background: couleurProjet(nom) }} aria-hidden />{nom}</li>
+                ))}
+              </ul>
+            )}
           </CardContent>
         </Card>
 
@@ -393,45 +457,36 @@ export default function DashboardPage() {
           <Card className="desk:col-span-2">
             <CardHeader className="flex-row items-start justify-between gap-3">
               <div>
-                <CardTitle className="font-heading text-xl font-medium">Chiffre d&apos;affaires vs objectif</CardTitle>
-                <CardDescription>{caSeg === "annee" ? `Cumul annuel ${year}` : `${MOIS[caMonthIdx()]} ${year}`}</CardDescription>
+                <CardTitle className="font-heading text-xl font-medium">Chiffre d&apos;affaire VS objectif</CardTitle>
+                <CardDescription>{caSeg === "annee" ? "Cumul annuel" : MOIS[caMonthIdx()]}</CardDescription>
               </div>
-              <Segmented
-                label="Échelle du CA"
-                value={caSeg}
-                onChange={setCaSeg}
-                options={[
-                  { value: "mois", label: "Mois" },
-                  { value: "annee", label: "Année" },
-                ]}
-              />
+              <div className="flex items-center gap-2">
+                <Segmented label="Échelle du CA" value={caSeg} onChange={setCaSeg} options={[{ value: "mois", label: "Mois" }, { value: "annee", label: "Année" }]} />
+                <Button variant="ghost" size="icon" aria-label="Voir le détail du chiffre d'affaire" onClick={() => setDialog("ca")}><Eye /></Button>
+              </div>
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
-              <p className="font-mono text-3xl font-medium tabular-nums">
-                <Amount value={caHorsPrev} />
-              </p>
-              <div className="relative h-4 overflow-hidden rounded-md bg-background">
-                <div className="flex h-full">
-                  <div className="h-full bg-chart-1" style={{ width: `${(caPaye / caTotalEchelle) * 100}%` }} title="CA payé" />
-                  <div className="h-full bg-chart-2" style={{ width: `${(caAttente / caTotalEchelle) * 100}%` }} title="Facturé en attente" />
-                  <div className="h-full bg-chart-4" style={{ width: `${(caSigne / caTotalEchelle) * 100}%` }} title="Signé" />
+              <p className="font-mono text-3xl font-medium tabular-nums">{formatEuro(caHorsPrev)}</p>
+              <div className="relative h-4 overflow-visible rounded-md bg-background">
+                <div className="flex h-full overflow-hidden rounded-md">
+                  <div className="h-full bg-chart-1" style={{ width: `${(caPaye / caTotalBarre) * 100}%` }} title="CA payé" />
+                  <div className="h-full bg-chart-2" style={{ width: `${(caAttente / caTotalBarre) * 100}%` }} title="Facturé en attente" />
+                  <div className="h-full bg-chart-4" style={{ width: `${(caSigne / caTotalBarre) * 100}%` }} title="Signé" />
+                  <div className="h-full" style={{ width: `${(previsionnel / caTotalBarre) * 100}%`, background: "color-mix(in oklab, var(--chart-3) 45%, var(--card))" }} title="Prévisionnel" />
                 </div>
                 {objectifPeriode > 0 && (
-                  <div className="absolute inset-y-[-4px] w-1 rounded-sm bg-foreground" style={{ left: `${(objectifPeriode / caTotalEchelle) * 100}%` }} aria-hidden />
+                  <div className="absolute -inset-y-1 w-1 rounded-sm bg-foreground" style={{ left: `calc(${(objectifPeriode / caTotalBarre) * 100}% - 2px)` }} aria-hidden />
                 )}
               </div>
               <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground">
-                <span>Objectif : {objectifPeriode > 0 ? mm(objectifPeriode) : "non défini"}</span>
-                {pctObjectif !== null && (
-                  <span className={cn("rounded-full bg-secondary px-3 py-1 text-xs", pctObjectif >= 100 && "text-warning")}>
-                    {pctObjectif} % de l&apos;objectif
-                  </span>
-                )}
+                <span>Objectif {objectifPeriode > 0 ? formatEuro(objectifPeriode) : "non défini"}</span>
+                {pctObjectif !== null && <span className="rounded-full bg-secondary px-3 py-1 text-xs">{pctObjectif} % de l&apos;objectif</span>}
               </div>
               <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
-                <li className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-chart-1" aria-hidden />CA payé · <Amount value={caPaye} /></li>
-                <li className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-chart-2" aria-hidden />Facturé en attente · <Amount value={caAttente} /></li>
-                <li className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-chart-4" aria-hidden />Signé · <Amount value={caSigne} /></li>
+                <li className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-chart-1" aria-hidden />CA payé</li>
+                <li className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-chart-2" aria-hidden />Facturé en attente</li>
+                <li className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-chart-4" aria-hidden />Signé</li>
+                <li className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm" style={{ background: "color-mix(in oklab, var(--chart-3) 45%, var(--card))" }} aria-hidden />Prévisionnel</li>
               </ul>
             </CardContent>
           </Card>
@@ -444,17 +499,28 @@ export default function DashboardPage() {
                   <CardTitle className="font-heading text-xl font-medium">Solde Qonto</CardTitle>
                   <CardDescription>{soldeUpdatedAt ? `Mis à jour à ${new Date(soldeUpdatedAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}` : "Non synchronisé"}</CardDescription>
                 </div>
-                <Button variant="ghost" size="icon" aria-label="Voir le détail du solde" onClick={() => setDialog("solde")}>
-                  <Eye />
-                </Button>
+                <div className="flex items-center gap-1">
+                  <Button variant="ghost" size="icon" aria-label="Voir le détail du solde" onClick={() => setDialog("solde")}><Eye /></Button>
+                  <Button variant="ghost" size="icon" aria-label="Synchroniser Qonto" disabled={syncing} onClick={async () => {
+                    setSyncing(true);
+                    try {
+                      const res = await fetch("/api/qonto/sync", { method: "POST" });
+                      const data = await res.json();
+                      if (!res.ok || !data.success) toast.error("Synchronisation impossible", { description: data?.error ?? "Erreur" });
+                      else { toast.success("Solde mis à jour"); fetchData(); }
+                    } catch { toast.error("Erreur réseau"); }
+                    finally { setSyncing(false); }
+                  }}><RefreshCw className={cn(syncing && "animate-spin")} /></Button>
+                  <Button variant="ghost" size="icon" aria-label="Ouvrir Qonto" onClick={() => router.push("/parametres/qonto")}><ExternalLink /></Button>
+                </div>
               </CardHeader>
               <CardContent>
-                <p className="font-mono text-3xl font-medium tabular-nums"><Amount value={soldeCompte} /></p>
+                <p className="font-mono text-3xl font-medium tabular-nums">{formatEuro(soldeCompte, { decimales: true })}</p>
               </CardContent>
             </Card>
           )}
 
-          {/* Salaire mensuel net */}
+        {/* Salaire mensuel net */}
           <Card className={cn(!isCurrentYear && "desk:col-span-2")}>
             <CardHeader className="flex-row items-start justify-between gap-3">
               <div>
@@ -544,6 +610,16 @@ export default function DashboardPage() {
             <div className="flex justify-between"><dt className="text-muted-foreground">Écart</dt><dd className="tabular-nums">{formatEuro(netMensuel(caAnnee) - netObjectif, { decimales: true })} / mois</dd></div>
           </dl>
         )}
+      </DetailDialog>
+
+      <DetailDialog open={dialog === "ca"} onOpenChange={(o) => setDialog(o ? "ca" : null)} title="Chiffre d'affaire VS objectif" description={caSeg === "annee" ? `Cumul annuel ${year}` : `${MOIS[caMonthIdx()]} ${year}`}>
+        <dl className="flex flex-col gap-2 text-sm">
+          <div className="flex justify-between"><dt className="text-muted-foreground">CA payé</dt><dd className="tabular-nums">{mm(caPaye)}</dd></div>
+          <div className="flex justify-between"><dt className="text-muted-foreground">Facturé en attente</dt><dd className="tabular-nums">{mm(caAttente)}</dd></div>
+          <div className="flex justify-between"><dt className="text-muted-foreground">Signé</dt><dd className="tabular-nums">{mm(caSigne)}</dd></div>
+          <div className="flex justify-between"><dt className="text-muted-foreground">Prévisionnel</dt><dd className="tabular-nums">{mm(previsionnel)}</dd></div>
+          <div className="flex justify-between border-t border-border pt-2 font-medium"><dt>Objectif</dt><dd className="tabular-nums">{objectifPeriode > 0 ? mm(objectifPeriode) : "non défini"}</dd></div>
+        </dl>
       </DetailDialog>
 
       <DetailDialog open={dialog === "solde"} onOpenChange={(o) => setDialog(o ? "solde" : null)} title="Solde Qonto" description="Ce qui reste une fois les provisions mises de côté.">
