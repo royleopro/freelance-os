@@ -16,10 +16,12 @@ interface KpiCardProps {
   value: ReactNode;
   /** Pied de carte (ex. objectif, comparaison). */
   footer?: ReactNode;
+  /** Bouton d'action en haut à droite (ex. œil : voir le détail). */
+  action?: ReactNode;
   className?: string;
 }
 
-export function KpiCard({ label, value, footer, className }: KpiCardProps) {
+export function KpiCard({ label, value, footer, action, className }: KpiCardProps) {
   return (
     <section
       className={cn(
@@ -27,7 +29,10 @@ export function KpiCard({ label, value, footer, className }: KpiCardProps) {
         className
       )}
     >
-      <p className="text-sm text-muted-foreground">{label}</p>
+      <div className="flex items-start justify-between gap-2">
+        <p className="text-sm text-muted-foreground">{label}</p>
+        {action}
+      </div>
       <p className="font-mono text-3xl font-medium tracking-tight tabular-nums">{value}</p>
       {footer && (
         <div className="mt-auto border-t border-border pt-3 text-sm text-muted-foreground">{footer}</div>

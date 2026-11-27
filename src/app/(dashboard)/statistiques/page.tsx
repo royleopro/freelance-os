@@ -39,6 +39,9 @@ import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Download } from "lucide-react";
 import { toast } from "sonner";
+import { cn } from "@/lib/utils";
+import { DetailDialog } from "@/components/detail-dialog";
+import { ArrowDownRight, ArrowUpRight, Eye } from "lucide-react";
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Segmented } from "@/components/segmented";
 import { formatHeures as fh2 } from "@/lib/format";
@@ -783,6 +786,112 @@ export default function RapportPage() {
   }, [txInPeriod, projets]);
   const [repartition, setRepartition] = useState<"projets" | "statuts">("projets");
 
+  const [kpiDetail, setKpiDetail] = useState<null | "jours" | "tjm" | "panier" | "objectif">(null);
+  const rangeCourante = periodRange(periodType, year, monthOrQuarter);
+  const clientIds = useMemo(() => new Set(projets.filter((p) => p.type === "client").map((p) => p.id)), [projets]);
+  const caParStatut = useMemo(() => {
+    const somme = (statut: string) => Math.round(txInPeriod.filter((t) => t.statut === statut).reduce((s, t) => s + t.montant, 0));
+    return [
+      { name: "CA payé", value: somme("paye") },
+      { name: "Facturé en attente", value: somme("en_attente") },
+      { name: "Signé", value: somme("signe") },
+    ].filter((x) => x.value > 0);
+  }, [txInPeriod]);
+  const repartitionDonnees = repartition === "projets" ? caParProjet : caParStatut;
+  const repartitionColors = ["var(--chart-1)", "var(--chart-2)", "var(--chart-4)", "var(--chart-3)", "var(--chart-5)"];
+
+  // ───── Période précédente (même durée) pour les variations ─────
+  const periodePrecedente = useMemo(() => {
+    if (periodType === "annee") return { type: "annee" as PeriodType, year: year - 1, m: 1 };
+    if (periodType === "trimestre") {
+      return monthOrQuarter === 1
+        ? { type: "trimestre" as PeriodType, year: year - 1, m: 4 }
+        : { type: "trimestre" as PeriodType, year, m: monthOrQuarter - 1 };
+    }
+    return monthOrQuarter === 1
+      ? { type: "mois" as PeriodType, year: year - 1, m: 12 }
+      : { type: "mois" as PeriodType, year, m: monthOrQuarter - 1 };
+  }, [periodType, year, monthOrQuarter]);
+  const rangePrec = periodRange(periodePrecedente.type, periodePrecedente.year, periodePrecedente.m);
+  const dansRange = (dateIso: string, r: { start: string; end: string }) => dateIso >= r.start && dateIso <= r.end;
+  const dpDe = (t: TransactionCA) => (t.date_paiement ?? t.date).slice(0, 10);
+
+  function metriques(r: { start: string; end: string }) {
+    const tx = transactions.filter((t) => clientIds.has(t.projet_id) && dansRange(dpDe(t), r));
+    const paye = tx.filter((t) => t.statut === "paye").reduce((s, t) => s + t.montant, 0);
+    const nbPaiements = tx.filter((t) => t.statut === "paye").length;
+    const devisR = devis.filter((d) => d.statut === "signe" && dansRange((d.date_signature ?? d.created_at).slice(0, 10), r));
+    const jours = devisR.reduce((s, d) => s + (d.jours_signes ?? 0), 0);
+    const montantSigne = devisR.reduce((s, d) => s + (d.montant_total ?? 0), 0);
+    const obj = objectifs
+      .filter((o) => o.mois !== 0 && o.annee === Number(r.start.slice(0, 4)) && Number(r.start.slice(5, 7)) <= o.mois && o.mois <= Number(r.end.slice(5, 7)))
+      .reduce((s, o) => s + o.ca_cible, 0);
+    return {
+      paye,
+      jours,
+      tjm: jours > 0 ? montantSigne / jours : null,
+      panier: nbPaiements > 0 ? paye / nbPaiements : null,
+      atteint: obj > 0 ? (paye / obj) * 100 : null,
+      obj,
+    };
+  }
+  const actuelle = metriques(rangeCourante);
+  const precedente = metriques(rangePrec);
+  const variation = (a: number | null, b: number | null) => (a !== null && b !== null ? a - b : null);
+
+  // ───── CA mensuel : empilé par statut, reste à faire jusqu'à l'objectif ─────
+  const mensuel = useMemo(() => {
+    const mois = periodType === "mois"
+      ? [{ key: `${year}-${pad2(monthOrQuarter)}`, label: MOIS_LABELS_SHORT[monthOrQuarter - 1] }]
+      : periodType === "trimestre"
+        ? [0, 1, 2].map((i) => { const m = (monthOrQuarter - 1) * 3 + i; return { key: `${year}-${pad2(m + 1)}`, label: MOIS_LABELS_SHORT[m] }; })
+        : MOIS_LABELS_SHORT.map((l, i) => ({ key: `${year}-${pad2(i + 1)}`, label: l }));
+    return mois.map((m) => {
+      const tx = transactions.filter((t) => clientIds.has(t.projet_id) && dpDe(t).slice(0, 7) === m.key);
+      const paye = tx.filter((t) => t.statut === "paye").reduce((s, t) => s + t.montant, 0);
+      const attente = tx.filter((t) => t.statut === "en_attente").reduce((s, t) => s + t.montant, 0);
+      const signe = tx.filter((t) => t.statut === "signe").reduce((s, t) => s + t.montant, 0);
+      const objMois = objectifs.find((o) => o.annee === year && o.mois === Number(m.key.slice(5, 7)))?.ca_cible ?? 0;
+      const reste = Math.max(0, objMois - (paye + attente + signe));
+      return { label: m.label, paye, attente, signe, reste, objectif: objMois };
+    });
+  }, [periodType, year, monthOrQuarter, transactions, objectifs, clientIds]);
+
+  // ───── CA payé cumulé vs année précédente ─────
+  const cumulAnnee = useMemo(() => {
+    let courant = 0;
+    let precedent = 0;
+    const moisCourant = new Date().getMonth() + 1;
+    return MOIS_LABELS_SHORT.map((label, i) => {
+      const m = i + 1;
+      const cur = transactions.filter((t) => clientIds.has(t.projet_id) && t.statut === "paye" && dpDe(t).slice(0, 7) === `${year}-${pad2(m)}`).reduce((s, t) => s + t.montant, 0);
+      const prec = transactions.filter((t) => clientIds.has(t.projet_id) && t.statut === "paye" && dpDe(t).slice(0, 7) === `${year - 1}-${pad2(m)}`).reduce((s, t) => s + t.montant, 0);
+      courant += cur;
+      precedent += prec;
+      return { label, courant: year === new Date().getFullYear() && m > moisCourant ? null : courant, precedent };
+    });
+  }, [transactions, clientIds, year]);
+  const ecartCumul = (() => {
+    const dernier = cumulAnnee.filter((c) => c.courant !== null).length;
+    if (dernier === 0) return null;
+    const c = cumulAnnee[dernier - 1];
+    return (c.courant ?? 0) - c.precedent;
+  })();
+
+  // ───── Répartition du CA (projets ou statuts) et heures par projet ─────
+  const totalRepartition = repartitionDonnees.reduce((s, d) => s + d.value, 0);
+  const topPart = repartitionDonnees.length > 0 && totalRepartition > 0 ? (repartitionDonnees[0].value / totalRepartition) * 100 : 0;
+  const heuresParProjetTous = useMemo(() => {
+    const map = new Map<string, { id: string; nom: string; heures: number; type: string }>();
+    for (const s of sessionsInPeriod) {
+      const cur = map.get(s.projet_id) ?? { id: s.projet_id, nom: s.projets?.nom ?? "Inconnu", heures: 0, type: s.projets?.type ?? "client" };
+      cur.heures += s.duree;
+      map.set(s.projet_id, cur);
+    }
+    return [...map.values()].sort((a, b) => b.heures - a.heures);
+  }, [sessionsInPeriod]);
+  const heuresTotalesProjets = heuresParProjetTous.reduce((s, p) => s + p.heures, 0);
+
   if (loading) {
     return (
       <>
@@ -798,34 +907,17 @@ export default function RapportPage() {
   }
 
   const libellePeriode = label;
-  const { start: dStart, end: dEnd } = periodRange(periodType, year, monthOrQuarter);
-
-  const devisPeriode = devis.filter((d) => {
-    if (d.statut !== "signe") return false;
-    const day = (d.date_signature ?? d.created_at).slice(0, 10);
-    return day >= dStart && day <= dEnd;
-  });
-  const joursSignes = devisPeriode.reduce((s, d) => s + (d.jours_signes ?? 0), 0);
-  const montantSignePeriode = devisPeriode.reduce((s, d) => s + (d.montant_total ?? 0), 0);
-  const tjmMoyen = joursSignes > 0 ? montantSignePeriode / joursSignes : null;
-  const nbPaiements = txInPeriod.filter((t) => t.statut === "paye").length;
-  const panierMoyen = nbPaiements > 0 ? caPaye / nbPaiements : null;
-  const objectifAtteint = objectifPeriode > 0 ? Math.round(pctObjectif) : null;
-
-  const cumulData = caChartData.reduce<{ label: string; value: number }[]>((acc, d) => {
-    const prev = acc.length ? acc[acc.length - 1].value : 0;
-    acc.push({ label: d.label, value: prev + d.value });
-    return acc;
-  }, []);
-
-  const caParStatut = [
-    { name: "CA payé", value: Math.round(caPaye) },
-    { name: "Facturé en attente", value: Math.round(txInPeriod.filter((t) => t.statut === "en_attente").reduce((s, t) => s + t.montant, 0)) },
-    { name: "Signé", value: Math.round(txInPeriod.filter((t) => t.statut === "signe").reduce((s, t) => s + t.montant, 0)) },
-  ].filter((x) => x.value > 0);
-
-  const repartitionData = repartition === "projets" ? caParProjet : caParStatut;
-  const repartitionColors = ["var(--chart-1)", "var(--chart-2)", "var(--chart-3)", "var(--chart-4)", "var(--chart-5)"];
+  const unite = (n: number | null, suffixe: string) => (n === null ? "—" : `${Math.round(n * 10) / 10}${suffixe}`);
+  const flecheVariation = (v: number | null, suffixe: string) => {
+    if (v === null) return <span className="text-muted-foreground">Pas de période précédente</span>;
+    const haut = v >= 0;
+    return (
+      <span className={cn("inline-flex items-center gap-1 text-sm", haut ? "text-success" : "text-warning")}>
+        {haut ? <ArrowUpRight className="size-3.5" aria-hidden /> : <ArrowDownRight className="size-3.5" aria-hidden />}
+        {haut ? "+" : ""}{Math.round(v * 10) / 10}{suffixe} vs période préc.
+      </span>
+    );
+  };
 
   const filtersNode = (
     <div className="flex flex-wrap items-center gap-2">
@@ -871,13 +963,29 @@ export default function RapportPage() {
 
       <div className="flex flex-col gap-6">
         <KpiGrid>
-          <KpiCard label="Jours signés" value={`${Math.round(joursSignes * 10) / 10} j`} footer={<span>{devisPeriode.length} devis signé{devisPeriode.length > 1 ? "s" : ""}</span>} />
-          <KpiCard label="TJM moyen" value={tjmMoyen !== null ? <Amount value={tjmMoyen} /> : "—"} footer={<span>Montant signé ÷ jours signés</span>} />
-          <KpiCard label="Panier moyen" value={panierMoyen !== null ? <Amount value={panierMoyen} /> : "—"} footer={<span>CA payé ÷ nombre de paiements</span>} />
+          <KpiCard
+            label="Jours signés"
+            value={<span>{Math.round(actuelle.jours * 10) / 10} <small className="font-sans text-base text-muted-foreground">j</small></span>}
+            footer={<div className="flex flex-col gap-2"><span>{Math.round(actuelle.jours * 8 * 10) / 10}h équivalentes · {devis.filter((d) => d.statut === "signe" && dansRange((d.date_signature ?? d.created_at).slice(0, 10), rangeCourante)).length} devis signés</span>{flecheVariation(variation(actuelle.jours, precedente.jours), " j")}</div>}
+            action={<Button variant="ghost" size="icon" aria-label="Voir les jours signés" onClick={() => setKpiDetail("jours")}><Eye /></Button>}
+          />
+          <KpiCard
+            label="TJM moyen"
+            value={<span>{actuelle.tjm !== null ? <Amount value={actuelle.tjm} /> : "—"} <small className="font-sans text-base text-muted-foreground">/ j</small></span>}
+            footer={<div className="flex flex-col gap-2"><span>Pondéré par le nombre de jours</span>{flecheVariation(variation(actuelle.tjm, precedente.tjm), "€")}</div>}
+            action={<Button variant="ghost" size="icon" aria-label="Voir le TJM moyen" onClick={() => setKpiDetail("tjm")}><Eye /></Button>}
+          />
+          <KpiCard
+            label="Panier moyen"
+            value={<span>{actuelle.panier !== null ? <Amount value={actuelle.panier} /> : "—"} <small className="font-sans text-base text-muted-foreground">/ devis</small></span>}
+            footer={<div className="flex flex-col gap-2"><span>{projets.length > 0 ? <Amount value={actuelle.paye / Math.max(1, new Set(transactions.filter((t) => t.statut === "paye" && dansRange(dpDe(t), rangeCourante)).map((t) => t.projet_id)).size)} /> : "—"} en moyenne par projet</span>{flecheVariation(variation(actuelle.panier, precedente.panier), "€")}</div>}
+            action={<Button variant="ghost" size="icon" aria-label="Voir le panier moyen par projet" onClick={() => setKpiDetail("panier")}><Eye /></Button>}
+          />
           <KpiCard
             label="Objectif atteint"
-            value={objectifAtteint !== null ? `${objectifAtteint} %` : "—"}
-            footer={objectifPeriode > 0 ? <span><Amount value={caPaye} /> sur <Amount value={objectifPeriode} /></span> : <span>Aucun objectif sur la période</span>}
+            value={<span>{actuelle.atteint !== null ? Math.round(actuelle.atteint) : "—"} <small className="font-sans text-base text-muted-foreground">%</small></span>}
+            footer={<div className="flex flex-col gap-2"><span><Amount value={actuelle.paye} /> payés sur <Amount value={actuelle.obj} /> d&apos;objectif</span>{flecheVariation(variation(actuelle.atteint, precedente.atteint), " pts")}</div>}
+            action={<Button variant="ghost" size="icon" aria-label="Voir l'atteinte de l'objectif" onClick={() => setKpiDetail("objectif")}><Eye /></Button>}
           />
         </KpiGrid>
 
@@ -885,22 +993,29 @@ export default function RapportPage() {
           <Card className="desk:col-span-8">
             <CardHeader>
               <CardTitle className="font-heading text-xl font-medium">CA mensuel</CardTitle>
-              <CardDescription>CA payé · {libellePeriode}</CardDescription>
+              <CardDescription>Objectif vs CA par statut · {libellePeriode}</CardDescription>
             </CardHeader>
-            <CardContent className="h-64">
-              {caChartData.length === 0 ? (
-                <p className="text-sm text-muted-foreground">Aucun CA sur la période.</p>
-              ) : (
+            <CardContent className="flex flex-col gap-3">
+              <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                <li className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-chart-1" aria-hidden />CA payé</li>
+                <li className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-chart-2" aria-hidden />Facturé en attente</li>
+                <li className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-chart-4" aria-hidden />Signé</li>
+                <li className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm border border-primary" aria-hidden />Reste à faire pour atteindre l&apos;objectif du mois</li>
+              </ul>
+              <div className="h-72">
                 <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={caChartData}>
+                  <BarChart data={mensuel}>
                     <CartesianGrid vertical={false} stroke="var(--border)" />
                     <XAxis dataKey="label" tick={{ fill: "var(--muted-foreground)", fontSize: 12 }} axisLine={false} tickLine={false} />
-                    <YAxis tick={{ fill: "var(--muted-foreground)", fontSize: 12 }} axisLine={false} tickLine={false} />
-                    <Tooltip cursor={{ fill: "var(--secondary)" }} formatter={(v) => formatEuro(Number(v))} contentStyle={{ background: "var(--popover)", border: "1px solid var(--border)", borderRadius: 8 }} />
-                    <Bar dataKey="value" name="CA payé" fill="var(--chart-1)" radius={4} />
+                    <YAxis tickFormatter={(v) => formatEuro(Number(v))} tick={{ fill: "var(--muted-foreground)", fontSize: 12 }} axisLine={false} tickLine={false} width={72} />
+                    <Tooltip cursor={{ fill: "var(--secondary)" }} formatter={(v, nom) => [formatEuro(Number(v)), String(nom)]} contentStyle={{ background: "var(--popover)", border: "1px solid var(--border)", borderRadius: 8 }} />
+                    <Bar dataKey="paye" name="CA payé" stackId="ca" fill="var(--chart-1)" />
+                    <Bar dataKey="attente" name="Facturé en attente" stackId="ca" fill="var(--chart-2)" />
+                    <Bar dataKey="signe" name="Signé" stackId="ca" fill="var(--chart-4)" />
+                    <Bar dataKey="reste" name="Reste à faire" stackId="ca" fill="color-mix(in oklab, var(--primary) 12%, transparent)" stroke="color-mix(in oklab, var(--primary) 55%, transparent)" radius={3} />
                   </BarChart>
                 </ResponsiveContainer>
-              )}
+              </div>
             </CardContent>
           </Card>
 
@@ -908,33 +1023,40 @@ export default function RapportPage() {
             <CardHeader className="flex-row items-start justify-between gap-3">
               <div>
                 <CardTitle className="font-heading text-xl font-medium">Répartition du CA</CardTitle>
-                <CardDescription>{repartition === "projets" ? "Par projet" : "Par statut"}</CardDescription>
+                <CardDescription>{libellePeriode} · {repartition === "projets" ? "par projet" : "par statut"}</CardDescription>
               </div>
               <Segmented label="Répartir le CA par" value={repartition} onChange={setRepartition} options={[{ value: "projets", label: "Projets" }, { value: "statuts", label: "Statuts" }]} />
             </CardHeader>
-            <CardContent className="flex flex-col items-center gap-3">
-              {repartitionData.length === 0 ? (
+            <CardContent className="flex flex-col gap-4">
+              {repartitionDonnees.length === 0 ? (
                 <p className="text-sm text-muted-foreground">Aucun CA sur la période.</p>
               ) : (
                 <>
-                  <div className="h-44 w-full">
+                  <div className="relative h-56">
                     <ResponsiveContainer width="100%" height="100%">
                       <PieChart>
-                        <Pie data={repartitionData} dataKey="value" nameKey="name" innerRadius="55%" outerRadius="90%" stroke="none">
-                          {repartitionData.map((_, i) => <Cell key={i} fill={repartitionColors[i % repartitionColors.length]} />)}
+                        <Pie data={repartitionDonnees} dataKey="value" nameKey="name" innerRadius="62%" outerRadius="92%" stroke="none">
+                          {repartitionDonnees.map((_, i) => <Cell key={i} fill={repartitionColors[i % repartitionColors.length]} />)}
                         </Pie>
                         <Tooltip formatter={(v) => formatEuro(Number(v))} contentStyle={{ background: "var(--popover)", border: "1px solid var(--border)", borderRadius: 8 }} />
                       </PieChart>
                     </ResponsiveContainer>
+                    <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+                      <span className="font-mono text-2xl tabular-nums"><Amount value={totalRepartition} /></span>
+                      <span className="text-xs text-muted-foreground">de CA</span>
+                    </div>
                   </div>
-                  <ul className="flex w-full flex-col gap-1 text-xs text-muted-foreground">
-                    {repartitionData.slice(0, 6).map((d, i) => (
-                      <li key={d.name} className="flex items-center justify-between gap-2">
-                        <span className="flex min-w-0 items-center gap-1.5"><span className="size-2.5 shrink-0 rounded-sm" style={{ background: repartitionColors[i % repartitionColors.length] }} aria-hidden /><span className="truncate">{d.name}</span></span>
-                        <span className="tabular-nums"><Amount value={d.value} /></span>
+                  <ul className="flex flex-col divide-y divide-border text-sm">
+                    {repartitionDonnees.slice(0, 6).map((d, i) => (
+                      <li key={d.name} className="flex items-center justify-between gap-2 py-2">
+                        <span className="flex min-w-0 items-center gap-2"><span className="size-2.5 shrink-0 rounded-full" style={{ background: repartitionColors[i % repartitionColors.length] }} aria-hidden /><span className="truncate">{d.name}</span></span>
+                        <span className="flex shrink-0 items-center gap-3 tabular-nums"><span className="font-mono"><Amount value={d.value} /></span><span className="text-muted-foreground">{Math.round((d.value / totalRepartition) * 100)} %</span></span>
                       </li>
                     ))}
                   </ul>
+                  {repartition === "projets" && topPart > 50 && (
+                    <p className="border-t border-border pt-3 text-sm text-muted-foreground"><span className="text-foreground">{repartitionDonnees[0].name}</span> pèse {Math.round(topPart)} % du CA : un client concentre plus de la moitié de l&apos;activité.</p>
+                  )}
                 </>
               )}
             </CardContent>
@@ -942,78 +1064,90 @@ export default function RapportPage() {
 
           <Card className="desk:col-span-8">
             <CardHeader>
-              <CardTitle className="font-heading text-xl font-medium">CA cumulé</CardTitle>
-              <CardDescription>Cumul du CA payé · {libellePeriode}</CardDescription>
+              <CardTitle className="font-heading text-xl font-medium">CA payé cumulé vs période précédente</CardTitle>
+              <CardDescription>
+                {ecartCumul === null
+                  ? `Année ${year}`
+                  : `${ecartCumul >= 0 ? "En avance de" : "En dessous de"} ${formatEuro(Math.abs(ecartCumul))} à la même date par rapport à ${year - 1}`}
+              </CardDescription>
             </CardHeader>
-            <CardContent className="h-64">
-              {cumulData.length === 0 ? (
-                <p className="text-sm text-muted-foreground">Aucun CA sur la période.</p>
-              ) : (
+            <CardContent className="flex flex-col gap-3">
+              <ul className="flex flex-wrap gap-x-4 text-xs text-muted-foreground">
+                <li className="flex items-center gap-1.5"><span className="h-0.5 w-4 bg-chart-1" aria-hidden />Année {year}</li>
+                <li className="flex items-center gap-1.5"><span className="w-4 border-t border-dashed border-muted-foreground" aria-hidden />Année {year - 1}</li>
+              </ul>
+              <div className="h-72">
                 <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={cumulData}>
+                  <AreaChart data={cumulAnnee}>
                     <CartesianGrid vertical={false} stroke="var(--border)" />
                     <XAxis dataKey="label" tick={{ fill: "var(--muted-foreground)", fontSize: 12 }} axisLine={false} tickLine={false} />
-                    <YAxis tick={{ fill: "var(--muted-foreground)", fontSize: 12 }} axisLine={false} tickLine={false} />
+                    <YAxis tickFormatter={(v) => formatEuro(Number(v))} tick={{ fill: "var(--muted-foreground)", fontSize: 12 }} axisLine={false} tickLine={false} width={72} />
                     <Tooltip formatter={(v) => formatEuro(Number(v))} contentStyle={{ background: "var(--popover)", border: "1px solid var(--border)", borderRadius: 8 }} />
-                    <Area type="monotone" dataKey="value" name="CA cumulé" stroke="var(--chart-1)" fill="var(--chart-1)" fillOpacity={0.15} strokeWidth={2} />
+                    <Area type="monotone" dataKey="courant" name={`Année ${year}`} stroke="var(--chart-1)" fill="var(--chart-1)" fillOpacity={0.12} strokeWidth={2} connectNulls={false} />
+                    <Area type="monotone" dataKey="precedent" name={`Année ${year - 1}`} stroke="var(--muted-foreground)" fill="transparent" strokeDasharray="4 4" strokeWidth={1.5} />
                   </AreaChart>
                 </ResponsiveContainer>
-              )}
+              </div>
             </CardContent>
           </Card>
 
           <Card className="desk:col-span-4">
             <CardHeader>
               <CardTitle className="font-heading text-xl font-medium">Heures par projet</CardTitle>
-              <CardDescription>Heures facturables · {formatHeures(totalHeures)} au total</CardDescription>
+              <CardDescription>{libellePeriode}</CardDescription>
             </CardHeader>
-            <CardContent>
-              {heuresParProjet.length === 0 ? (
-                <p className="text-sm text-muted-foreground">Aucune heure facturable sur la période.</p>
+            <CardContent className="flex flex-col gap-4">
+              {heuresParProjetTous.length === 0 ? (
+                <p className="text-sm text-muted-foreground">Aucune heure sur la période.</p>
               ) : (
-                <ul className="flex flex-col gap-3 text-sm">
-                  {heuresParProjet.slice(0, 8).map((p) => {
-                    const max = heuresParProjet[0]?.heures || 1;
-                    return (
-                      <li key={p.id ?? p.nom} className="flex flex-col gap-1">
-                        <div className="flex items-center justify-between gap-2"><span className="truncate">{p.nom}</span><span className="tabular-nums text-muted-foreground">{formatHeures(p.heures)}</span></div>
-                        <div className="h-1.5 overflow-hidden rounded-full bg-secondary"><div className="h-full rounded-full bg-primary" style={{ width: `${(p.heures / max) * 100}%` }} /></div>
-                      </li>
-                    );
-                  })}
-                </ul>
+                <>
+                  <div className="relative h-48">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <PieChart>
+                        <Pie data={heuresParProjetTous} dataKey="heures" nameKey="nom" innerRadius="62%" outerRadius="92%" stroke="none">
+                          {heuresParProjetTous.map((_, i) => <Cell key={i} fill={repartitionColors[i % repartitionColors.length]} />)}
+                        </Pie>
+                      </PieChart>
+                    </ResponsiveContainer>
+                    <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+                      <span className="font-mono text-2xl tabular-nums">{formatHeures(heuresTotalesProjets)}</span>
+                      <span className="text-xs text-muted-foreground">travaillées</span>
+                    </div>
+                  </div>
+                  <ul className="flex flex-col divide-y divide-border text-sm">
+                    {heuresParProjetTous.slice(0, 6).map((p, i) => {
+                      const valeur = tjmParProjet.get(p.id) ? p.heures * (((tjmParProjet.get(p.id) ?? 0)) / 8) : null;
+                      return (
+                        <li key={p.id} className="flex items-center justify-between gap-2 py-2">
+                          <span className="flex min-w-0 items-center gap-2"><span className="size-2.5 shrink-0 rounded-full" style={{ background: repartitionColors[i % repartitionColors.length] }} aria-hidden /><span className="truncate">{p.nom}</span></span>
+                          <span className="flex shrink-0 items-center gap-3 text-right tabular-nums">
+                            <span className="flex flex-col items-end">
+                              <span>{formatHeures(p.heures)} <span className="text-muted-foreground">{Math.round((p.heures / heuresTotalesProjets) * 100)} %</span></span>
+                              <span className="font-mono text-xs text-muted-foreground">{p.type === "client" && valeur !== null ? <>{formatEuro(valeur)} au TJM</> : p.type === "client" ? "—" : "non facturable"}</span>
+                            </span>
+                          </span>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                  <p className="border-t border-border pt-3 text-sm">
+                    Valeur du temps facturable : <span className="font-medium"><Amount value={valeurTempsTotale} /></span>
+                    <span className="block text-xs text-muted-foreground">(heures sur projets clients × TJM ÷ 8)</span>
+                  </p>
+                </>
               )}
             </CardContent>
           </Card>
         </div>
+
       </div>
 
-      <SidePanel
-        open={exportOpen}
-        onOpenChange={setExportOpen}
-        title="Exporter un rapport"
-        description="Génère un rapport PDF de la période."
-        footer={
-          <Button className="w-full" onClick={downloadPdf} disabled={exporting}>
-            <Download /> {exporting ? "Génération…" : "Exporter le PDF"}
-          </Button>
-        }
-      >
-        <div className="flex flex-col gap-4 text-sm">
-          <div className="rounded-xl border border-border p-4">
-            <p className="text-muted-foreground">Période</p>
-            <p className="font-medium">{libellePeriode}</p>
-            <p className="mt-2 text-xs text-muted-foreground">Pour changer de période, utilisez les filtres de la page.</p>
-          </div>
-          <label className="flex items-start gap-3 rounded-xl border border-border p-4">
-            <Switch checked={includeValeurTemps} onCheckedChange={(v) => setIncludeValeurTemps(Boolean(v))} aria-label="Inclure la valeur temps facturable" />
-            <span className="flex flex-col gap-0.5">
-              <span className="font-medium">Valeur temps facturable</span>
-              <span className="text-muted-foreground">Ajoute une section au PDF. Désactivée par défaut.</span>
-            </span>
-          </label>
-        </div>
-      </SidePanel>
+      <DetailDialog open={kpiDetail !== null} onOpenChange={(o) => { if (!o) setKpiDetail(null); }} title={kpiDetail === "jours" ? "Jours signés" : kpiDetail === "tjm" ? "TJM moyen" : kpiDetail === "panier" ? "Panier moyen" : "Objectif atteint"} description={`${libellePeriode} · comparé à ${periodePrecedente.type === "annee" ? `l'année ${periodePrecedente.year}` : "la période précédente"}`}>
+        <dl className="flex flex-col gap-2 text-sm">
+          <div className="flex justify-between"><dt className="text-muted-foreground">Période</dt><dd className="tabular-nums">{kpiDetail === "jours" ? `${Math.round(actuelle.jours * 10) / 10} j` : kpiDetail === "tjm" ? unite(actuelle.tjm, "€") : kpiDetail === "panier" ? unite(actuelle.panier, "€") : unite(actuelle.atteint, " %")}</dd></div>
+          <div className="flex justify-between"><dt className="text-muted-foreground">Période précédente</dt><dd className="tabular-nums">{kpiDetail === "jours" ? `${Math.round(precedente.jours * 10) / 10} j` : kpiDetail === "tjm" ? unite(precedente.tjm, "€") : kpiDetail === "panier" ? unite(precedente.panier, "€") : unite(precedente.atteint, " %")}</dd></div>
+        </dl>
+      </DetailDialog>
     </>
   );
 }
