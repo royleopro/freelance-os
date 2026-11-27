@@ -1,7 +1,7 @@
 import * as React from "react"
 import { cn } from "@/lib/utils"
 
-interface DatePickerProps extends React.InputHTMLAttributes<HTMLInputElement> {}
+type DatePickerProps = React.InputHTMLAttributes<HTMLInputElement>;
 
 const DatePicker = React.forwardRef<HTMLInputElement, DatePickerProps>(
   ({ className, type, ...props }, ref) => (

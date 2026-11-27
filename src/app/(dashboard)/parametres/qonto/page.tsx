@@ -123,7 +123,14 @@ export default function QontoPage() {
   }, []);
 
   useEffect(() => {
-    fetchData();
+    // Chargement initial hors du corps synchrone de l'effet
+    let active = true;
+    queueMicrotask(() => {
+      if (active) fetchData();
+    });
+    return () => {
+      active = false;
+    };
   }, [fetchData]);
 
   function update(field: string, value: string) {
@@ -213,7 +220,7 @@ export default function QontoPage() {
           <ArrowLeft className="size-4" />
         </Link>
         <div>
-          <h1 className="text-2xl font-bold">Integration Qonto</h1>
+          <h1 className="font-heading text-2xl font-semibold tracking-tight">Integration Qonto</h1>
           <p className="text-muted-foreground">
             Synchronisez vos transactions et factures automatiquement.
           </p>
@@ -314,7 +321,7 @@ export default function QontoPage() {
               <div className="rounded-lg border p-3 space-y-1">
                 <p className="font-medium">Factures</p>
                 {lastSyncResult.factures?.error ? (
-                  <p className="text-red-400 text-xs">{lastSyncResult.factures.error}</p>
+                  <p className="text-destructive text-xs">{lastSyncResult.factures.error}</p>
                 ) : (
                   <p className="text-muted-foreground">
                     {lastSyncResult.factures?.imported ?? 0} importees, {lastSyncResult.factures?.updated ?? 0} MAJ
@@ -339,7 +346,7 @@ export default function QontoPage() {
               <p>IBAN trouvé : {soldeDebug.iban_trouve ?? "—"}</p>
               <p>Nb comptes retournés : {soldeDebug.nb_comptes}</p>
               {soldeDebug.erreur && (
-                <p className="text-red-400">Erreur : {soldeDebug.erreur}</p>
+                <p className="text-destructive">Erreur : {soldeDebug.erreur}</p>
               )}
             </div>
           )}
@@ -382,11 +389,11 @@ export default function QontoPage() {
                     <TableCell className="text-right"><Amount value={inv.montant} /></TableCell>
                     <TableCell>
                       {inv.statut === "paye" ? (
-                        <Badge variant="outline" className="bg-emerald-500/20 text-emerald-400 border-emerald-500/30">
+                        <Badge variant="outline" className="bg-success/20 text-success border-success/30">
                           Paye
                         </Badge>
                       ) : (
-                        <Badge variant="outline" className="bg-amber-500/20 text-amber-400 border-amber-500/30">
+                        <Badge variant="outline" className="bg-warning/20 text-warning border-warning/30">
                           En attente
                         </Badge>
                       )}
@@ -457,14 +464,14 @@ export default function QontoPage() {
                       {tx.statut === "paye" ? (
                         <Badge
                           variant="outline"
-                          className="bg-emerald-500/20 text-emerald-400 border-emerald-500/30"
+                          className="bg-success/20 text-success border-success/30"
                         >
                           Paye
                         </Badge>
                       ) : (
                         <Badge
                           variant="outline"
-                          className="bg-amber-500/20 text-amber-400 border-amber-500/30"
+                          className="bg-warning/20 text-warning border-warning/30"
                         >
                           En attente
                         </Badge>

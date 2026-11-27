@@ -394,7 +394,14 @@ export default function ImportPage() {
   }, []);
 
   useEffect(() => {
-    fetchProjets();
+    // Chargement initial hors du corps synchrone de l'effet
+    let active = true;
+    queueMicrotask(() => {
+      if (active) fetchProjets();
+    });
+    return () => {
+      active = false;
+    };
   }, [fetchProjets]);
 
   // --- Unique unmatched project names (sessions) ---
@@ -637,7 +644,7 @@ export default function ImportPage() {
           <ArrowLeft className="size-4" />
         </Link>
         <div>
-          <h1 className="text-2xl font-bold">Import CSV</h1>
+          <h1 className="font-heading text-2xl font-semibold tracking-tight">Import CSV</h1>
           <p className="text-muted-foreground">
             Importez vos projets et sessions d&apos;heures en masse.
           </p>
@@ -675,7 +682,7 @@ export default function ImportPage() {
                   {projetValid > 0 && (
                     <Badge
                       variant="outline"
-                      className="bg-emerald-500/20 text-emerald-400 border-emerald-500/30"
+                      className="bg-success/20 text-success border-success/30"
                     >
                       {projetValid} valide{projetValid > 1 ? "s" : ""}
                     </Badge>
@@ -683,7 +690,7 @@ export default function ImportPage() {
                   {projetErrors > 0 && (
                     <Badge
                       variant="outline"
-                      className="bg-red-500/20 text-red-400 border-red-500/30"
+                      className="bg-destructive/20 text-destructive border-destructive/30"
                     >
                       {projetErrors} erreur{projetErrors > 1 ? "s" : ""}
                     </Badge>
@@ -721,14 +728,14 @@ export default function ImportPage() {
                       <TableRow
                         key={i}
                         className={
-                          row.errors.length > 0 ? "bg-red-500/5" : ""
+                          row.errors.length > 0 ? "bg-destructive/5" : ""
                         }
                       >
                         <TableCell>
                           {row.errors.length > 0 ? (
-                            <AlertCircle className="size-3.5 text-red-400" />
+                            <AlertCircle className="size-3.5 text-destructive" />
                           ) : (
-                            <CheckCircle2 className="size-3.5 text-emerald-400" />
+                            <CheckCircle2 className="size-3.5 text-success" />
                           )}
                         </TableCell>
                         <TableCell className="font-medium">
@@ -755,8 +762,8 @@ export default function ImportPage() {
               </div>
 
               {projetErrors > 0 && (
-                <div className="rounded-lg border border-red-500/30 bg-red-500/5 p-3 text-sm">
-                  <p className="font-medium text-red-400 mb-1">
+                <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm">
+                  <p className="font-medium text-destructive mb-1">
                     Erreurs detectees ({projetErrors} ligne
                     {projetErrors > 1 ? "s" : ""})
                   </p>
@@ -837,7 +844,7 @@ export default function ImportPage() {
                   {sessionCounts.valid > 0 && (
                     <Badge
                       variant="outline"
-                      className="bg-emerald-500/20 text-emerald-400 border-emerald-500/30"
+                      className="bg-success/20 text-success border-success/30"
                     >
                       {sessionCounts.valid} valide
                       {sessionCounts.valid > 1 ? "s" : ""}
@@ -846,7 +853,7 @@ export default function ImportPage() {
                   {sessionCounts.warnings > 0 && (
                     <Badge
                       variant="outline"
-                      className="bg-amber-500/20 text-amber-400 border-amber-500/30"
+                      className="bg-warning/20 text-warning border-warning/30"
                     >
                       {sessionCounts.warnings} sans projet
                     </Badge>
@@ -854,7 +861,7 @@ export default function ImportPage() {
                   {sessionCounts.errors > 0 && (
                     <Badge
                       variant="outline"
-                      className="bg-red-500/20 text-red-400 border-red-500/30"
+                      className="bg-destructive/20 text-destructive border-destructive/30"
                     >
                       {sessionCounts.errors} erreur
                       {sessionCounts.errors > 1 ? "s" : ""}
@@ -877,11 +884,11 @@ export default function ImportPage() {
 
               {/* Manual mapping panel for unmatched projects */}
               {unmatchedSessionNames.size > 0 && (
-                <div className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-4 space-y-3">
+                <div className="rounded-lg border border-warning/30 bg-warning/5 p-4 space-y-3">
                   <div className="flex items-start gap-2">
-                    <AlertTriangle className="size-4 text-amber-400 mt-0.5 shrink-0" />
+                    <AlertTriangle className="size-4 text-warning mt-0.5 shrink-0" />
                     <div>
-                      <p className="text-sm font-medium text-amber-400">
+                      <p className="text-sm font-medium text-warning">
                         {unmatchedSessionNames.size} nom
                         {unmatchedSessionNames.size > 1 ? "s" : ""} de projet non
                         reconnu{unmatchedSessionNames.size > 1 ? "s" : ""}
@@ -947,7 +954,7 @@ export default function ImportPage() {
                             </Select>
                           </div>
                           {manualMappings[name] && (
-                            <CheckCircle2 className="size-3.5 text-emerald-400 shrink-0" />
+                            <CheckCircle2 className="size-3.5 text-success shrink-0" />
                           )}
                         </div>
                       );
@@ -991,19 +998,19 @@ export default function ImportPage() {
                           key={i}
                           className={
                             hasError
-                              ? "bg-red-500/5"
+                              ? "bg-destructive/5"
                               : isUnmapped
-                                ? "bg-amber-500/5"
+                                ? "bg-warning/5"
                                 : ""
                           }
                         >
                           <TableCell>
                             {hasError ? (
-                              <AlertCircle className="size-3.5 text-red-400" />
+                              <AlertCircle className="size-3.5 text-destructive" />
                             ) : isUnmapped ? (
-                              <AlertTriangle className="size-3.5 text-amber-400" />
+                              <AlertTriangle className="size-3.5 text-warning" />
                             ) : (
-                              <CheckCircle2 className="size-3.5 text-emerald-400" />
+                              <CheckCircle2 className="size-3.5 text-success" />
                             )}
                           </TableCell>
                           <TableCell>
@@ -1011,14 +1018,14 @@ export default function ImportPage() {
                               <span
                                 className={
                                   isUnmapped
-                                    ? "font-medium text-amber-400"
+                                    ? "font-medium text-warning"
                                     : "font-medium"
                                 }
                               >
                                 {row.projet || "—"}
                               </span>
                               {isMapped && (
-                                <span className="text-xs text-emerald-400">
+                                <span className="text-xs text-success">
                                   → {mappedProjetName}
                                 </span>
                               )}
@@ -1033,7 +1040,7 @@ export default function ImportPage() {
                           <TableCell>{row.etiquette}</TableCell>
                           <TableCell className="text-center">
                             {row.facturable ? (
-                              <span className="text-emerald-400">Oui</span>
+                              <span className="text-success">Oui</span>
                             ) : (
                               <span className="text-muted-foreground">
                                 Non
@@ -1049,8 +1056,8 @@ export default function ImportPage() {
 
               {/* Error details */}
               {sessionCounts.errors > 0 && (
-                <div className="rounded-lg border border-red-500/30 bg-red-500/5 p-3 text-sm">
-                  <p className="font-medium text-red-400 mb-1">
+                <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm">
+                  <p className="font-medium text-destructive mb-1">
                     Erreurs detectees ({sessionCounts.errors} ligne
                     {sessionCounts.errors > 1 ? "s" : ""})
                   </p>
@@ -1135,17 +1142,17 @@ export default function ImportPage() {
                     — {txRows.length} ligne{txRows.length > 1 ? "s" : ""}
                   </span>
                   {txCounts.valid > 0 && (
-                    <Badge variant="outline" className="bg-emerald-500/20 text-emerald-400 border-emerald-500/30">
+                    <Badge variant="outline" className="bg-success/20 text-success border-success/30">
                       {txCounts.valid} valide{txCounts.valid > 1 ? "s" : ""}
                     </Badge>
                   )}
                   {txCounts.warnings > 0 && (
-                    <Badge variant="outline" className="bg-amber-500/20 text-amber-400 border-amber-500/30">
+                    <Badge variant="outline" className="bg-warning/20 text-warning border-warning/30">
                       {txCounts.warnings} sans projet
                     </Badge>
                   )}
                   {txCounts.errors > 0 && (
-                    <Badge variant="outline" className="bg-red-500/20 text-red-400 border-red-500/30">
+                    <Badge variant="outline" className="bg-destructive/20 text-destructive border-destructive/30">
                       {txCounts.errors} erreur{txCounts.errors > 1 ? "s" : ""}
                     </Badge>
                   )}
@@ -1162,11 +1169,11 @@ export default function ImportPage() {
 
               {/* Manual mapping for unmatched projects */}
               {unmatchedTxNames.size > 0 && (
-                <div className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-4 space-y-3">
+                <div className="rounded-lg border border-warning/30 bg-warning/5 p-4 space-y-3">
                   <div className="flex items-start gap-2">
-                    <AlertTriangle className="size-4 text-amber-400 mt-0.5 shrink-0" />
+                    <AlertTriangle className="size-4 text-warning mt-0.5 shrink-0" />
                     <div>
-                      <p className="text-sm font-medium text-amber-400">
+                      <p className="text-sm font-medium text-warning">
                         {unmatchedTxNames.size} nom{unmatchedTxNames.size > 1 ? "s" : ""} de projet non reconnu{unmatchedTxNames.size > 1 ? "s" : ""}
                       </p>
                       <p className="text-xs text-muted-foreground mt-0.5">
@@ -1212,7 +1219,7 @@ export default function ImportPage() {
                             </Select>
                           </div>
                           {manualMappings[name] && (
-                            <CheckCircle2 className="size-3.5 text-emerald-400 shrink-0" />
+                            <CheckCircle2 className="size-3.5 text-success shrink-0" />
                           )}
                         </div>
                       );
@@ -1245,24 +1252,24 @@ export default function ImportPage() {
                         : null;
 
                       return (
-                        <TableRow key={i} className={hasError ? "bg-red-500/5" : isUnmapped ? "bg-amber-500/5" : ""}>
+                        <TableRow key={i} className={hasError ? "bg-destructive/5" : isUnmapped ? "bg-warning/5" : ""}>
                           <TableCell>
                             {hasError ? (
-                              <AlertCircle className="size-3.5 text-red-400" />
+                              <AlertCircle className="size-3.5 text-destructive" />
                             ) : isUnmapped ? (
-                              <AlertTriangle className="size-3.5 text-amber-400" />
+                              <AlertTriangle className="size-3.5 text-warning" />
                             ) : (
-                              <CheckCircle2 className="size-3.5 text-emerald-400" />
+                              <CheckCircle2 className="size-3.5 text-success" />
                             )}
                           </TableCell>
                           <TableCell className="font-medium">{row.libelle || "—"}</TableCell>
                           <TableCell>
                             <div className="flex flex-col">
-                              <span className={isUnmapped ? "font-medium text-amber-400" : "font-medium"}>
+                              <span className={isUnmapped ? "font-medium text-warning" : "font-medium"}>
                                 {row.projet || "—"}
                               </span>
                               {isMapped && (
-                                <span className="text-xs text-emerald-400">→ {mappedName}</span>
+                                <span className="text-xs text-success">→ {mappedName}</span>
                               )}
                             </div>
                           </TableCell>
@@ -1278,8 +1285,8 @@ export default function ImportPage() {
               </div>
 
               {txCounts.errors > 0 && (
-                <div className="rounded-lg border border-red-500/30 bg-red-500/5 p-3 text-sm">
-                  <p className="font-medium text-red-400 mb-1">
+                <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm">
+                  <p className="font-medium text-destructive mb-1">
                     Erreurs detectees ({txCounts.errors} ligne{txCounts.errors > 1 ? "s" : ""})
                   </p>
                   <ul className="space-y-0.5 text-muted-foreground">

@@ -1,10 +1,30 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useSyncExternalStore } from "react";
 
 interface PrivacyContextValue {
   isHidden: boolean;
   toggle: () => void;
+}
+
+const STORAGE_KEY = "privacy-mode";
+const listeners = new Set<() => void>();
+
+function subscribe(onChange: () => void) {
+  listeners.add(onChange);
+  return () => listeners.delete(onChange);
+}
+
+function readHidden(): boolean {
+  try {
+    return localStorage.getItem(STORAGE_KEY) === "true";
+  } catch {
+    return false;
+  }
+}
+
+function emit() {
+  listeners.forEach((l) => l());
 }
 
 const PrivacyContext = createContext<PrivacyContextValue>({
@@ -12,21 +32,18 @@ const PrivacyContext = createContext<PrivacyContextValue>({
   toggle: () => {},
 });
 
+/** Masquage des montants (œil du header), état mémorisé dans le navigateur. */
 export function PrivacyProvider({ children }: { children: React.ReactNode }) {
-  const [isHidden, setIsHidden] = useState(false);
+  const isHidden = useSyncExternalStore(subscribe, readHidden, () => false);
 
-  useEffect(() => {
-    const stored = localStorage.getItem("privacy-mode");
-    if (stored === "true") setIsHidden(true);
+  const toggle = useCallback(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY, String(!readHidden()));
+    } catch {
+      // stockage indisponible : l'état reste en mémoire pour la session
+    }
+    emit();
   }, []);
-
-  function toggle() {
-    setIsHidden((prev) => {
-      const next = !prev;
-      localStorage.setItem("privacy-mode", String(next));
-      return next;
-    });
-  }
 
   return (
     <PrivacyContext.Provider value={{ isHidden, toggle }}>

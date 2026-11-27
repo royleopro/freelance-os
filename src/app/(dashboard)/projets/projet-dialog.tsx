@@ -62,11 +62,13 @@ export function ProjetDialog({
   const [form, setForm] = useState(emptyForm);
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
-    if (open) {
-      setForm(projet ? projetToForm(projet) : emptyForm);
-    }
-  }, [open, projet]);
+  // Réinitialise le formulaire à l'ouverture (ajustement pendant le rendu, sans effet)
+  const formKey = open ? (projet?.id ?? "new") : null;
+  const [syncedKey, setSyncedKey] = useState<string | null>(null);
+  if (formKey !== syncedKey) {
+    setSyncedKey(formKey);
+    if (formKey !== null) setForm(projet ? projetToForm(projet) : emptyForm);
+  }
 
   function update(field: string, value: string) {
     setForm((prev) => ({ ...prev, [field]: value }));

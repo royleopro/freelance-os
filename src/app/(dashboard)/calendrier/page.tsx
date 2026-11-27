@@ -722,7 +722,7 @@ function GoogleConnectionStatus({
   session,
   status,
 }: {
-  session: any;
+  session: { accessToken?: string; user?: { email?: string | null } } | null;
   status: string;
 }) {
   if (status === "loading") {
@@ -845,7 +845,7 @@ export default function CalendrierPage() {
           .lte("do_date", timeMaxDate.toISOString().split("T")[0]);
 
         if (taches) {
-          const tacheEvents = taches.map((t: any) => ({
+          const tacheEvents = taches.map((t) => ({
             id: `tache-${t.id}`,
             summary: `📋 ${t.titre}`,
             start: `${t.do_date}T00:00:00`,

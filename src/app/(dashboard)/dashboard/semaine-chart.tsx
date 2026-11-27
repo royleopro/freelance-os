@@ -199,7 +199,14 @@ export function SemaineChart() {
   }, [monday, sunday]);
 
   useEffect(() => {
-    fetchWeekSessions();
+    // Chargement hors du corps synchrone de l'effet
+    let active = true;
+    queueMicrotask(() => {
+      if (active) fetchWeekSessions();
+    });
+    return () => {
+      active = false;
+    };
   }, [fetchWeekSessions]);
 
   const { data, projectNames, colorMap, todayJour } = useMemo(() => {

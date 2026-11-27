@@ -107,7 +107,14 @@ export function GererPaiementsDialog({
   }, [open, devisId, projetId]);
 
   useEffect(() => {
-    fetchTransactions();
+    // Chargement hors du corps synchrone de l'effet
+    let active = true;
+    queueMicrotask(() => {
+      if (active) fetchTransactions();
+    });
+    return () => {
+      active = false;
+    };
   }, [fetchTransactions]);
 
   async function linkTransaction(txId: string) {

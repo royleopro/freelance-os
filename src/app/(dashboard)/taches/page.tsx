@@ -191,7 +191,7 @@ export default function TachesPage() {
             )}
 
             {/* Filtre date */}
-            <Select value={selectedDateFilter} onValueChange={(v) => setSelectedDateFilter(v as any)}>
+            <Select value={selectedDateFilter} onValueChange={(v) => setSelectedDateFilter(v as typeof selectedDateFilter)}>
               <SelectTrigger className="w-full sm:w-40 bg-[var(--card)] border-[var(--border)]">
                 <SelectValue />
               </SelectTrigger>

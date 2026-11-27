@@ -57,8 +57,12 @@ export function DevisDialog({
   const [form, setForm] = useState(emptyForm);
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
-    if (open) {
+  // Réinitialise le formulaire à l'ouverture (ajustement pendant le rendu, sans effet)
+  const formKey = open ? (devis?.id ?? "new") : null;
+  const [syncedKey, setSyncedKey] = useState<string | null>(null);
+  if (formKey !== syncedKey) {
+    setSyncedKey(formKey);
+    if (formKey !== null) {
       if (devis) {
         setForm({
           libelle: devis.libelle,
@@ -74,7 +78,7 @@ export function DevisDialog({
         setForm(emptyForm);
       }
     }
-  }, [open, devis]);
+  }
 
   function update(field: string, value: string) {
     setForm((prev) => ({ ...prev, [field]: value }));

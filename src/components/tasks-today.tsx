@@ -50,7 +50,7 @@ export function TasksToday() {
         {loading ? (
           <div className="text-sm text-gray-400">Chargement...</div>
         ) : taches.length === 0 ? (
-          <div className="text-sm text-gray-400">Aucune tâche prévue aujourd'hui</div>
+          <div className="text-sm text-gray-400">Aucune tâche prévue aujourd&apos;hui</div>
         ) : (
           <div className="space-y-2">
             {taches.map((tache) => (
