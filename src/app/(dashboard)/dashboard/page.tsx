@@ -692,7 +692,7 @@ export default function DashboardPage() {
   const pctObjectif = objectifAnnuel > 0 ? Math.round((caEncaisse / objectifAnnuel) * 100) : null;
 
   const filtersNode = (
-    <Select value={selectedYear} onValueChange={(v) => { if (v) setSelectedYear(v); }}>
+    <Select value={selectedYear} items={[{ value: "all", label: "Toutes" }, ...anneeOptions.map((y) => ({ value: y, label: y }))]} onValueChange={(v) => { if (v) setSelectedYear(v); }}>
       <SelectTrigger className="w-36">
         <SelectValue />
       </SelectTrigger>
@@ -718,7 +718,7 @@ export default function DashboardPage() {
     id: string,
     width: string
   ) => (
-    <Select value={value} onValueChange={(v) => { if (v) onChange(v); }}>
+    <Select value={value} items={[{ value: "all", label: "Toutes" }, ...anneeOptions.map((y) => ({ value: y, label: y }))]} onValueChange={(v) => { if (v) onChange(v); }}>
       <SelectTrigger id={id} className={width}>
         <SelectValue />
       </SelectTrigger>
@@ -860,7 +860,7 @@ export default function DashboardPage() {
               <CardHeader>
                 <CardTitle>Évolution des heures</CardTitle>
                 <CardAction>
-                  <Select value={evoGranularity} onValueChange={(v) => { if (v) setEvoGranularity(v); }}>
+                  <Select value={evoGranularity} items={[{ value: "month", label: "Par mois" }, { value: "week", label: "Par semaine" }]} onValueChange={(v) => { if (v) setEvoGranularity(v); }}>
                     <SelectTrigger className="w-40">
                       <SelectValue />
                     </SelectTrigger>

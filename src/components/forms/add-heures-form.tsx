@@ -71,7 +71,7 @@ export function AddHeuresForm({
     <form onSubmit={handleSubmit} className={cn("flex flex-col gap-4", className)}>
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="heures-projet">Projet</Label>
-        <Select value={projetId} onValueChange={(v) => setProjetId(v ?? "")}>
+        <Select value={projetId} items={projets.map((p) => ({ value: p.id, label: p.nom }))} onValueChange={(v) => setProjetId(v ?? "")}>
           <SelectTrigger id="heures-projet" className="w-full">
             <SelectValue placeholder="Choisir un projet" />
           </SelectTrigger>
@@ -97,7 +97,7 @@ export function AddHeuresForm({
 
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="heures-etiquette">Étiquette</Label>
-        <Select value={etiquette} onValueChange={(v) => setEtiquette(v ?? "projet")}>
+        <Select value={etiquette} items={ETIQUETTES.map((key) => ({ value: key, label: getEtiquette(key).label }))} onValueChange={(v) => setEtiquette(v ?? "projet")}>
           <SelectTrigger id="heures-etiquette" className="w-full">
             <SelectValue />
           </SelectTrigger>

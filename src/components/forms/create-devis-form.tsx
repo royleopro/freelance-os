@@ -80,7 +80,7 @@ export function CreateDevisForm({
     <form onSubmit={handleSubmit} className={cn("flex flex-col gap-4", className)}>
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="devis-projet">Projet</Label>
-        <Select value={projetId} onValueChange={(v) => setProjetId(v ?? "")}>
+        <Select value={projetId} items={projets.map((p) => ({ value: p.id, label: p.nom }))} onValueChange={(v) => setProjetId(v ?? "")}>
           <SelectTrigger id="devis-projet" className="w-full">
             <SelectValue placeholder="Choisir un projet" />
           </SelectTrigger>
@@ -117,7 +117,7 @@ export function CreateDevisForm({
         </div>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="devis-statut">Statut</Label>
-          <Select value={statut} onValueChange={(v) => setStatut((v ?? "signe") as DevisStatut)}>
+          <Select value={statut} items={STATUTS} onValueChange={(v) => setStatut((v ?? "signe") as DevisStatut)}>
             <SelectTrigger id="devis-statut" className="w-full">
               <SelectValue />
             </SelectTrigger>

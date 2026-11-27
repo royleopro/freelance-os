@@ -1,87 +1,42 @@
 "use client";
 
 import { useEffect, useState, useCallback, useMemo } from "react";
-import { Amount } from "@/components/amount";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { useSearchParams, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import type { Projet, ProjetStatut, ProjetType, Devis } from "@/lib/types";
+import { formatEuro, formatHeures } from "@/lib/format";
+import { Amount } from "@/components/amount";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  DropdownMenu,
-  DropdownMenuTrigger,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-} from "@/components/ui/dropdown-menu";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
-import {
-  Plus,
-  FolderKanban,
-  AlertCircle,
-  MoreHorizontal,
-  Pencil,
-  Trash2,
-  Search,
-  ArrowUpDown,
-  ArrowUp,
-  ArrowDown,
-} from "lucide-react";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
-import { ProjetDialog } from "./projet-dialog";
 import { toast } from "sonner";
+import { ArrowDown, ArrowUp, ArrowUpDown, Pencil, Plus, Trash2 } from "lucide-react";
+import { PageHeader } from "@/components/layout/page-header";
+import { Segmented } from "@/components/segmented";
+import { EmptyState, ErrorState, LoadingState } from "@/components/states";
+import { ConfirmDialog } from "@/components/confirm-dialog";
+import { ProjetDialog } from "./projet-dialog";
+import { cn } from "@/lib/utils";
 
-const statutConfig: Record<ProjetStatut, { label: string; className: string }> = {
-  en_cours: { label: "En cours", className: "bg-blue-500/20 text-blue-400 border-blue-500/30" },
-  cloture: { label: "Cloture", className: "bg-green-500/20 text-green-400 border-green-500/30" },
-  pas_signe: { label: "Pas signe", className: "bg-red-500/20 text-red-400 border-red-500/30" },
-  prospection: { label: "Prospection", className: "bg-yellow-500/20 text-yellow-400 border-yellow-500/30" },
+const statutLabel: Record<ProjetStatut, string> = {
+  en_cours: "En cours",
+  cloture: "Clôturé",
+  pas_signe: "Pas signé",
+  prospection: "Prospection",
 };
 
-const typeConfig: Record<ProjetType, { label: string; className: string }> = {
-  client: { label: "Client", className: "bg-blue-500/20 text-blue-400 border-blue-500/30" },
-  interne: { label: "Interne", className: "bg-violet-500/20 text-violet-400 border-violet-500/30" },
-  prospect: { label: "Prospect", className: "bg-amber-500/20 text-amber-400 border-amber-500/30" },
+const typeLabel: Record<ProjetType, string> = {
+  client: "Client",
+  interne: "Interne",
+  prospect: "Prospect",
 };
-
-const TYPES: ("tous" | ProjetType)[] = ["tous", "client", "interne", "prospect"];
-const STATUTS: ("tous" | ProjetStatut)[] = ["tous", "en_cours", "cloture", "pas_signe", "prospection"];
 
 type SortField = "nom" | "paye" | "heures" | "tjm" | "rentabilite";
 type SortDir = "asc" | "desc";
-
-function formatEuro(n: number) {
-  return new Intl.NumberFormat("fr-FR", {
-    style: "currency",
-    currency: "EUR",
-    maximumFractionDigits: 0,
-  }).format(n);
-}
 
 function rentabiliteValue(montantCA: number, heures: number): number | null {
   return heures > 0 ? montantCA / heures : null;
@@ -92,36 +47,7 @@ function rentabiliteLabel(montantCA: number, heures: number): string {
   return formatEuro(montantCA / heures) + "/h";
 }
 
-function PillToggle<T extends string>({
-  options,
-  value,
-  onChange,
-  labels,
-}: {
-  options: T[];
-  value: T;
-  onChange: (v: T) => void;
-  labels: Record<T, string>;
-}) {
-  return (
-    <div className="flex flex-wrap gap-1">
-      {options.map((opt) => (
-        <button
-          key={opt}
-          onClick={() => onChange(opt)}
-          className={`rounded-full px-3 py-1 text-xs font-medium transition-colors cursor-pointer ${
-            value === opt
-              ? "bg-primary text-primary-foreground"
-              : "bg-muted text-muted-foreground hover:bg-muted/80"
-          }`}
-        >
-          {labels[opt]}
-        </button>
-      ))}
-    </div>
-  );
-}
-
+type ViewMode = "tableau" | "cartes";
 export default function ProjetsPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -248,7 +174,7 @@ export default function ProjetsPage() {
   // --- Filtered + sorted ---
   const filteredProjets = useMemo(() => {
     const q = searchQuery.toLowerCase();
-    let list = projets.filter((p) => {
+    const list = projets.filter((p) => {
       if (filterType !== "tous" && p.type !== filterType) return false;
       if (filterStatut !== "tous" && p.statut !== filterStatut) return false;
       if (q && !p.nom.toLowerCase().includes(q) && !(p.client ?? "").toLowerCase().includes(q)) return false;
@@ -316,247 +242,227 @@ export default function ProjetsPage() {
       : <ArrowDown className="size-3" />;
   }
 
+
+  // ───── Refonte : rendu (lot 3) ─────
+  const [view, setView] = useState<ViewMode>("tableau");
+
+  const emptyAction = (
+    <Button onClick={openCreate}>
+      <Plus />
+      Nouveau projet
+    </Button>
+  );
+
+  function renderStatutBadge(statut: ProjetStatut) {
+    return <Badge variant="outline">{statutLabel[statut]}</Badge>;
+  }
+
+  function renderTjm(projet: Projet) {
+    if (projet.type !== "client") return <span className="text-muted-foreground">—</span>;
+    const t = tjmParProjet[projet.id];
+    if (!t) return <span className="text-muted-foreground">—</span>;
+    return (
+      <span className="tabular-nums" title={`Base sur le devis « ${t.libelle} » — ${formatEuro(t.montant)} / ${t.jours} j`}>
+        <Amount value={t.valeur} />/j
+      </span>
+    );
+  }
+
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold">Projets</h1>
-          <p className="text-muted-foreground">
-            Gerez vos projets et clients.
-          </p>
-        </div>
-        <Button onClick={openCreate}>
-          <Plus data-icon="inline-start" />
-          Nouveau projet
-        </Button>
-      </div>
+    <>
+      <PageHeader
+        title="Projets"
+        actions={[{ label: "Nouveau projet", icon: Plus, onSelect: openCreate }]}
+      />
 
-      {/* Filters */}
-      {!loading && !error && (
-        <Card>
-          <CardContent className="space-y-4">
-            <div className="flex flex-wrap items-center gap-6">
-              <div className="space-y-1.5">
-                <p className="text-xs text-muted-foreground font-medium">Type</p>
-                <PillToggle
-                  options={TYPES}
-                  value={filterType}
-                  onChange={(v) => setFilter("type", v)}
-                  labels={{ tous: "Tous", client: "Client", interne: "Interne", prospect: "Prospect" }}
-                />
-              </div>
-              <div className="space-y-1.5">
-                <p className="text-xs text-muted-foreground font-medium">Statut</p>
-                <PillToggle
-                  options={STATUTS}
-                  value={filterStatut}
-                  onChange={(v) => setFilter("statut", v)}
-                  labels={{ tous: "Tous", en_cours: "En cours", cloture: "Cloture", pas_signe: "Pas signe", prospection: "Prospection" }}
-                />
-              </div>
-            </div>
-            <div className="relative max-w-sm">
-              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
-              <Input
-                placeholder="Rechercher un projet ou client..."
-                className="pl-9"
-                value={searchQuery}
-                onChange={(e) => setFilter("q", e.target.value)}
-              />
-            </div>
-          </CardContent>
-        </Card>
-      )}
-
-      {loading ? (
-        <Card>
-          <CardHeader>
-            <Skeleton className="h-5 w-36" />
-          </CardHeader>
-          <CardContent className="space-y-4">
-            {Array.from({ length: 5 }).map((_, i) => (
-              <div key={i} className="flex items-center gap-4">
-                <Skeleton className="h-4 flex-1" />
-                <Skeleton className="h-4 w-20" />
-                <Skeleton className="h-5 w-16 rounded-full" />
-                <Skeleton className="h-4 w-16" />
-              </div>
-            ))}
-          </CardContent>
-        </Card>
-      ) : error ? (
-        <div className="flex flex-col items-center justify-center gap-4 py-20">
-          <AlertCircle className="size-10 text-destructive" />
-          <p className="text-muted-foreground">{error}</p>
-          <button
-            onClick={() => { setLoading(true); fetchProjets(); }}
-            className="text-sm font-medium text-primary hover:underline"
-          >
-            Reessayer
-          </button>
+      <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-3 md:flex-row md:items-center">
+          <Input
+            placeholder="Rechercher un projet ou un client"
+            aria-label="Rechercher un projet"
+            value={searchQuery}
+            onChange={(e) => setFilter("q", e.target.value)}
+            className="md:max-w-xs"
+          />
+          <div className="grid grid-cols-2 gap-3 md:flex">
+            <Select value={filterType} items={[{ value: "tous", label: "Tous les types" }, { value: "client", label: "Client" }, { value: "interne", label: "Interne" }, { value: "prospect", label: "Prospect" }]} onValueChange={(v) => setFilter("type", v ?? "tous")}>
+              <SelectTrigger aria-label="Type de projet" className="w-full md:w-40">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="tous">Tous les types</SelectItem>
+                <SelectItem value="client">Client</SelectItem>
+                <SelectItem value="interne">Interne</SelectItem>
+                <SelectItem value="prospect">Prospect</SelectItem>
+              </SelectContent>
+            </Select>
+            <Select value={filterStatut} items={[{ value: "tous", label: "Tous les statuts" }, ...(Object.keys(statutLabel) as ProjetStatut[]).map((s) => ({ value: s, label: statutLabel[s] }))]} onValueChange={(v) => setFilter("statut", v ?? "tous")}>
+              <SelectTrigger aria-label="Statut du projet" className="w-full md:w-44">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="tous">Tous les statuts</SelectItem>
+                {(Object.keys(statutLabel) as ProjetStatut[]).map((s) => (
+                  <SelectItem key={s} value={s}>{statutLabel[s]}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="md:ml-auto">
+            <Segmented
+              label="Affichage"
+              value={view}
+              onChange={setView}
+              options={[
+                { value: "tableau", label: "Tableau" },
+                { value: "cartes", label: "Cartes" },
+              ]}
+            />
+          </div>
         </div>
-      ) : (
-        <Card>
-          <CardHeader>
-            <CardTitle>
-              {filteredProjets.length} projet{filteredProjets.length > 1 ? "s" : ""}
-              {filterType !== "tous" || filterStatut !== "tous" || searchQuery ? " (filtres)" : ""}
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            {filteredProjets.length === 0 ? (
-              <div className="flex flex-col items-center gap-3 py-12 text-center">
-                <FolderKanban className="size-10 text-muted-foreground/50" />
-                <div>
-                  <p className="font-medium">
-                    {projets.length === 0 ? "Aucun projet pour l'instant" : "Aucun projet pour ces filtres"}
-                  </p>
-                  <p className="text-sm text-muted-foreground">
-                    {projets.length === 0
-                      ? "Creez votre premier projet pour commencer."
-                      : "Modifiez vos filtres pour voir d'autres projets."}
-                  </p>
-                </div>
-                {projets.length === 0 && (
-                  <Button onClick={openCreate} size="sm">
-                    <Plus data-icon="inline-start" />
-                    Creer un projet
-                  </Button>
-                )}
-              </div>
-            ) : (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>
-                      <button className="flex items-center gap-1 cursor-pointer hover:text-foreground" onClick={() => toggleSort("nom")}>
-                        Projet <SortIcon field="nom" />
-                      </button>
-                    </TableHead>
-                    <TableHead>Client</TableHead>
-                    <TableHead>Type</TableHead>
-                    <TableHead>Statut</TableHead>
-                    <TableHead className="text-right">Signe</TableHead>
-                    <TableHead className="text-right">
-                      <button className="flex items-center gap-1 ml-auto cursor-pointer hover:text-foreground" onClick={() => toggleSort("paye")}>
-                        Paye <SortIcon field="paye" />
-                      </button>
-                    </TableHead>
-                    <TableHead className="text-right">
-                      <button className="flex items-center gap-1 ml-auto cursor-pointer hover:text-foreground" onClick={() => toggleSort("heures")}>
-                        Heures <SortIcon field="heures" />
-                      </button>
-                    </TableHead>
-                    <TableHead className="text-right">
-                      <button className="flex items-center gap-1 ml-auto cursor-pointer hover:text-foreground" onClick={() => toggleSort("tjm")}>
-                        TJM <SortIcon field="tjm" />
-                      </button>
-                    </TableHead>
-                    <TableHead className="text-right">
-                      <button className="flex items-center gap-1 ml-auto cursor-pointer hover:text-foreground" onClick={() => toggleSort("rentabilite")}>
-                        EUR/h <SortIcon field="rentabilite" />
-                      </button>
-                    </TableHead>
-                    <TableHead className="w-10" />
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {filteredProjets.map((projet) => {
-                    const config = statutConfig[projet.statut];
-                    const isClient = projet.type === "client";
-                    const naCell = <span style={{ color: "var(--muted-foreground)" }}>—</span>;
-                    return (
-                      <TableRow key={projet.id} className="group">
-                        <TableCell>
-                          <Link
-                            href={`/projets/${projet.id}`}
-                            className="font-medium hover:underline"
-                          >
-                            {projet.nom}
-                          </Link>
-                        </TableCell>
-                        <TableCell className="text-muted-foreground">
-                          {projet.client || "—"}
-                        </TableCell>
-                        <TableCell>
-                          <Badge
-                            variant="outline"
-                            className={typeConfig[projet.type]?.className ?? typeConfig.client.className}
-                          >
-                            {typeConfig[projet.type]?.label ?? "Client"}
-                          </Badge>
-                        </TableCell>
-                        <TableCell>
-                          <Badge variant="outline" className={config.className}>
-                            {config.label}
-                          </Badge>
-                        </TableCell>
-                        <TableCell className="text-right">
-                          {isClient ? <Amount value={projet.montant_signe} /> : naCell}
-                        </TableCell>
-                        <TableCell className="text-right">
-                          {isClient ? <Amount value={projet.montant_paye} /> : naCell}
-                        </TableCell>
-                        <TableCell className="text-right text-muted-foreground">
-                          {(heuresParProjet[projet.id] ?? 0) > 0
-                            ? `${Math.round((heuresParProjet[projet.id]) * 10) / 10}h`
-                            : "—"}
-                        </TableCell>
-                        <TableCell className="text-right">
-                          {!isClient ? naCell : tjmParProjet[projet.id] ? (
-                            <Tooltip>
-                              <TooltipTrigger
-                                render={
-                                  <span className="font-medium cursor-default">
-                                    <Amount value={tjmParProjet[projet.id].valeur} />/j
-                                  </span>
-                                }
-                              />
-                              <TooltipContent>
-                                Base sur le devis &quot;{tjmParProjet[projet.id].libelle}&quot; — <Amount value={tjmParProjet[projet.id].montant} /> / {tjmParProjet[projet.id].jours}j
-                              </TooltipContent>
-                            </Tooltip>
-                          ) : (
-                            <span className="text-[var(--muted-foreground)]">—</span>
-                          )}
-                        </TableCell>
-                        <TableCell className="text-right font-medium">
-                          {isClient
-                            ? (heuresParProjet[projet.id] ?? 0) > 0
-                              ? <><Amount value={projet.montant_total / (heuresParProjet[projet.id] ?? 1)} />/h</>
-                              : "—"
-                            : naCell}
-                        </TableCell>
-                        <TableCell>
-                          <DropdownMenu>
-                            <DropdownMenuTrigger className="inline-flex size-8 items-center justify-center rounded-md opacity-0 group-hover:opacity-100 transition-opacity hover:bg-muted cursor-pointer">
-                              <MoreHorizontal className="size-4" />
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
-                              <DropdownMenuItem onClick={() => openEdit(projet)}>
+
+        {loading ? (
+          <LoadingState rows={4} />
+        ) : error ? (
+          <ErrorState description={error} onRetry={() => { setLoading(true); fetchProjets(); }} />
+        ) : filteredProjets.length === 0 ? (
+          <EmptyState
+            title="Aucun projet"
+            description="Modifiez les filtres ou créez un premier projet."
+            action={emptyAction}
+          />
+        ) : (
+          <>
+            {/* Tableau : bureau seulement, en vue tableau. Sur mobile, une carte par ligne. */}
+            <div className={cn(view === "tableau" ? "hidden desk:block" : "hidden")}>
+              <div className="overflow-hidden rounded-xl border border-border">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>
+                        <button type="button" className="flex items-center gap-1" onClick={() => toggleSort("nom")}>
+                          Nom <SortIcon field="nom" />
+                        </button>
+                      </TableHead>
+                      <TableHead>Client</TableHead>
+                      <TableHead>Type</TableHead>
+                      <TableHead>Statut</TableHead>
+                      <TableHead className="text-right">Signé</TableHead>
+                      <TableHead className="text-right">
+                        <button type="button" className="ml-auto flex items-center gap-1" onClick={() => toggleSort("paye")}>
+                          Payé <SortIcon field="paye" />
+                        </button>
+                      </TableHead>
+                      <TableHead className="text-right">
+                        <button type="button" className="ml-auto flex items-center gap-1" onClick={() => toggleSort("heures")}>
+                          Heures <SortIcon field="heures" />
+                        </button>
+                      </TableHead>
+                      <TableHead className="text-right">
+                        <button type="button" className="ml-auto flex items-center gap-1" onClick={() => toggleSort("tjm")}>
+                          TJM <SortIcon field="tjm" />
+                        </button>
+                      </TableHead>
+                      <TableHead className="text-right">
+                        <button type="button" className="ml-auto flex items-center gap-1" onClick={() => toggleSort("rentabilite")}>
+                          €/h <SortIcon field="rentabilite" />
+                        </button>
+                      </TableHead>
+                      <TableHead className="w-24 text-right"><span className="sr-only">Actions</span></TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {filteredProjets.map((projet) => {
+                      const isClient = projet.type === "client";
+                      const heures = heuresParProjet[projet.id] ?? 0;
+                      return (
+                        <TableRow key={projet.id}>
+                          <TableCell>
+                            <Link href={`/projets/${projet.id}`} className="font-medium hover:underline">
+                              {projet.nom}
+                            </Link>
+                          </TableCell>
+                          <TableCell className="text-muted-foreground">{projet.client || "—"}</TableCell>
+                          <TableCell><Badge variant="secondary">{typeLabel[projet.type]}</Badge></TableCell>
+                          <TableCell>{renderStatutBadge(projet.statut)}</TableCell>
+                          <TableCell className="text-right">
+                            {isClient ? <Amount value={projet.montant_signe} /> : <span className="text-muted-foreground">—</span>}
+                          </TableCell>
+                          <TableCell className="text-right">
+                            {isClient ? <Amount value={projet.montant_paye} /> : <span className="text-muted-foreground">—</span>}
+                          </TableCell>
+                          <TableCell className="text-right tabular-nums text-muted-foreground">
+                            {heures > 0 ? formatHeures(heures) : "—"}
+                          </TableCell>
+                          <TableCell className="text-right">{renderTjm(projet)}</TableCell>
+                          <TableCell className="text-right tabular-nums">
+                            {isClient ? rentabiliteLabel(projet.montant_total, heures) : <span className="text-muted-foreground">—</span>}
+                          </TableCell>
+                          <TableCell className="text-right">
+                            <div className="flex justify-end gap-1">
+                              <Button variant="ghost" size="icon-sm" aria-label={`Modifier ${projet.nom}`} onClick={() => openEdit(projet)}>
                                 <Pencil />
-                                Modifier
-                              </DropdownMenuItem>
-                              <DropdownMenuSeparator />
-                              <DropdownMenuItem
-                                variant="destructive"
-                                onClick={() => setDeleteTarget(projet)}
-                              >
+                              </Button>
+                              <Button variant="ghost" size="icon-sm" aria-label={`Supprimer ${projet.nom}`} onClick={() => setDeleteTarget(projet)}>
                                 <Trash2 />
-                                Supprimer
-                              </DropdownMenuItem>
-                            </DropdownMenuContent>
-                          </DropdownMenu>
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })}
-                </TableBody>
-              </Table>
-            )}
-          </CardContent>
-        </Card>
-      )}
+                              </Button>
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              </div>
+            </div>
+
+            {/* Cartes : vue cartes sur tous les écrans, et toujours sur mobile */}
+            <ul className={cn(
+              "grid grid-cols-1 gap-3 desk:grid-cols-2 xl:grid-cols-3",
+              view === "tableau" && "desk:hidden"
+            )}>
+              {filteredProjets.map((projet) => {
+                const isClient = projet.type === "client";
+                const heures = heuresParProjet[projet.id] ?? 0;
+                return (
+                  <li key={projet.id} className="flex flex-col gap-3 rounded-xl border border-border bg-card/60 p-4">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <Link href={`/projets/${projet.id}`} className="font-heading text-base font-medium hover:underline">
+                          {projet.nom}
+                        </Link>
+                        <p className="truncate text-sm text-muted-foreground">{projet.client || "—"}</p>
+                      </div>
+                      <div className="flex shrink-0 items-center gap-1">
+                        <Badge variant="secondary">{typeLabel[projet.type]}</Badge>
+                        {renderStatutBadge(projet.statut)}
+                      </div>
+                    </div>
+                    <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
+                      <dt className="text-muted-foreground">Signé</dt>
+                      <dd className="text-right tabular-nums">{isClient ? <Amount value={projet.montant_signe} /> : "—"}</dd>
+                      <dt className="text-muted-foreground">Payé</dt>
+                      <dd className="text-right tabular-nums">{isClient ? <Amount value={projet.montant_paye} /> : "—"}</dd>
+                      <dt className="text-muted-foreground">Heures</dt>
+                      <dd className="text-right tabular-nums">{heures > 0 ? formatHeures(heures) : "—"}</dd>
+                      <dt className="text-muted-foreground">TJM</dt>
+                      <dd className="text-right">{renderTjm(projet)}</dd>
+                    </dl>
+                    <div className="flex justify-end gap-2 border-t border-border pt-3">
+                      <Button variant="secondary" size="sm" onClick={() => openEdit(projet)}>
+                        <Pencil /> Modifier
+                      </Button>
+                      <Button variant="ghost" size="sm" onClick={() => setDeleteTarget(projet)} aria-label={`Supprimer ${projet.nom}`}>
+                        <Trash2 />
+                      </Button>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </>
+        )}
+      </div>
 
       <ProjetDialog
         open={dialogOpen}
@@ -565,32 +471,17 @@ export default function ProjetsPage() {
         projet={editingProjet}
       />
 
-      <AlertDialog
-        open={!!deleteTarget}
-        onOpenChange={(open) => { if (!open) setDeleteTarget(null); }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Supprimer ce projet ?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Etes-vous sur de vouloir supprimer{" "}
-              <span className="font-medium text-foreground">
-                {deleteTarget?.nom}
-              </span>{" "}
-              ? Cette action est irreversible.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Annuler</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={handleDelete}
-              className="bg-destructive text-white hover:bg-destructive/90"
-            >
-              Supprimer
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-    </div>
+      <ConfirmDialog
+        open={deleteTarget !== null}
+        onOpenChange={(o) => {
+          if (!o) setDeleteTarget(null);
+        }}
+        title="Supprimer ce projet ?"
+        description={deleteTarget ? `« ${deleteTarget.nom} » et ses données liées seront supprimés. Cette action est irréversible.` : undefined}
+        confirmLabel="Supprimer"
+        destructive
+        onConfirm={handleDelete}
+      />
+    </>
   );
 }
