@@ -209,15 +209,14 @@ export default function HeuresPage() {
       .map((w) => ({ name: w.label.split(" — ")[0], heures: Math.round(w.total * 10) / 10 }));
   }, [filteredSessions]);
 
-  const heuresParType = useMemo(() => {
-    const map: Record<ProjetType, number> = { client: 0, interne: 0, prospect: 0 };
+  const heuresParProjetCarte = useMemo(() => {
+    const map = new Map<string, { nom: string; heures: number }>();
     for (const s of filteredSessions) {
-      const type = (s.projets?.type as ProjetType) ?? "client";
-      map[type] = (map[type] ?? 0) + s.duree;
+      const cur = map.get(s.projet_id) ?? { nom: s.projets?.nom ?? "Inconnu", heures: 0 };
+      cur.heures += s.duree;
+      map.set(s.projet_id, cur);
     }
-    return (Object.keys(map) as ProjetType[])
-      .filter((t) => map[t] > 0)
-      .map((t) => ({ name: typeLabel[t], type: t, value: Math.round(map[t] * 10) / 10 }));
+    return [...map.values()].sort((a, b) => b.heures - a.heures);
   }, [filteredSessions]);
 
   const weeks = useMemo(() => groupByWeek(filteredSessions), [filteredSessions]);
@@ -388,35 +387,26 @@ export default function HeuresPage() {
 
             <Card>
               <CardHeader>
-                <CardTitle>Heures par type</CardTitle>
-                <CardDescription>Client, interne, prospect</CardDescription>
+                <CardTitle>Heures par projet</CardTitle>
+                <CardDescription>Par projet et par étiquette</CardDescription>
               </CardHeader>
-              <CardContent className="flex h-64 flex-col items-center justify-center gap-3">
-                {heuresParType.length === 0 ? (
+              <CardContent className="flex flex-col gap-3">
+                {heuresParProjetCarte.length === 0 ? (
                   <p className="text-sm text-muted-foreground">Aucune donnée.</p>
                 ) : (
-                  <>
-                    <div className="h-40 w-full">
-                      <ResponsiveContainer width="100%" height="100%">
-                        <PieChart>
-                          <Pie data={heuresParType} dataKey="value" nameKey="name" innerRadius="60%" outerRadius="90%" stroke="none">
-                            {heuresParType.map((entry) => (
-                              <Cell key={entry.type} fill={typeColor[entry.type]} />
-                            ))}
-                          </Pie>
-                          <Tooltip formatter={(value) => formatHeures(Number(value))} contentStyle={{ background: "var(--popover)", border: "1px solid var(--border)", borderRadius: 8 }} />
-                        </PieChart>
-                      </ResponsiveContainer>
-                    </div>
-                    <ul className="flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
-                      {heuresParType.map((entry) => (
-                        <li key={entry.type} className="flex items-center gap-1.5">
-                          <span className="size-2.5 rounded-sm" style={{ background: typeColor[entry.type] }} aria-hidden />
-                          {entry.name} · {formatHeures(entry.value)}
-                        </li>
-                      ))}
-                    </ul>
-                  </>
+                  <ul className="flex flex-col gap-3 text-sm">
+                    {heuresParProjetCarte.slice(0, 8).map((p) => (
+                      <li key={p.nom} className="flex flex-col gap-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="truncate">{p.nom}</span>
+                          <span className="tabular-nums text-muted-foreground">{formatHeures(p.heures)}</span>
+                        </div>
+                        <div className="h-1.5 overflow-hidden rounded-full bg-secondary">
+                          <div className="h-full rounded-full bg-primary" style={{ width: `${(p.heures / (heuresParProjetCarte[0]?.heures || 1)) * 100}%` }} />
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
                 )}
               </CardContent>
             </Card>
