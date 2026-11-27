@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
-import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Clock, Pencil, Plus, Trash2 } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { KpiGrid, KpiCard } from "@/components/kpi-card";
@@ -206,8 +206,19 @@ export default function HeuresPage() {
     return groupByWeek(filteredSessions)
       .slice(0, 12)
       .reverse()
-      .map((w) => ({ name: w.label.split(" — ")[0], heures: Math.round(w.total * 10) / 10 }));
+      .map((w) => {
+        const facturable = w.sessions.filter((s) => s.facturable).reduce((sum, s) => sum + s.duree, 0);
+        const interne = w.total - facturable;
+        return {
+          name: w.label.split(" — ")[0],
+          facturable: Math.round(facturable * 10) / 10,
+          interne: Math.round(interne * 10) / 10,
+        };
+      });
   }, [filteredSessions]);
+  const moyenneHebdo = heuresParSemaine.length > 0
+    ? heuresParSemaine.reduce((sum, w) => sum + w.facturable + w.interne, 0) / heuresParSemaine.length
+    : 0;
 
   const heuresParProjetCarte = useMemo(() => {
     const map = new Map<string, { nom: string; heures: number }>();
@@ -342,10 +353,10 @@ export default function HeuresPage() {
 
       <div className="flex flex-col gap-6">
         <KpiGrid>
-          <KpiCard label="Heures" value={formatHeures(kpi.total)} footer={<span>{filteredSessions.length} session{filteredSessions.length > 1 ? "s" : ""}</span>} />
-          <KpiCard label="Part facturable" value={`${kpi.partFacturable} %`} footer={<span>{formatHeures(kpi.facturable)} facturables</span>} />
-          <KpiCard label="Jours travaillés" value={kpi.jours} footer={<span>Jours avec au moins une session</span>} />
-          <KpiCard label="Rythme" value={formatHeures(kpi.rythme)} footer={<span>Par semaine travaillée</span>} />
+          <KpiCard label="Heures" value={<span>{formatHeures(kpi.total)}</span>} footer={<span>{filteredSessions.length} session{filteredSessions.length > 1 ? "s" : ""}</span>} />
+          <KpiCard label="Part facturable" value={<span>{kpi.partFacturable} <small className="font-sans text-base text-muted-foreground">%</small></span>} footer={<span>{formatHeures(kpi.facturable)} facturables · {formatHeures(kpi.total - kpi.facturable)} internes</span>} />
+          <KpiCard label="Jours travaillés" value={<span>{kpi.jours} <small className="font-sans text-base text-muted-foreground">j</small></span>} footer={<span>Jours avec au moins une session</span>} />
+          <KpiCard label="Rythme" value={<span>{formatHeures(kpi.rythme)} <small className="font-sans text-base text-muted-foreground">/ jour</small></span>} footer={<span>Moyenne sur les jours travaillés</span>} />
         </KpiGrid>
 
         {filters}
@@ -378,7 +389,9 @@ export default function HeuresPage() {
                         contentStyle={{ background: "var(--popover)", border: "1px solid var(--border)", borderRadius: 8 }}
                         formatter={(value) => formatHeures(Number(value))}
                       />
-                      <Bar dataKey="heures" fill="var(--chart-1)" radius={4} />
+                      <Bar dataKey="facturable" name="Facturable" stackId="h" fill="var(--chart-1)" />
+                      <Bar dataKey="interne" name="Interne" stackId="h" fill="var(--muted-foreground)" radius={3} />
+                      <ReferenceLine y={moyenneHebdo} stroke="var(--muted-foreground)" strokeDasharray="4 4" />
                     </BarChart>
                   </ResponsiveContainer>
                 )}
@@ -463,12 +476,11 @@ export default function HeuresPage() {
                                 <Link href={`/projets/${s.projet_id}`} className="font-medium hover:underline">{s.projets?.nom ?? "—"}</Link>
                               </span>
                               <span className="truncate text-xs text-muted-foreground">
-                                {formatDayLabel(s.date)} · {cfg.label}
+                                {new Date(s.date + "T00:00:00").toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" })} · {cfg.label}
                               </span>
                             </div>
-                            <Badge variant={s.facturable ? "secondary" : "outline"} className="hidden sm:inline-flex">
-                              {s.facturable ? "Facturable" : "Non facturable"}
-                            </Badge>
+                            <Badge variant="secondary" className="hidden sm:inline-flex">{cfg.label}</Badge>
+                            <span className={cn("hidden w-20 text-right text-xs sm:inline", s.facturable ? "text-success" : "text-muted-foreground")}>{s.facturable ? "Facturable" : "Interne"}</span>
                             <span className="tabular-nums font-medium">{formatHeures(s.duree)}</span>
                             <Button variant="ghost" size="icon-sm" aria-label="Modifier la session" onClick={() => { setEditing(s); setPanel("edit"); }}>
                               <Pencil />
@@ -488,7 +500,7 @@ export default function HeuresPage() {
             {hasMore && (
               <div className="flex justify-center">
                 <Button variant="secondary" onClick={loadMore} disabled={loadingMore}>
-                  {loadingMore ? "Chargement…" : "Charger plus de sessions"}
+                  {loadingMore ? "Chargement…" : "Voir les semaines précédentes"}
                 </Button>
               </div>
             )}
