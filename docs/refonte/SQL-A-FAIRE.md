@@ -49,3 +49,11 @@ Code qui en dépend : sélecteur de régime par année (Paramètres > Fiscalité
 Questions à trancher avant exécution :
 - valeurs par année (2024 barème, 2025 à 2027 versement libératoire) : OK ?
 - si une année n'a aucune ligne, faut-il reprendre le régime de l'année précédente ?
+
+## Entrée — fiche projet : contact et source (lot 3, carte « Infos »)
+
+Pourquoi : la maquette projets.html affiche le contact et la source du contact ; la table `projets` n'a pas ces colonnes.
+⚠️ À exécuter manuellement dans Supabase SQL Editor
+Fichier : `supabase/20261127-projets-contact-source.sql`
+Retour arrière : `alter table projets drop column if exists contact, drop column if exists source;`
+Code qui en dépend : affichage et édition du contact / de la source dans la fiche projet (non branché tant que non confirmé).
