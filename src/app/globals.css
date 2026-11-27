@@ -217,3 +217,50 @@
     @apply bg-chart-2/20 text-chart-2 border-chart-2/30;
   }
 }
+
+/* ===== Tableaux en cartes (≤ 860 px) : une carte par ligne, libellés depuis data-label ===== */
+@media (max-width: 860px) {
+  .table-cards table {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    border: 0;
+  }
+  .table-cards thead {
+    display: none;
+  }
+  .table-cards tbody {
+    display: flex;
+    flex-direction: column;
+    gap: 0.625rem;
+  }
+  .table-cards tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 0.625rem 0.875rem;
+    align-items: start;
+    padding: 0.875rem;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xl);
+  }
+  .table-cards td {
+    display: block;
+    min-width: 0;
+    padding: 0 !important;
+    border: 0 !important;
+    text-align: left !important;
+    overflow-wrap: anywhere;
+  }
+  .table-cards td:first-child {
+    grid-column: 1 / -1;
+  }
+  .table-cards td[data-label]:not([data-label=""])::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 0.125rem;
+    font-size: 0.75rem;
+    line-height: 1rem;
+    color: var(--muted-foreground);
+  }
+}

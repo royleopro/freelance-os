@@ -41,6 +41,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { toast } from "sonner";
+import { ResponsiveTable } from "@/components/responsive-table";
 import { normalizeEtiquette } from "@/lib/etiquettes";
 
 // --- Constants ---
@@ -710,7 +711,7 @@ export default function ImportPage() {
               </div>
 
               <div className="max-h-80 overflow-auto rounded-lg border">
-                <Table>
+                <ResponsiveTable><Table>
                   <TableHeader>
                     <TableRow>
                       <TableHead className="w-8" />
@@ -758,7 +759,7 @@ export default function ImportPage() {
                       </TableRow>
                     ))}
                   </TableBody>
-                </Table>
+                </Table></ResponsiveTable>
               </div>
 
               {projetErrors > 0 && (
@@ -965,7 +966,7 @@ export default function ImportPage() {
 
               {/* Preview table */}
               <div className="max-h-80 overflow-auto rounded-lg border">
-                <Table>
+                <ResponsiveTable><Table>
                   <TableHeader>
                     <TableRow>
                       <TableHead className="w-8" />
@@ -1051,7 +1052,7 @@ export default function ImportPage() {
                       );
                     })}
                   </TableBody>
-                </Table>
+                </Table></ResponsiveTable>
               </div>
 
               {/* Error details */}
@@ -1230,7 +1231,7 @@ export default function ImportPage() {
 
               {/* Preview table */}
               <div className="max-h-80 overflow-auto rounded-lg border">
-                <Table>
+                <ResponsiveTable><Table>
                   <TableHeader>
                     <TableRow>
                       <TableHead className="w-8" />
@@ -1281,7 +1282,7 @@ export default function ImportPage() {
                       );
                     })}
                   </TableBody>
-                </Table>
+                </Table></ResponsiveTable>
               </div>
 
               {txCounts.errors > 0 && (
