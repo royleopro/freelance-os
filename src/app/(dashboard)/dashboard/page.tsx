@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback, useMemo } from "react";
-import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import type {
   Projet,
@@ -12,59 +12,30 @@ import type {
   Objectif,
   Provision,
 } from "@/lib/types";
-import { getEtiquette } from "@/lib/etiquettes";
 import { computeHeuresParDevis, devisCapacityHeures } from "@/lib/heures-par-devis";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  CardDescription,
-  CardAction,
-} from "@/components/ui/card";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { Badge } from "@/components/ui/badge";
-import { Skeleton } from "@/components/ui/skeleton";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
-  Euro,
-  Target,
-  Landmark,
-  Clock,
-  AlertCircle,
-  FileText,
-  Info,
-  TrendingUp,
-  TrendingDown,
-} from "lucide-react";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardAction } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Clock, FileText, Calculator, Download } from "lucide-react";
 import { CaMensuelChart } from "./ca-mensuel-chart";
 import { RepartitionCAChart } from "./repartition-ca-chart";
 import { RepartitionHeuresChart } from "./repartition-heures-chart";
-import { TasksToday } from "@/components/tasks-today";
 import { EvolutionHeuresChart } from "./evolution-heures-chart";
-import { SemaineChart } from "./semaine-chart";
 import { toast } from "sonner";
 import { Amount } from "@/components/amount";
 import { usePrivacyMode } from "@/lib/privacy-context";
-
+import { PageHeader } from "@/components/layout/page-header";
+import { KpiGrid, KpiCard } from "@/components/kpi-card";
+import { LoadingState, ErrorState } from "@/components/states";
+import { SidePanel } from "@/components/side-panel";
+import { DetailDialog } from "@/components/detail-dialog";
+import { Segmented } from "@/components/segmented";
+import { AddHeuresForm } from "@/components/forms/add-heures-form";
+import { CreateDevisForm } from "@/components/forms/create-devis-form";
+import { formatEuro, formatHeures } from "@/lib/format";
+import { getEtiquette } from "@/lib/etiquettes";
 const CURRENT_YEAR = new Date().getFullYear();
 const YEAR_OPTIONS = ["all", "2024", "2025", "2026"] as const;
 const MOIS_NOMS = [
@@ -700,672 +671,279 @@ export default function DashboardPage() {
   }, [sessions, evoGranularity]);
 
   // ───── Loading ─────
-  if (loading) {
-    return (
-      <div className="space-y-6">
-        <div>
-          <Skeleton className="h-8 w-40" />
-          <Skeleton className="mt-2 h-4 w-72" />
-        </div>
-        <Card>
-          <CardHeader><Skeleton className="h-5 w-36" /></CardHeader>
-          <CardContent><Skeleton className="h-20 w-full" /></CardContent>
-        </Card>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {Array.from({ length: 4 }).map((_, i) => (
-            <Card size="sm" key={i}>
-              <CardHeader>
-                <Skeleton className="h-4 w-24" />
-                <Skeleton className="h-6 w-20" />
-              </CardHeader>
-              <CardContent><Skeleton className="h-3 w-32" /></CardContent>
-            </Card>
-          ))}
-        </div>
-        <Card>
-          <CardContent><Skeleton className="h-64 w-full" /></CardContent>
-        </Card>
-      </div>
-    );
-  }
 
-  if (error) {
-    return (
-      <div className="flex flex-col items-center justify-center gap-4 py-20">
-        <AlertCircle className="size-10 text-destructive" />
-        <p className="text-muted-foreground">{error}</p>
-        <button
-          onClick={() => { setLoading(true); fetchData(); }}
-          className="text-sm font-medium text-primary hover:underline"
-        >
-          Reessayer
-        </button>
-      </div>
-    );
-  }
+  // ───── Refonte : rendu (lot 2) ─────
+  const router = useRouter();
+  const [panel, setPanel] = useState<null | "heures" | "devis" | "urssaf" | "salaire">(null);
+  const [simBrut, setSimBrut] = useState("");
+
+  const projetOptions = useMemo(() => projets.map((p) => ({ id: p.id, nom: p.nom })), [projets]);
+  const anneeOptions = useMemo(
+    () => Array.from({ length: CURRENT_YEAR - 2023 }, (_, i) => String(2024 + i)),
+    []
+  );
+
+  const simBrutNum = parseFloat(simBrut) || 0;
+  const simUrssaf = simBrutNum * tauxUrssaf;
+  const simImpots = simBrutNum * tauxImpots;
+  const simNet = simBrutNum - simUrssaf - simImpots;
+
+  const netSalaire = netAnneeComplete ?? netReel?.montant ?? null;
+  const pctObjectif = objectifAnnuel > 0 ? Math.round((caEncaisse / objectifAnnuel) * 100) : null;
+
+  const filtersNode = (
+    <Select value={selectedYear} onValueChange={(v) => { if (v) setSelectedYear(v); }}>
+      <SelectTrigger className="w-36">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem value="all">Toutes</SelectItem>
+        {anneeOptions.map((y) => (
+          <SelectItem key={y} value={y}>{y}</SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+
+  const pageActions = [
+    { label: "Ajouter des heures", icon: Clock, onSelect: () => setPanel("heures") },
+    { label: "Créer un devis", icon: FileText, onSelect: () => setPanel("devis") },
+    { label: "Exporter un rapport", icon: Download, onSelect: () => router.push("/rapport") },
+    { label: "Simuler mon URSSAF", icon: Calculator, onSelect: () => setPanel("urssaf") },
+  ];
+
+  const yearSelect = (
+    value: string,
+    onChange: (v: string) => void,
+    id: string,
+    width: string
+  ) => (
+    <Select value={value} onValueChange={(v) => { if (v) onChange(v); }}>
+      <SelectTrigger id={id} className={width}>
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem value="all">Toutes</SelectItem>
+        {anneeOptions.map((y) => (
+          <SelectItem key={y} value={y}>{y}</SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
 
   return (
-    <div className="space-y-6">
-      {/* Header + Year selector */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold font-heading">Dashboard</h1>
-          <p className="text-[var(--muted-foreground)]">
-            Vue d&apos;ensemble de votre activite freelance.
-          </p>
-        </div>
-        <Select value={selectedYear} onValueChange={(v) => { if (v) setSelectedYear(v); }}>
-          <SelectTrigger className="w-36">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {YEAR_OPTIONS.map((y) => (
-              <SelectItem key={y} value={y}>
-                {y === "all" ? "All time" : y}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
+    <>
+      <PageHeader
+        title="Dashboard"
+        filters={filtersNode}
+        filtersSummary={selectedYear === "all" ? "Toutes les années" : selectedYear}
+        actions={pageActions}
+      />
 
-      {/* ══════════ Section 1 — Aujourd'hui + Semaine ══════════ */}
-      <div className="grid gap-4 lg:grid-cols-2">
-        {/* Aujourd'hui — sessions list */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Clock className="size-4" />
-              {PERIOD_LABELS[sessionPeriod]}
-            </CardTitle>
-            <CardAction>
-              <Select value={sessionPeriod} onValueChange={(v) => { if (v) setSessionPeriod(v); }}>
-                <SelectTrigger className="w-40" size="sm">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="today">Aujourd&apos;hui</SelectItem>
-                  <SelectItem value="week">Cette semaine</SelectItem>
-                  <SelectItem value="month">Ce mois</SelectItem>
-                </SelectContent>
-              </Select>
-            </CardAction>
-          </CardHeader>
-          <CardContent>
-            {filteredSessions.length === 0 ? (
-              <p className="text-sm text-[var(--muted-foreground)]">
-                Aucune heure loguee {sessionPeriod === "today" ? "aujourd'hui" : sessionPeriod === "week" ? "cette semaine" : "ce mois"}
-              </p>
-            ) : (
-              <div className="space-y-3">
-                <p className="text-2xl font-bold">{totalHeuresPeriod}h</p>
-                {valeurTempsFacturable > 0 && (
-                  <div className="flex items-center gap-1.5">
-                    <p className="text-sm" style={{ color: "var(--brand-accent)" }}>
-                      Valeur temps facturable : <Amount value={Math.round(valeurTempsFacturable)} />
-                    </p>
-                    <Tooltip>
-                      <TooltipTrigger
-                        render={
-                          <button className="text-[var(--muted-foreground)] hover:text-[var(--brand-accent)] transition">
-                            <Info className="size-3.5" />
-                          </button>
-                        }
-                      />
-                      <TooltipContent
-                        side="right"
-                        className="max-w-xs !bg-[var(--card)] !text-white border border-[var(--muted-foreground)] !px-3 !py-2"
-                      >
-                        <div className="space-y-1 min-w-[180px]">
-                          <p className="text-[11px] font-medium text-[var(--muted-foreground)] mb-1.5">
-                            Détail par projet
-                          </p>
-                          {valeurTempsBreakdown.list.map((p) => (
-                            <div
-                              key={p.nom}
-                              className="flex items-center justify-between gap-3 text-xs"
-                            >
-                              <span className="text-white">{p.nom}</span>
-                              <Amount
-                                value={Math.round(p.valeur)}
-                                className="font-medium"
-                                style={{ color: "var(--brand-accent)" }}
-                              />
-                            </div>
-                          ))}
-                        </div>
-                      </TooltipContent>
-                    </Tooltip>
-                  </div>
-                )}
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Projet</TableHead>
-                      <TableHead className="text-right">Duree</TableHead>
-                      <TableHead>Etiquette</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {filteredSessions.slice(0, 15).map((s) => {
-                      const cfg = getEtiquette(s.etiquette);
-                      return (
-                        <TableRow key={s.id}>
-                          <TableCell className="font-medium">
-                            {s.projets?.nom ?? "—"}
-                          </TableCell>
-                          <TableCell className="text-right">{s.duree}h</TableCell>
-                          <TableCell>
-                            <Badge variant="outline" className={cfg.className}>
-                              {cfg.label}
-                            </Badge>
-                          </TableCell>
-                        </TableRow>
-                      );
-                    })}
-                  </TableBody>
-                </Table>
-                {filteredSessions.length > 15 && (
-                  <p className="text-xs text-[var(--muted-foreground)] text-center">
-                    +{filteredSessions.length - 15} autres sessions
-                  </p>
-                )}
-              </div>
-            )}
-          </CardContent>
-        </Card>
-
-        {/* Semaine en cours — stacked bar chart */}
-        <SemaineChart />
-      </div>
-
-      {/* ══════════ Section 1.5 — Tâches du jour ══════════ */}
-      <TasksToday />
-
-      {/* ══════════ Section 2 — 4 KPI Cards ══════════ */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {/* CA paye + barre */}
-        <Card size="sm">
-          <CardHeader>
-            <CardDescription className="flex items-center gap-1.5">
-              <Target className="size-3.5" />
-              CA {selectedYear === "all" ? "all time" : selectedYear}
-            </CardDescription>
-            <CardTitle className="text-xl">
-              <Amount value={caEncaisse + caEnAttente + caDevise} />
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            {selectedYear !== "all" && objectifAnnuel > 0 ? (
-              (() => {
-                const totalCA = caEncaisse + caEnAttente + caDevise;
-                const estDepasse = totalCA > objectifAnnuel;
-                if (estDepasse) {
-                  const depassement = totalCA - objectifAnnuel;
-                  const pctReel = (depassement / objectifAnnuel) * 100;
-                  const greenPct = (objectifAnnuel / totalCA) * 100;
-                  const amberPct = 100 - greenPct;
-                  return (
-                    <div className="space-y-1.5">
-                      <div className="relative h-2.5 w-full rounded-full bg-[var(--brand-surface-hover)] overflow-hidden flex">
-                        {/* Segment vert — objectif atteint */}
+      {loading ? (
+        <LoadingState kpis={4} rows={3} />
+      ) : error ? (
+        <ErrorState
+          description={error}
+          onRetry={() => {
+            setLoading(true);
+            fetchData();
+          }}
+        />
+      ) : (
+        <div className="flex flex-col gap-6">
+          <KpiGrid>
+            <KpiCard
+              label="Chiffre d'affaires"
+              value={<Amount value={caEncaisse} />}
+              footer={
+                <div className="flex flex-col gap-2">
+                  {objectifAnnuel > 0 && (
+                    <>
+                      <div className="h-2 overflow-hidden rounded-full bg-secondary">
                         <div
-                          className="h-full bg-[var(--brand-accent)]"
-                          style={{ width: `${greenPct}%` }}
-                        />
-                        {/* Segment amber — dépassement */}
-                        <div
-                          className="h-full bg-[amber-500]"
-                          style={{ width: `${amberPct}%` }}
-                        />
-                        {/* Encoche blanche à la limite de l'objectif */}
-                        <div
-                          className="absolute bg-white"
-                          style={{
-                            left: `${greenPct}%`,
-                            top: "50%",
-                            width: "2px",
-                            height: "16px",
-                            opacity: 0.5,
-                            transform: "translate(-50%, -50%)",
-                            borderRadius: "1px",
-                          }}
+                          className="h-full rounded-full bg-primary"
+                          style={{ width: `${Math.min(100, pctObjectif ?? 0)}%` }}
                         />
                       </div>
-                      <p className="text-xs text-[var(--muted-foreground)]">
-                        <span className="text-brand-accent"><Amount value={caEncaisse} /> payés</span>
-                        {caEnAttente > 0 && (
-                          <>
-                            {" + "}
-                            <span className="text-brand-accent/70"><Amount value={caEnAttente} /> en attente</span>
-                          </>
-                        )}
-                        {" / Objectif "}
-                        <Amount value={objectifAnnuel} /> dépassé
-                      </p>
-                      <div
-                        className="inline-flex rounded px-1.5 py-0.5 text-[11px] font-medium"
-                        style={{ backgroundColor: "amber-50020", color: "amber-500" }}
-                      >
-                        +<Amount value={depassement} /> au-dessus de l&apos;objectif ({Math.round(pctReel)}%)
-                      </div>
-                    </div>
-                  );
-                }
-                const pctPaye = Math.min((caEncaisse / objectifAnnuel) * 100, 100);
-                const pctAttente = Math.min(
-                  (caEnAttente / objectifAnnuel) * 100,
-                  Math.max(100 - pctPaye, 0)
-                );
-                const pctSigne = Math.min(
-                  (caDevise / objectifAnnuel) * 100,
-                  Math.max(100 - pctPaye - pctAttente, 0)
-                );
-                return (
-                  <div className="space-y-1.5">
-                    <div className="relative">
-                      <div className="h-2.5 w-full rounded-full bg-[var(--brand-surface-hover)] overflow-hidden flex">
-                        <div
-                          className="h-full bg-brand-accent transition-all"
-                          style={{ width: `${pctPaye}%` }}
-                        />
-                        <div
-                          className="h-full bg-brand-accent/60 transition-all"
-                          style={{ width: `${pctAttente}%` }}
-                        />
-                        <div
-                          className="h-full bg-brand-accent/30 transition-all"
-                          style={{ width: `${pctSigne}%` }}
-                        />
-                      </div>
-                      <Tooltip>
-                        <TooltipTrigger
-                          render={
-                            <div
-                              className="absolute bg-white cursor-default"
-                              style={{
-                                left: `${pctAnneeEcoulee}%`,
-                                top: "50%",
-                                width: "2px",
-                                height: "14px",
-                                opacity: 0.7,
-                                transform: "translate(-50%, -50%)",
-                                borderRadius: "1px",
-                              }}
-                            />
-                          }
-                        />
-                        <TooltipContent>
-                          Annee ecoulee : {Math.round(pctAnneeEcoulee)}%
-                        </TooltipContent>
-                      </Tooltip>
-                    </div>
-                    <p className="text-xs text-[var(--muted-foreground)]">
-                      <span className="text-brand-accent"><Amount value={caEncaisse} /> payés</span>
-                      {caEnAttente > 0 && (
-                        <>
-                          {" + "}
-                          <span className="text-brand-accent/70"><Amount value={caEnAttente} /> en attente</span>
-                        </>
-                      )}
-                      {" + "}
-                      <span className="text-brand-accent/50"><Amount value={caDevise} /> signés</span>
-                      {" / "}
-                      <Amount value={objectifAnnuel} /> objectif
-                    </p>
-                    {(() => {
-                      const pctPaye = (caEncaisse / objectifAnnuel) * 100;
-                      const pctAvecSigne = ((caEncaisse + caDevise) / objectifAnnuel) * 100;
-                      const ecart = pctPaye - pctAnneeEcoulee;
-                      let rythmeLabel: string;
-                      let RythmeIcon: typeof TrendingUp | null;
-                      let rythmeColor: string;
-                      if (ecart > 5) {
-                        rythmeLabel = "En avance";
-                        RythmeIcon = TrendingUp;
-                        rythmeColor = "var(--brand-accent)";
-                      } else if (ecart < -5) {
-                        rythmeLabel = "En retard";
-                        RythmeIcon = TrendingDown;
-                        rythmeColor = "amber-500";
-                      } else {
-                        rythmeLabel = "Dans les temps";
-                        RythmeIcon = null;
-                        rythmeColor = "var(--muted-foreground)";
-                      }
-                      return (
-                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-[var(--muted-foreground)]">
-                          <span className="inline-flex items-center gap-1">
-                            <Clock className="size-3" />
-                            <span className="text-white font-medium">{Math.round(pctAnneeEcoulee)}%</span>
-                            temps
-                          </span>
-                          <span className="opacity-30">→</span>
-                          <span className="inline-flex items-center gap-1">
-                            <Euro className="size-3" />
-                            <span className="text-white font-medium">{Math.round(pctPaye)}%</span>
-                            paye
-                            <span className="opacity-40">·</span>
-                            <span className="text-white font-medium">{Math.round(pctAvecSigne)}%</span>
-                            + signe
-                          </span>
-                          <Tooltip>
-                            <TooltipTrigger
-                              render={
-                                <span
-                                  className="inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 font-medium cursor-default"
-                                  style={{ backgroundColor: `${rythmeColor}20`, color: rythmeColor }}
-                                >
-                                  {RythmeIcon && <RythmeIcon className="size-3" />}
-                                  {rythmeLabel}
-                                </span>
-                              }
-                            />
-                            <TooltipContent>
-                              CA paye ({Math.round(pctPaye)}%) vs annee ecoulee ({Math.round(pctAnneeEcoulee)}%)
-                            </TooltipContent>
-                          </Tooltip>
-                        </div>
-                      );
-                    })()}
-                  </div>
-                );
-              })()
-            ) : selectedYear !== "all" ? (
-              (() => {
-                const total = caEncaisse + caEnAttente + caDevise;
-                const pctPaye = total > 0 ? (caEncaisse / total) * 100 : 0;
-                const pctAttente = total > 0 ? (caEnAttente / total) * 100 : 0;
-                const pctSigne = total > 0 ? (caDevise / total) * 100 : 0;
-                return (
-                  <div className="space-y-1.5">
-                    <div className="h-2.5 w-full rounded-full bg-[var(--brand-surface-hover)] overflow-hidden flex">
-                      <div
-                        className="h-full bg-brand-accent transition-all"
-                        style={{ width: `${pctPaye}%` }}
-                      />
-                      <div
-                        className="h-full bg-brand-accent/60 transition-all"
-                        style={{ width: `${pctAttente}%` }}
-                      />
-                      <div
-                        className="h-full bg-brand-accent/30 transition-all"
-                        style={{ width: `${pctSigne}%` }}
-                      />
-                    </div>
-                    <p className="text-xs text-[var(--muted-foreground)]">
-                      <span className="text-brand-accent"><Amount value={caEncaisse} /> payés</span>
-                      {caEnAttente > 0 && (
-                        <>
-                          {" + "}
-                          <span className="text-brand-accent/70"><Amount value={caEnAttente} /> en attente</span>
-                        </>
-                      )}
-                      {" + "}
-                      <span className="text-brand-accent/50"><Amount value={caDevise} /> signés</span>
-                    </p>
-                    <Link
-                      href="/objectifs"
-                      className="text-xs text-[var(--muted-foreground)] hover:text-brand-accent transition underline-offset-2 hover:underline"
-                    >
-                      Aucun objectif défini
-                    </Link>
-                  </div>
-                );
-              })()
-            ) : (
-              <p className="text-xs text-[var(--muted-foreground)]">
-                <span className="text-brand-accent"><Amount value={caEncaisse} /> payés</span>
-                {caEnAttente > 0 && (
-                  <>
-                    {" + "}
-                    <span className="text-brand-accent/70"><Amount value={caEnAttente} /> en attente</span>
-                  </>
-                )}
-                {" + "}
-                <span className="text-brand-accent/50"><Amount value={caDevise} /> signés</span>
-              </p>
-            )}
-          </CardContent>
-        </Card>
-
-        {/* Net mensuel moyen — réel + à venir */}
-        <Card size="sm">
-          <CardHeader>
-            <CardDescription className="flex items-center gap-1.5">
-              <Euro className="size-3.5" />
-              Net mensuel moyen {netPeriod.label}
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            {!hasTaux ? (
-              <Link href="/parametres" className="text-xs text-brand-accent/50 hover:underline">
-                Configurer les taux
-              </Link>
-            ) : (
-              <div className="space-y-3">
-                {/* Net réel */}
-                <div>
-                  <p className="text-xl font-bold text-white">
-                    {netReel ? <Amount value={netReel.montant} /> : "—"}
-                  </p>
-                  <p className="text-xs text-[var(--muted-foreground)] mt-0.5">
-                    {netPeriod.rangeLabel} · {netReel?.mois ?? 0} mois (paye + en attente)
-                  </p>
+                      <span>
+                        {pctObjectif} % de l&apos;objectif · <Amount value={objectifAnnuel} />
+                      </span>
+                    </>
+                  )}
+                  <span>
+                    En attente : <Amount value={caEnAttente} />
+                  </span>
                 </div>
+              }
+            />
 
-                {/* Divider + Net à venir */}
-                {netAVenir && (
-                  <>
-                    <div className="h-px bg-[var(--border)]" />
-                    <div>
-                      <p className="text-lg font-bold text-brand-accent">
-                        <Amount value={netAVenir.montant} />
-                      </p>
-                      <p className="text-xs text-[var(--muted-foreground)] mt-0.5">
-                        Moyenne jan → {netAVenir.dernierMoisLabel} (paye + signe)
-                      </p>
-                    </div>
-                  </>
-                )}
+            <KpiCard
+              label="Salaire mensuel net"
+              value={netSalaire !== null ? <Amount value={netSalaire} /> : "—"}
+              footer={
+                <Button variant="ghost" size="sm" onClick={() => setPanel("salaire")}>
+                  Voir le détail
+                </Button>
+              }
+            />
 
-                {/* Divider + Net année complète (CA net / 12) */}
-                {netAnneeComplete !== null && (
-                  <>
-                    <div className="h-px bg-[var(--border)]" />
-                    <div>
-                      <p className="text-lg font-bold text-brand-accent/70">
-                        <Amount value={netAnneeComplete} />
-                      </p>
-                      <p className="text-xs text-[var(--muted-foreground)] mt-0.5">
-                        Moyenne sur 12 mois (CA net / 12)
-                      </p>
-                    </div>
-                  </>
-                )}
-              </div>
-            )}
-          </CardContent>
-        </Card>
+            <KpiCard
+              label="Solde Qonto"
+              value={isCurrentYear ? <Amount value={soldeComptePro} /> : "—"}
+              footer={
+                isCurrentYear ? (
+                  <span>
+                    Disponible après provisions : <Amount value={soldeDisponible} />
+                  </span>
+                ) : (
+                  <span>Affiché pour l&apos;année en cours uniquement</span>
+                )
+              }
+            />
 
-        {/* Tresorerie */}
-        <Card size="sm">
-          <CardHeader>
-            <CardDescription className="flex items-center gap-1.5">
-              <Landmark className="size-3.5" />
-              Tresorerie Qonto
-            </CardDescription>
-            <CardTitle className="text-xl">
-              <Amount value={soldeComptePro} />
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-0.5 text-xs text-[var(--muted-foreground)]">
-              {totalProvisions > 0 && (
-                <p>
-                  Provisions : <span className="text-red-400">-<Amount value={totalProvisions} /></span>
-                </p>
-              )}
-              <p>
-                Solde disponible :{" "}
-                <Amount value={soldeDisponible} style={{ color: "var(--brand-accent)" }} />
-              </p>
-              <p>
-                Salaire versable /6m :{" "}
-                <Amount
-                  value={salaireVersable6m}
-                  className={salaireVersable6m >= 0 ? "text-brand-accent" : "text-red-400"}
-                />
-              </p>
-              <p>Frais mensuels : <Amount value={fraisMensuels} /></p>
-              {soldeUpdatedAt && (
-                <p className="mt-1">
-                  MAJ : {new Date(soldeUpdatedAt).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}
-                </p>
-              )}
-              <p className="mt-0.5" style={{ fontSize: "11px", color: "var(--muted-foreground)" }}>
-                Synchronise via Qonto
-              </p>
+            <KpiCard
+              label="Heures de travail"
+              value={formatHeures(totalHeuresPeriod)}
+              footer={
+                <div className="flex flex-col gap-2">
+                  <Segmented
+                    label="Période des heures"
+                    value={sessionPeriod as "today" | "week" | "month"}
+                    onChange={(v) => setSessionPeriod(v)}
+                    options={[
+                      { value: "today", label: "Jour" },
+                      { value: "week", label: "Semaine" },
+                      { value: "month", label: "Mois" },
+                    ]}
+                  />
+                  <span>Reste sur devis en cours : {formatHeures(joursRestantsInfo.heures)}</span>
+                </div>
+              }
+            />
+          </KpiGrid>
+
+          <div className="grid gap-4 xl:grid-cols-2">
+            <Card className="xl:col-span-2">
+              <CardHeader>
+                <CardTitle>Chiffre d&apos;affaires mensuel</CardTitle>
+                <CardDescription>
+                  {selectedYear === "all" ? "Toutes les années" : selectedYear}
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <CaMensuelChart data={chartData} />
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Répartition CA par projet</CardTitle>
+                <CardAction>{yearSelect(donutCAYear, setDonutCAYear, "donut-ca-annee", "w-32")}</CardAction>
+              </CardHeader>
+              <CardContent>
+                <RepartitionCAChart data={donutCAData} />
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Répartition heures par projet</CardTitle>
+                <CardAction>{yearSelect(donutHeuresYear, setDonutHeuresYear, "donut-heures-annee", "w-32")}</CardAction>
+              </CardHeader>
+              <CardContent>
+                <RepartitionHeuresChart data={donutHeuresData} />
+              </CardContent>
+            </Card>
+
+            <Card className="xl:col-span-2">
+              <CardHeader>
+                <CardTitle>Évolution des heures</CardTitle>
+                <CardAction>
+                  <Select value={evoGranularity} onValueChange={(v) => { if (v) setEvoGranularity(v); }}>
+                    <SelectTrigger className="w-40">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="month">Par mois</SelectItem>
+                      <SelectItem value="week">Par semaine</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </CardAction>
+              </CardHeader>
+              <CardContent>
+                <EvolutionHeuresChart data={evolutionData} />
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+      )}
+
+      <SidePanel open={panel === "heures"} onOpenChange={(o) => setPanel(o ? "heures" : null)} title="Ajouter des heures">
+        <AddHeuresForm
+          projets={projetOptions}
+          onSaved={() => {
+            setPanel(null);
+            fetchData();
+          }}
+        />
+      </SidePanel>
+
+      <SidePanel open={panel === "devis"} onOpenChange={(o) => setPanel(o ? "devis" : null)} title="Créer un devis">
+        <CreateDevisForm
+          projets={projetOptions}
+          onSaved={() => {
+            setPanel(null);
+            fetchData();
+          }}
+        />
+      </SidePanel>
+
+      <DetailDialog
+        open={panel === "urssaf"}
+        onOpenChange={(o) => setPanel(o ? "urssaf" : null)}
+        title="Simuler mon URSSAF"
+        description="Montant net estimé après cotisations et impôts."
+      >
+        {hasTaux ? (
+          <div className="flex flex-col gap-4">
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="sim-brut">Montant brut (€)</Label>
+              <Input
+                id="sim-brut"
+                type="number"
+                inputMode="decimal"
+                min={0}
+                step="0.01"
+                value={simBrut}
+                onChange={(e) => setSimBrut(e.target.value)}
+              />
             </div>
-          </CardContent>
-        </Card>
+            <dl className="flex flex-col gap-2 rounded-xl border border-border p-4 text-sm">
+              <div className="flex justify-between"><dt className="text-muted-foreground">URSSAF ({(tauxUrssaf * 100).toFixed(1)} %)</dt><dd className="tabular-nums">−{formatEuro(simUrssaf, { decimales: true })}</dd></div>
+              <div className="flex justify-between"><dt className="text-muted-foreground">Impôts ({(tauxImpots * 100).toFixed(1)} %)</dt><dd className="tabular-nums">−{formatEuro(simImpots, { decimales: true })}</dd></div>
+              <div className="flex justify-between font-medium"><dt>Net</dt><dd className="tabular-nums">{formatEuro(simNet, { decimales: true })}</dd></div>
+            </dl>
+          </div>
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            Les taux URSSAF et impôts ne sont pas configurés. Ils se règlent dans Paramètres.
+          </p>
+        )}
+      </DetailDialog>
 
-        {/* Jours signes */}
-        <Card size="sm">
-          <CardHeader>
-            <CardDescription className="flex items-center gap-1.5">
-              <FileText className="size-3.5" />
-              Jours signes {CURRENT_YEAR}
-            </CardDescription>
-            <CardTitle className="text-xl">
-              {joursSignes}j
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-xs text-[var(--muted-foreground)]">
-              {(joursSignes * 8).toFixed(0)}h equivalentes
-            </p>
-            {tjmMoyenPondere && (
-              <Tooltip>
-                <TooltipTrigger
-                  render={
-                    <p className="mt-1 text-xs font-medium cursor-default" style={{ color: "var(--brand-accent)" }}>
-                      TJM moyen : <span className={isHidden ? "blur-sm select-none" : ""}>{tjmMoyenPondere.valeur} €/j</span>
-                    </p>
-                  }
-                />
-                <TooltipContent>
-                  Calcule sur {tjmMoyenPondere.nbDevis} devis signe{tjmMoyenPondere.nbDevis > 1 ? "s" : ""} — pondere par le nombre de jours
-                </TooltipContent>
-              </Tooltip>
-            )}
-            {joursRestantsInfo.nbDevisEnCours > 0 && (
-              joursRestantsInfo.jours < 0.05 ? (
-                <p className="mt-1 text-xs font-medium" style={{ color: "var(--brand-accent)" }}>
-                  Tout est realise ✓
-                </p>
-              ) : (
-                <>
-                  <p className="mt-1 text-xs font-medium" style={{ color: "var(--brand-accent)" }}>
-                    Jours restants : {joursRestantsInfo.jours.toFixed(1)} j
-                  </p>
-                  <p className="text-[11px] text-[var(--muted-foreground)]">
-                    soit {joursRestantsInfo.heures.toFixed(0)}h a facturer
-                  </p>
-                </>
-              )
-            )}
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* ══════════ Section 3 — Graphique CA mensuel ══════════ */}
-      <Card>
-        <CardHeader>
-          <CardTitle>
-            CA mensuel {selectedYear === "all" ? "— All time" : selectedYear}
-          </CardTitle>
-          <CardDescription>
-            {isCurrentYear
-              ? "Objectif vs CA reellement paye par mois"
-              : "CA paye par mois"}
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <CaMensuelChart data={chartData} />
-        </CardContent>
-      </Card>
-
-      {/* ══════════ Section 4 — Donuts côte à côte ══════════ */}
-      <div className="grid gap-6 lg:grid-cols-2">
-        {/* Donut CA */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Repartition CA par projet</CardTitle>
-            <CardAction>
-              <Select value={donutCAYear} onValueChange={(v) => { if (v) setDonutCAYear(v); }}>
-                <SelectTrigger size="sm" className="w-28">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {YEAR_OPTIONS.map((y) => (
-                    <SelectItem key={y} value={y}>
-                      {y === "all" ? "All time" : y}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </CardAction>
-          </CardHeader>
-          <CardContent>
-            <RepartitionCAChart data={donutCAData} />
-          </CardContent>
-        </Card>
-
-        {/* Donut heures */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Repartition heures par projet</CardTitle>
-            <CardAction>
-              <Select value={donutHeuresYear} onValueChange={(v) => { if (v) setDonutHeuresYear(v); }}>
-                <SelectTrigger size="sm" className="w-28">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {YEAR_OPTIONS.map((y) => (
-                    <SelectItem key={y} value={y}>
-                      {y === "all" ? "All time" : y}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </CardAction>
-          </CardHeader>
-          <CardContent>
-            <RepartitionHeuresChart data={donutHeuresData} />
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* ══════════ Section 5 — Courbe evolution heures ══════════ */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Evolution des heures</CardTitle>
-          <CardAction>
-            <Select value={evoGranularity} onValueChange={(v) => { if (v) setEvoGranularity(v); }}>
-              <SelectTrigger size="sm" className="w-32">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="month">Par mois</SelectItem>
-                <SelectItem value="week">Par semaine</SelectItem>
-              </SelectContent>
-            </Select>
-          </CardAction>
-        </CardHeader>
-        <CardContent>
-          <EvolutionHeuresChart data={evolutionData} />
-        </CardContent>
-      </Card>
-    </div>
+      <DetailDialog
+        open={panel === "salaire"}
+        onOpenChange={(o) => setPanel(o ? "salaire" : null)}
+        title="Salaire mensuel net"
+        description={netPeriod.label}
+      >
+        <dl className="flex flex-col gap-2 text-sm">
+          <div className="flex justify-between"><dt className="text-muted-foreground">Réel ({netReel ? `${netReel.mois} mois` : "—"})</dt><dd className="tabular-nums">{netReel ? <Amount value={netReel.montant} /> : "—"}</dd></div>
+          <div className="flex justify-between"><dt className="text-muted-foreground">À venir (jusqu&apos;à {netAVenir?.dernierMoisLabel ?? "—"})</dt><dd className="tabular-nums">{netAVenir ? <Amount value={netAVenir.montant} /> : "—"}</dd></div>
+          <div className="flex justify-between"><dt className="text-muted-foreground">Moyenne de l&apos;année</dt><dd className="tabular-nums">{netAnneeComplete !== null ? <Amount value={netAnneeComplete} /> : "—"}</dd></div>
+        </dl>
+      </DetailDialog>
+    </>
   );
 }
