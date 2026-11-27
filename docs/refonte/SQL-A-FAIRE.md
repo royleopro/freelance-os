@@ -6,7 +6,7 @@ Rappel : changements additifs, rétrocompatibles, idempotents. La base est parta
 
 | Lot | Fichier | Statut |
 |---|---|---|
-| 9 | `supabase/20261127-regime-impot-par-annee.sql` | ⏳ à exécuter (en attente de confirmation de Léo) |
+| 9 | `supabase/20261127-regime-impot-par-annee.sql` | ⏸️ reporté par Léo (non exécuté, à reprendre plus tard) |
 
 ## Changement prévu : régime d'impôt par année (lot 9)
 

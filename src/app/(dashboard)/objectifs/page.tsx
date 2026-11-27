@@ -4,23 +4,24 @@ import { useEffect, useState, useCallback, useMemo } from "react";
 import { createClient } from "@/lib/supabase/client";
 import type { Objectif, Parametre, TransactionCA } from "@/lib/types";
 import { formatEuro } from "@/lib/format";
+import { Amount } from "@/components/amount";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState, ErrorState } from "@/components/states";
 import { PageHeader } from "@/components/layout/page-header";
 import { KpiGrid, KpiCard } from "@/components/kpi-card";
+import { SidePanel } from "@/components/side-panel";
+import { DetailDialog } from "@/components/detail-dialog";
+import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Eye, Pencil, Target } from "lucide-react";
 import { toast } from "sonner";
-import { CheckCircle2, Target } from "lucide-react";
-import { cn } from "@/lib/utils";
 
-const MOIS_LABELS = [
-  "Janvier", "Février", "Mars", "Avril", "Mai", "Juin",
-  "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre",
-];
-
+const MOIS = ["Janvier", "Février", "Mars", "Avril", "Mai", "Juin", "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre"];
+const MOIS_COURT = ["Jan", "Fév", "Mar", "Avr", "Mai", "Juin", "Juil", "Août", "Sep", "Oct", "Nov", "Déc"];
 const YEARS = [2024, 2025, 2026, 2027];
 
 interface ObjectifRow {
@@ -45,6 +46,9 @@ export default function ObjectifsPage() {
   const [objectifs, setObjectifs] = useState<ObjectifRow[]>([]);
   const [transactions, setTransactions] = useState<TransactionCA[]>([]);
   const [parametres, setParametres] = useState<Parametre[]>([]);
+  const [panelOpen, setPanelOpen] = useState(false);
+  const [detailOpen, setDetailOpen] = useState(false);
+  const [hasObjectifs, setHasObjectifs] = useState(false);
 
   const fetchData = useCallback(async () => {
     setLoading(true);
@@ -67,9 +71,9 @@ export default function ObjectifsPage() {
         return;
       }
       const dbObjectifs = (objectifsRes.data as Objectif[]) ?? [];
-      // Mois = 0 représente l'objectif annuel global
       const annuel = dbObjectifs.find((o) => o.mois === 0);
       setObjectifCaAnnuel(annuel ? String(annuel.ca_cible) : "");
+      setHasObjectifs(dbObjectifs.some((o) => o.mois !== 0));
       const rows: ObjectifRow[] = [];
       for (let m = 1; m <= 12; m++) {
         const existing = dbObjectifs.find((o) => o.mois === m);
@@ -91,7 +95,13 @@ export default function ObjectifsPage() {
   }, [selectedYear]);
 
   useEffect(() => {
-    fetchData();
+    let active = true;
+    queueMicrotask(() => {
+      if (active) fetchData();
+    });
+    return () => {
+      active = false;
+    };
   }, [fetchData]);
 
   function updateObjectif(index: number, field: "tjm_cible" | "ca_cible", value: string) {
@@ -113,6 +123,28 @@ export default function ObjectifsPage() {
     toast.success(`Répartition : ${formatEuro(parMois)} / mois`);
   }
 
+  async function partirDeLAnneePrecedente() {
+    const { data, error: err } = await createClient()
+      .from("objectifs")
+      .select("*")
+      .eq("annee", selectedYear - 1)
+      .order("mois", { ascending: true });
+    if (err || !data || data.length === 0) {
+      toast.error(`Aucun objectif en ${selectedYear - 1}`);
+      return;
+    }
+    const rows = (data as Objectif[]).filter((o) => o.mois !== 0);
+    const annuel = (data as Objectif[]).find((o) => o.mois === 0);
+    setObjectifCaAnnuel(annuel ? String(annuel.ca_cible) : "");
+    setObjectifs(
+      Array.from({ length: 12 }, (_, i) => {
+        const src = rows.find((o) => o.mois === i + 1);
+        return { mois: i + 1, tjm_cible: src ? String(src.tjm_cible) : "450", ca_cible: src ? String(src.ca_cible) : "" };
+      })
+    );
+    setPanelOpen(true);
+  }
+
   function handleAnnuelBlur() {
     const annuel = parseFloat(objectifCaAnnuel) || 0;
     if (annuel <= 0) return;
@@ -131,25 +163,18 @@ export default function ObjectifsPage() {
       const jours = tjm > 0 ? Math.round((ca / tjm) * 10) / 10 : 0;
       return { annee: selectedYear, mois: o.mois, tjm_cible: tjm, ca_cible: ca, jours_cibles: jours };
     });
-    const annuelRow = {
-      annee: selectedYear,
-      mois: 0,
-      tjm_cible: 0,
-      ca_cible: parseFloat(objectifCaAnnuel) || 0,
-      jours_cibles: 0,
-    };
-    const { error: err } = await createClient()
-      .from("objectifs")
-      .upsert([annuelRow, ...monthlyRows], { onConflict: "annee,mois" });
+    const annuelRow = { annee: selectedYear, mois: 0, tjm_cible: 0, ca_cible: parseFloat(objectifCaAnnuel) || 0, jours_cibles: 0 };
+    const { error: err } = await createClient().from("objectifs").upsert([annuelRow, ...monthlyRows], { onConflict: "annee,mois" });
     if (err) toast.error("Erreur de sauvegarde", { description: err.message });
-    else toast.success("Objectifs sauvegardés");
+    else {
+      toast.success("Objectifs sauvegardés");
+      setPanelOpen(false);
+      fetchData();
+    }
     setSaving(false);
   }
 
-  const totalMensuel = useMemo(
-    () => objectifs.reduce((sum, o) => sum + (parseFloat(o.ca_cible) || 0), 0),
-    [objectifs]
-  );
+  const totalMensuel = useMemo(() => objectifs.reduce((sum, o) => sum + (parseFloat(o.ca_cible) || 0), 0), [objectifs]);
 
   const caRealiseParMois = useMemo(() => {
     const map: Record<number, number> = {};
@@ -162,34 +187,25 @@ export default function ObjectifsPage() {
   }, [transactions]);
 
   const objectifAnnuelNum = parseFloat(objectifCaAnnuel) || 0;
-  const ecartAnnuel = totalMensuel - objectifAnnuelNum;
-  const estEquilibre = objectifAnnuelNum > 0 && Math.abs(ecartAnnuel) < 1;
-
   const joursCiblesTotal = objectifs.reduce((s, o) => s + computeJours(o.ca_cible, o.tjm_cible), 0);
   const tjmMoyen = joursCiblesTotal > 0 ? totalMensuel / joursCiblesTotal : 0;
-
-  // Salaire net cible : CA annuel après URSSAF et impôts, ramené au mois (même logique que le Dashboard)
   const tauxUrssaf = parseFloat(parametres.find((p) => p.cle === "taux_urssaf")?.valeur ?? "") || 0;
   const tauxImpots = parseFloat(parametres.find((p) => p.cle === "taux_impots")?.valeur ?? "") || 0;
   const salaireNetCible = (objectifAnnuelNum * (1 - tauxUrssaf - tauxImpots)) / 12;
 
-  const pageActions = [
-    { label: saving ? "Enregistrement…" : "Sauvegarder", onSelect: saveObjectifs },
-  ];
+  const chartData = objectifs.map((o) => ({
+    label: MOIS_COURT[o.mois - 1],
+    "CA cible": Math.round(parseFloat(o.ca_cible) || 0),
+    "CA réalisé": Math.round(caRealiseParMois[o.mois] ?? 0),
+  }));
+
+  const pageActions = [{ label: "Modifier les objectifs", icon: Pencil, onSelect: () => setPanelOpen(true) }];
 
   const yearFilter = (
-    <Select
-      value={String(selectedYear)}
-      items={YEARS.map((y) => ({ value: String(y), label: String(y) }))}
-      onValueChange={(v) => setSelectedYear(Number(v))}
-    >
-      <SelectTrigger className="w-36" aria-label="Année">
-        <SelectValue />
-      </SelectTrigger>
+    <Select value={String(selectedYear)} items={YEARS.map((y) => ({ value: String(y), label: String(y) }))} onValueChange={(v) => setSelectedYear(Number(v))}>
+      <SelectTrigger className="w-36" aria-label="Année"><SelectValue /></SelectTrigger>
       <SelectContent>
-        {YEARS.map((y) => (
-          <SelectItem key={y} value={String(y)}>{y}</SelectItem>
-        ))}
+        {YEARS.map((y) => <SelectItem key={y} value={String(y)}>{y}</SelectItem>)}
       </SelectContent>
     </Select>
   );
@@ -217,166 +233,137 @@ export default function ObjectifsPage() {
     );
   }
 
+  const editor = (
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor="obj-annuel">Objectif CA annuel {selectedYear} (€)</Label>
+        <div className="flex flex-wrap items-center gap-2">
+          <Input id="obj-annuel" type="number" min="0" step="1000" className="w-full sm:w-48" placeholder="Ex : 60000" value={objectifCaAnnuel} onChange={(e) => setObjectifCaAnnuel(e.target.value)} onBlur={handleAnnuelBlur} />
+          <Button variant="outline" onClick={repartirSurDouzeMois}>Répartir sur 12 mois</Button>
+        </div>
+      </div>
+      <div className="overflow-hidden rounded-xl border border-border">
+        <table className="w-full text-sm">
+          <thead className="bg-secondary text-left text-muted-foreground">
+            <tr>
+              <th className="px-3 py-2 font-normal">Mois</th>
+              <th className="px-3 py-2 text-right font-normal">Jours</th>
+              <th className="px-3 py-2 font-normal">TJM</th>
+              <th className="px-3 py-2 font-normal">CA cible</th>
+            </tr>
+          </thead>
+          <tbody>
+            {objectifs.map((o, i) => (
+              <tr key={o.mois} className="border-t border-border">
+                <td className="px-3 py-2">{MOIS[o.mois - 1]}</td>
+                <td className="px-3 py-2 text-right tabular-nums text-muted-foreground">{computeJours(o.ca_cible, o.tjm_cible) || "—"}</td>
+                <td className="px-3 py-2"><Input type="number" min="0" step="10" className="w-24" aria-label={`TJM ${MOIS[o.mois - 1]}`} value={o.tjm_cible} onChange={(e) => updateObjectif(i, "tjm_cible", e.target.value)} /></td>
+                <td className="px-3 py-2"><Input type="number" min="0" step="100" className="w-28" aria-label={`CA cible ${MOIS[o.mois - 1]}`} value={o.ca_cible} onChange={(e) => updateObjectif(i, "ca_cible", e.target.value)} /></td>
+              </tr>
+            ))}
+          </tbody>
+          <tfoot className="border-t border-border font-medium">
+            <tr>
+              <td className="px-3 py-2">Total</td>
+              <td />
+              <td />
+              <td className="px-3 py-2 tabular-nums">{formatEuro(totalMensuel)}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+      <div className="flex justify-end">
+        <Button onClick={saveObjectifs} disabled={saving}>{saving ? "Enregistrement…" : "Enregistrer"}</Button>
+      </div>
+    </div>
+  );
+
+  if (!hasObjectifs && objectifAnnuelNum === 0) {
+    return (
+      <>
+        <PageHeader title="Objectifs" filters={yearFilter} filtersSummary={String(selectedYear)} actions={pageActions} />
+        <EmptyState
+          icon={Target}
+          title={`Pas encore d'objectifs ${selectedYear}`}
+          description="Définissez un TJM et un nombre de jours par mois. Le CA cible, le salaire net cible et la ligne d'objectif de vos statistiques en découlent."
+          action={
+            <div className="flex flex-wrap justify-center gap-2">
+              <Button onClick={partirDeLAnneePrecedente} variant="outline">Partir des objectifs {selectedYear - 1}</Button>
+              <Button onClick={() => setPanelOpen(true)}>Définir l&apos;année</Button>
+            </div>
+          }
+        />
+        <SidePanel open={panelOpen} onOpenChange={setPanelOpen} title={`Objectifs ${selectedYear}`} description="Modifiez toute l'année d'un coup. Rien n'est enregistré avant « Enregistrer ».">
+          {editor}
+        </SidePanel>
+      </>
+    );
+  }
+
   return (
     <>
-      <PageHeader
-        title="Objectifs"
-        filters={yearFilter}
-        filtersSummary={String(selectedYear)}
-        actions={pageActions}
-      />
+      <PageHeader title="Objectifs" filters={yearFilter} filtersSummary={String(selectedYear)} actions={pageActions} />
 
       <div className="flex flex-col gap-6">
         <KpiGrid>
-          <KpiCard label="CA cible" value={formatEuro(objectifAnnuelNum)} footer={<span>Objectif annuel {selectedYear}</span>} />
+          <KpiCard label="CA cible" value={<Amount value={objectifAnnuelNum} />} footer={<span>Objectif annuel {selectedYear}</span>} />
           <KpiCard label="Jours cibles" value={`${Math.round(joursCiblesTotal * 10) / 10} j`} footer={<span>CA ÷ TJM, sur 12 mois</span>} />
-          <KpiCard label="TJM cible moyen" value={tjmMoyen > 0 ? formatEuro(tjmMoyen) : "—"} footer={<span>Pondéré par les mois</span>} />
-          <KpiCard
-            label="Salaire net cible"
-            value={objectifAnnuelNum > 0 ? formatEuro(salaireNetCible) : "—"}
-            footer={<span>Par mois, après URSSAF et impôts</span>}
-          />
+          <KpiCard label="TJM cible moyen" value={tjmMoyen > 0 ? <Amount value={tjmMoyen} /> : "—"} footer={<span>Pondéré par les mois</span>} />
+          <KpiCard label="Salaire net cible" value={objectifAnnuelNum > 0 ? <Amount value={salaireNetCible} /> : "—"} footer={<span>Par mois, après URSSAF et impôts</span>} />
         </KpiGrid>
 
         <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Target className="size-4" aria-hidden />
-              Objectif CA annuel {selectedYear}
-            </CardTitle>
-            <CardDescription>Définissez l&apos;objectif annuel, puis répartissez-le sur 12 mois.</CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-3">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-              <div className="flex items-center gap-2">
-                <Input
-                  type="number"
-                  min="0"
-                  step="1000"
-                  className="w-full sm:w-48"
-                  aria-label="Objectif CA annuel"
-                  placeholder="Ex : 60000"
-                  value={objectifCaAnnuel}
-                  onChange={(e) => setObjectifCaAnnuel(e.target.value)}
-                  onBlur={handleAnnuelBlur}
-                />
-              </div>
-              <Button variant="outline" onClick={repartirSurDouzeMois}>Répartir sur 12 mois</Button>
+          <CardHeader className="flex-row items-start justify-between gap-3">
+            <div>
+              <CardTitle className="font-heading text-xl font-medium">Objectifs mensuels {selectedYear}</CardTitle>
+              <CardDescription>CA cible de chaque mois (jours × TJM) et CA payé à ce jour.</CardDescription>
             </div>
-
-            {objectifAnnuelNum > 0 ? (
-              <div className="flex flex-wrap items-center gap-2 text-sm">
-                <span className="text-muted-foreground">Total mensuel : {formatEuro(totalMensuel)}</span>
-                {estEquilibre ? (
-                  <span className="flex items-center gap-1 text-success">
-                    <CheckCircle2 className="size-3.5" aria-hidden /> Équilibré
-                  </span>
-                ) : (
-                  <span className="text-warning">
-                    Écart : {ecartAnnuel >= 0 ? "+" : ""}{formatEuro(ecartAnnuel)} — ajustez les mois pour équilibrer
-                  </span>
-                )}
-              </div>
-            ) : (
-              <EmptyState title="Pas encore d'objectif" description="Saisissez un objectif annuel pour calculer la répartition." />
-            )}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Détail mensuel</CardTitle>
-            <CardDescription>Les jours cibles se calculent automatiquement (CA ÷ TJM).</CardDescription>
+            <Button variant="ghost" size="icon" aria-label="Voir le détail mensuel" onClick={() => setDetailOpen(true)}>
+              <Eye />
+            </Button>
           </CardHeader>
-          <CardContent>
-            {/* Bureau : tableau */}
-            <div className="hidden overflow-hidden rounded-xl border border-border desk:block">
-              <table className="w-full text-sm">
-                <thead className="bg-secondary text-left text-muted-foreground">
-                  <tr>
-                    <th className="px-4 py-3 font-normal">Mois</th>
-                    <th className="px-4 py-3 font-normal">TJM cible</th>
-                    <th className="px-4 py-3 font-normal">CA cible</th>
-                    <th className="px-4 py-3 text-right font-normal">Jours cibles</th>
-                    <th className="px-4 py-3 text-right font-normal">CA réalisé</th>
-                    <th className="px-4 py-3 text-right font-normal">Écart</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {objectifs.map((o, i) => {
-                    const jours = computeJours(o.ca_cible, o.tjm_cible);
-                    const ca = parseFloat(o.ca_cible) || 0;
-                    const realise = caRealiseParMois[o.mois] ?? 0;
-                    const ecart = realise - ca;
-                    return (
-                      <tr key={o.mois} className="border-t border-border">
-                        <td className="px-4 py-2 font-medium">{MOIS_LABELS[o.mois - 1]}</td>
-                        <td className="px-4 py-2">
-                          <Input type="number" min="0" step="10" className="w-28" aria-label={`TJM cible ${MOIS_LABELS[o.mois - 1]}`} value={o.tjm_cible} onChange={(e) => updateObjectif(i, "tjm_cible", e.target.value)} />
-                        </td>
-                        <td className="px-4 py-2">
-                          <Input type="number" min="0" step="100" className="w-32" aria-label={`CA cible ${MOIS_LABELS[o.mois - 1]}`} value={o.ca_cible} onChange={(e) => updateObjectif(i, "ca_cible", e.target.value)} />
-                        </td>
-                        <td className="px-4 py-2 text-right tabular-nums text-muted-foreground">{jours > 0 ? `${jours} j` : "—"}</td>
-                        <td className="px-4 py-2 text-right tabular-nums">{formatEuro(realise)}</td>
-                        <td className={cn("px-4 py-2 text-right tabular-nums", ca > 0 && (ecart >= 0 ? "text-success" : "text-destructive"))}>
-                          {ca > 0 ? `${ecart >= 0 ? "+" : ""}${formatEuro(ecart)}` : "—"}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-                <tfoot className="border-t border-border font-medium">
-                  <tr>
-                    <td className="px-4 py-3">Total</td>
-                    <td />
-                    <td className="px-4 py-3 tabular-nums">{formatEuro(totalMensuel)}</td>
-                    <td />
-                    <td className="px-4 py-3 text-right tabular-nums">{formatEuro(Object.values(caRealiseParMois).reduce((s, v) => s + v, 0))}</td>
-                    <td />
-                  </tr>
-                </tfoot>
-              </table>
-            </div>
-
-            {/* Mobile et tablette : une carte par mois */}
-            <ul className="flex flex-col gap-3 desk:hidden">
-              {objectifs.map((o, i) => {
-                const jours = computeJours(o.ca_cible, o.tjm_cible);
-                const ca = parseFloat(o.ca_cible) || 0;
-                const realise = caRealiseParMois[o.mois] ?? 0;
-                const ecart = realise - ca;
-                return (
-                  <li key={o.mois} className="flex flex-col gap-3 rounded-xl border border-border p-4">
-                    <div className="flex items-center justify-between gap-3">
-                      <span className="font-heading font-medium">{MOIS_LABELS[o.mois - 1]}</span>
-                      <span className="text-sm tabular-nums text-muted-foreground">{jours > 0 ? `${jours} j` : "—"}</span>
-                    </div>
-                    <div className="grid grid-cols-2 gap-3">
-                      <label className="flex flex-col gap-1.5 text-sm">
-                        <span className="text-muted-foreground">CA cible (€)</span>
-                        <Input type="number" min="0" step="100" value={o.ca_cible} onChange={(e) => updateObjectif(i, "ca_cible", e.target.value)} />
-                      </label>
-                      <label className="flex flex-col gap-1.5 text-sm">
-                        <span className="text-muted-foreground">TJM cible (€)</span>
-                        <Input type="number" min="0" step="10" value={o.tjm_cible} onChange={(e) => updateObjectif(i, "tjm_cible", e.target.value)} />
-                      </label>
-                    </div>
-                    <dl className="grid grid-cols-2 gap-2 text-sm">
-                      <dt className="text-muted-foreground">Réalisé</dt>
-                      <dd className="text-right tabular-nums">{formatEuro(realise)}</dd>
-                      <dt className="text-muted-foreground">Écart</dt>
-                      <dd className={cn("text-right tabular-nums", ca > 0 && (ecart >= 0 ? "text-success" : "text-destructive"))}>
-                        {ca > 0 ? `${ecart >= 0 ? "+" : ""}${formatEuro(ecart)}` : "—"}
-                      </dd>
-                    </dl>
-                  </li>
-                );
-              })}
-            </ul>
+          <CardContent className="h-72">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={chartData}>
+                <CartesianGrid vertical={false} stroke="var(--border)" />
+                <XAxis dataKey="label" tick={{ fill: "var(--muted-foreground)", fontSize: 12 }} axisLine={false} tickLine={false} />
+                <YAxis tick={{ fill: "var(--muted-foreground)", fontSize: 12 }} axisLine={false} tickLine={false} />
+                <Tooltip cursor={{ fill: "var(--secondary)" }} formatter={(v) => formatEuro(Number(v))} contentStyle={{ background: "var(--popover)", border: "1px solid var(--border)", borderRadius: 8 }} />
+                <Legend wrapperStyle={{ fontSize: 12, color: "var(--muted-foreground)" }} />
+                <Bar dataKey="CA cible" fill="var(--secondary-hover)" radius={4} />
+                <Bar dataKey="CA réalisé" fill="var(--chart-1)" radius={4} />
+              </BarChart>
+            </ResponsiveContainer>
           </CardContent>
         </Card>
       </div>
+
+      <SidePanel open={panelOpen} onOpenChange={setPanelOpen} title={`Objectifs ${selectedYear}`} description="Modifiez toute l'année d'un coup. Rien n'est enregistré avant « Enregistrer ».">
+        {editor}
+      </SidePanel>
+
+      <DetailDialog open={detailOpen} onOpenChange={setDetailOpen} title="Détail mensuel" description={`${selectedYear} · CA cible et réalisé par mois`}>
+        <table className="w-full text-sm">
+          <thead className="text-left text-muted-foreground">
+            <tr><th className="py-2 font-normal">Mois</th><th className="py-2 text-right font-normal">CA cible</th><th className="py-2 text-right font-normal">Réalisé</th><th className="py-2 text-right font-normal">Écart</th></tr>
+          </thead>
+          <tbody>
+            {objectifs.map((o) => {
+              const ca = parseFloat(o.ca_cible) || 0;
+              const realise = caRealiseParMois[o.mois] ?? 0;
+              const ecart = realise - ca;
+              return (
+                <tr key={o.mois} className="border-t border-border">
+                  <td className="py-2">{MOIS[o.mois - 1]}</td>
+                  <td className="py-2 text-right tabular-nums">{formatEuro(ca)}</td>
+                  <td className="py-2 text-right tabular-nums">{formatEuro(realise)}</td>
+                  <td className={`py-2 text-right tabular-nums ${ca > 0 ? (ecart >= 0 ? "text-success" : "text-destructive") : ""}`}>{ca > 0 ? `${ecart >= 0 ? "+" : ""}${formatEuro(ecart)}` : "—"}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </DetailDialog>
     </>
   );
 }
