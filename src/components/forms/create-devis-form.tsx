@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
-import type { DevisStatut } from "@/lib/types";
+import type { Devis, DevisStatut } from "@/lib/types";
 import { DatePicker } from "@/components/date-picker";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -24,27 +24,35 @@ function todayIso() {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
-/** Formulaire « Créer un devis » — partagé (Dashboard, Devis, Projets). */
+/**
+ * Formulaire devis — partagé (Dashboard, Devis, Projets).
+ * - Sans `devis` : création.
+ * - Avec `devis` : modification (+ bouton supprimer si `onDelete`).
+ */
 export function CreateDevisForm({
   projets,
   defaultProjetId,
+  devis,
   onSaved,
+  onDelete,
   className,
 }: {
   projets: ProjetOption[];
   defaultProjetId?: string;
+  devis?: Devis | null;
   onSaved: () => void;
+  onDelete?: () => void;
   className?: string;
 }) {
-  const [projetId, setProjetId] = useState(defaultProjetId ?? "");
-  const [libelle, setLibelle] = useState("");
-  const [montant, setMontant] = useState("");
-  const [joursSignes, setJoursSignes] = useState("");
-  const [baseJournee, setBaseJournee] = useState("7");
-  const [statut, setStatut] = useState<DevisStatut>("signe");
-  const [dateSignature, setDateSignature] = useState(todayIso());
-  const [dateDebut, setDateDebut] = useState("");
-  const [dateFin, setDateFin] = useState("");
+  const [projetId, setProjetId] = useState(devis?.projet_id ?? defaultProjetId ?? "");
+  const [libelle, setLibelle] = useState(devis?.libelle ?? "");
+  const [montant, setMontant] = useState(devis ? String(devis.montant_total) : "");
+  const [joursSignes, setJoursSignes] = useState(devis ? String(devis.jours_signes ?? "") : "");
+  const [baseJournee, setBaseJournee] = useState(String(devis?.base_journee ?? 7));
+  const [statut, setStatut] = useState<DevisStatut>(devis?.statut ?? "signe");
+  const [dateSignature, setDateSignature] = useState(devis?.date_signature ?? todayIso());
+  const [dateDebut, setDateDebut] = useState(devis?.date_debut ?? "");
+  const [dateFin, setDateFin] = useState(devis?.date_fin ?? "");
   const [saving, setSaving] = useState(false);
 
   const canSubmit = Boolean(projetId && libelle.trim() && montant) && !saving;
@@ -53,7 +61,7 @@ export function CreateDevisForm({
     e.preventDefault();
     if (!canSubmit) return;
     setSaving(true);
-    const { error } = await createClient().from("devis").insert({
+    const payload = {
       projet_id: projetId,
       libelle: libelle.trim(),
       montant_total: parseFloat(montant),
@@ -63,16 +71,22 @@ export function CreateDevisForm({
       date_signature: statut === "signe" ? dateSignature : null,
       date_debut: dateDebut || null,
       date_fin: dateFin || null,
-    });
+    };
+    const supabase = createClient();
+    const { error } = devis
+      ? await supabase.from("devis").update(payload).eq("id", devis.id)
+      : await supabase.from("devis").insert(payload);
     setSaving(false);
     if (error) {
-      toast.error("Erreur", { description: "Impossible de créer le devis." });
+      toast.error("Erreur", { description: devis ? "Impossible de modifier le devis." : "Impossible de créer le devis." });
       return;
     }
-    toast.success("Devis créé");
-    setLibelle("");
-    setMontant("");
-    setJoursSignes("");
+    toast.success(devis ? "Devis modifié" : "Devis créé");
+    if (!devis) {
+      setLibelle("");
+      setMontant("");
+      setJoursSignes("");
+    }
     onSaved();
   }
 
@@ -150,9 +164,16 @@ export function CreateDevisForm({
         </div>
       </div>
 
-      <div className="flex justify-end">
+      <div className="flex items-center justify-between gap-2 pt-2">
+        {devis && onDelete ? (
+          <Button type="button" variant="ghost" className="text-destructive hover:text-destructive" onClick={onDelete}>
+            Supprimer
+          </Button>
+        ) : (
+          <span />
+        )}
         <Button type="submit" disabled={!canSubmit}>
-          {saving ? "Enregistrement…" : "Créer le devis"}
+          {saving ? "Enregistrement…" : devis ? "Enregistrer" : "Créer le devis"}
         </Button>
       </div>
     </form>
