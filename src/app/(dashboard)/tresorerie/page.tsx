@@ -14,7 +14,8 @@ import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "sonner";
-import { Area, AreaChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { cn } from "@/lib/utils";
+import { Area, AreaChart, Cell, CartesianGrid, Pie, PieChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Landmark, Plus, RefreshCw, Trash2 } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { KpiGrid, KpiCard } from "@/components/kpi-card";
@@ -429,6 +430,19 @@ export default function TresoreriePage() {
   const tresorerieInsuffisante = salaireMaxViable <= 0;
   const salaireDepasse = !tresorerieInsuffisante && salaireSimuleNum > 0 && salaireSimuleNum > salaireMaxViable;
 
+  const categoriesFrais = useMemo(() => {
+    const map = new Map<string, { name: string; value: number; noms: string[] }>();
+    for (const a of abonnements) {
+      if (!a.actif) continue;
+      const nom = a.categorie || "Divers";
+      const cur = map.get(nom) ?? { name: nom, value: 0, noms: [] };
+      cur.value += coutMensuel(a);
+      cur.noms.push(a.nom || "Sans nom");
+      map.set(nom, cur);
+    }
+    return [...map.values()].sort((x, y) => y.value - x.value);
+  }, [abonnements]);
+
   // ───── Encaissements à venir (paiements non payés, tous projets) ─────
   const aujourdhui = new Date().toISOString().split("T")[0];
   const encaissements = useMemo(
@@ -556,6 +570,14 @@ export default function TresoreriePage() {
               </AreaChart>
             </ResponsiveContainer>
           </CardContent>
+            <ul className="flex flex-wrap gap-2 px-6 pb-6 text-sm">
+              <li className="rounded-lg bg-secondary px-3 py-1.5">Solde de départ <span className="font-mono tabular-nums"><Amount value={projectionData[0]?.soldeDebut ?? 0} /></span></li>
+              {(() => {
+                const bas = projectionData.reduce((m, p) => (p.soldeFin < m.soldeFin ? p : m), projectionData[0]);
+                return <li className="rounded-lg bg-secondary px-3 py-1.5">Point bas <span className={cn("font-mono tabular-nums", (bas?.soldeFin ?? 0) < 0 && "text-destructive")}><Amount value={bas?.soldeFin ?? 0} /></span> en {bas?.label}</li>;
+              })()}
+              <li className="rounded-lg bg-secondary px-3 py-1.5">Solde dans 12 mois <span className={cn("font-mono tabular-nums", (projectionData[projectionData.length - 1]?.soldeFin ?? 0) < 0 && "text-destructive")}><Amount value={projectionData[projectionData.length - 1]?.soldeFin ?? 0} /></span></li>
+            </ul>
         </Card>
 
         <Card>
@@ -579,23 +601,62 @@ export default function TresoreriePage() {
             {encFiltres.length === 0 ? (
               <EmptyState title="Aucun encaissement à venir" description="Tous les paiements sont encaissés, ou aucun ne correspond aux filtres." />
             ) : (
-              <ul className="flex flex-col divide-y divide-border rounded-xl border border-border">
-                {encFiltres.map((e) => (
-                  <li key={e.id} className="flex flex-wrap items-center gap-3 p-3 text-sm">
-                    <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                      <span className="truncate font-medium">{projetNoms[e.projet_id] ?? "Projet"}</span>
-                      <span className="truncate text-xs text-muted-foreground">
-                        {e.libelle || "Paiement"} · {new Date(e.date).toLocaleDateString("fr-FR")}{e.retard ? " · en retard" : ""}
+              <div className="flex flex-col">
+                {(() => {
+                  const retard = encFiltres.filter((e) => e.retard);
+                  const reste = encFiltres.filter((e) => !e.retard);
+                  const groupes = new Map<string, typeof encFiltres>();
+                  for (const e of reste) {
+                    const cle = e.date.slice(0, 7);
+                    groupes.set(cle, [...(groupes.get(cle) ?? []), e]);
+                  }
+                  const ligne = (e: (typeof encFiltres)[number]) => (
+                    <li key={e.id} className="flex flex-wrap items-center gap-3 py-3 text-sm">
+                      <button
+                        type="button"
+                        onClick={() => avancerStatut(e.id, e.statut)}
+                        aria-label={`Passer au statut suivant : ${e.statut === "signe" ? "facturé" : "encaissé"}`}
+                        className={cn("inline-flex h-8 items-center gap-1 rounded-full px-3 text-xs font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50", e.statut === "signe" ? "bg-warning/20 text-warning" : "bg-chart-2/20 text-chart-2")}
+                      >
+                        {e.statut === "signe" ? "Signé" : "Facturé"} <span aria-hidden>›</span>
+                      </button>
+                      <span className="flex min-w-0 items-center gap-2">
+                        <span className="size-2 shrink-0 rounded-full bg-primary" aria-hidden />
+                        <span className="truncate">{projetNoms[e.projet_id] ?? "Projet"}</span>
                       </span>
-                    </div>
-                    <span className="tabular-nums"><Amount value={e.montant} /></span>
-                    <Badge variant={e.statut === "signe" ? "outline" : "secondary"}>{e.statut === "signe" ? "Signé" : "Facturé"}</Badge>
-                    <Button variant="secondary" size="sm" onClick={() => avancerStatut(e.id, e.statut)}>
-                      {e.statut === "signe" ? "Marquer facturé" : "Marquer encaissé"}
-                    </Button>
-                  </li>
-                ))}
-              </ul>
+                      <span className="flex min-w-0 flex-1 flex-col">
+                        <span className="truncate">{e.libelle || "Paiement"}</span>
+                        <span className="truncate text-xs text-muted-foreground">Hors devis</span>
+                      </span>
+                      {e.retard && <Badge variant="destructive">En retard</Badge>}
+                      <span className="text-xs tabular-nums text-muted-foreground">{new Date(e.date).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" })}</span>
+                      <span className="w-24 text-right tabular-nums font-medium"><Amount value={e.montant} /></span>
+                    </li>
+                  );
+                  return (
+                    <>
+                      {retard.length > 0 && (
+                        <section className="flex flex-col">
+                          <header className="flex items-center justify-between py-2 text-sm">
+                            <span className="text-destructive">En retard</span>
+                            <span className="tabular-nums text-destructive"><Amount value={retard.reduce((t, e) => t + e.montant, 0)} /></span>
+                          </header>
+                          <ul className="flex flex-col divide-y divide-border">{retard.map(ligne)}</ul>
+                        </section>
+                      )}
+                      {[...groupes.entries()].map(([cle, items]) => (
+                        <section key={cle} className="flex flex-col">
+                          <header className="flex items-center justify-between py-2 text-sm text-muted-foreground">
+                            <span className="capitalize">{new Date(cle + "-01T00:00:00").toLocaleDateString("fr-FR", { month: "long", year: "numeric" })}</span>
+                            <span className="tabular-nums text-foreground"><Amount value={items.reduce((t, e) => t + e.montant, 0)} /></span>
+                          </header>
+                          <ul className="flex flex-col divide-y divide-border">{items.map(ligne)}</ul>
+                        </section>
+                      ))}
+                    </>
+                  );
+                })()}
+              </div>
             )}
           </CardContent>
         </Card>
@@ -611,44 +672,45 @@ export default function TresoreriePage() {
               <Button variant="ghost" size="icon" aria-label="Voir le détail des abonnements" onClick={() => setDialogAbos(true)}><Eye /></Button>
             </div>
           </CardHeader>
-          <CardContent className="flex flex-col gap-4">
+          <CardContent className="grid gap-6 md:grid-cols-2">
             {abonnements.length === 0 ? (
               <EmptyState icon={Landmark} title="Aucun abonnement" description="Ajoutez vos abonnements pour calculer les frais fixes." />
             ) : (
-              <ul className="flex flex-col divide-y divide-border rounded-xl border border-border">
-                {abonnements.map((a) => (
-                  <li key={a.id} className="flex items-center gap-3 p-3 text-sm">
-                    <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                      <span className="truncate font-medium">{a.nom || "Sans nom"}</span>
-                      <span className="truncate text-xs text-muted-foreground">{a.categorie || "Divers"} · {a.periodicite === "annuel" ? "annuel" : "mensuel"}</span>
-                    </div>
-                    <span className="tabular-nums"><Amount value={a.montant} /></span>
-                    <Switch checked={a.actif} onCheckedChange={(v) => updateAboField(a.id, "actif", Boolean(v))} aria-label={`Actif : ${a.nom}`} />
-                    <Button variant="ghost" size="icon-sm" aria-label={`Supprimer ${a.nom}`} onClick={() => setDeleteAbo(a)}><Trash2 /></Button>
-                  </li>
-                ))}
-              </ul>
-            )}
-            <div className="flex flex-col gap-2">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-sm font-medium">Provisions</span>
-                <Button variant="ghost" size="sm" onClick={() => setPanel("prov")}><Plus /> Ajouter</Button>
-              </div>
-              {provisions.length === 0 ? (
-                <p className="text-sm text-muted-foreground">Aucune provision.</p>
-              ) : (
-                <ul className="flex flex-col divide-y divide-border rounded-xl border border-border text-sm">
-                  {provisions.map((p) => (
-                    <li key={p.id} className="flex items-center gap-3 p-3">
-                      <span className="min-w-0 flex-1 truncate">{p.libelle || "Sans libellé"}</span>
-                      <span className="text-xs text-muted-foreground">{p.date_prevue ? new Date(p.date_prevue).toLocaleDateString("fr-FR") : "Sans date"}</span>
-                      <span className="tabular-nums"><Amount value={p.montant} /></span>
-                      <Button variant="ghost" size="icon-sm" aria-label={`Supprimer ${p.libelle}`} onClick={() => setDeleteProv(p)}><Trash2 /></Button>
+              <>
+                <div className="relative mx-auto h-56 w-full max-w-64">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <PieChart>
+                      <Pie data={categoriesFrais} dataKey="value" nameKey="name" innerRadius="62%" outerRadius="92%" stroke="none">
+                        {categoriesFrais.map((c, i) => <Cell key={c.name} fill={`var(--chart-${(i % 5) + 1})`} />)}
+                      </Pie>
+                      <Tooltip formatter={(v) => formatEuro(Number(v), { decimales: true })} contentStyle={{ background: "var(--popover)", border: "1px solid var(--border)", borderRadius: 8 }} />
+                    </PieChart>
+                  </ResponsiveContainer>
+                  <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+                    <span className="font-mono text-2xl tabular-nums">{formatEuro(totalMensuel)}</span>
+                    <span className="text-xs text-muted-foreground">par mois</span>
+                    <span className="text-xs text-muted-foreground">{formatEuro(totalMensuel * 12)} par an</span>
+                  </div>
+                </div>
+                <ul className="flex flex-col divide-y divide-border text-sm">
+                  {categoriesFrais.map((c, i) => (
+                    <li key={c.name} className="flex items-start justify-between gap-3 py-3">
+                      <span className="flex min-w-0 items-start gap-2">
+                        <span className="mt-1.5 size-2.5 shrink-0 rounded-full" style={{ background: `var(--chart-${(i % 5) + 1})` }} aria-hidden />
+                        <span className="flex min-w-0 flex-col">
+                          <span className="font-medium">{c.name}</span>
+                          <span className="truncate text-xs text-muted-foreground">{c.noms.join(", ")}</span>
+                        </span>
+                      </span>
+                      <span className="flex shrink-0 flex-col items-end tabular-nums">
+                        <span className="font-mono"><Amount value={c.value} /></span>
+                        <span className="text-xs text-muted-foreground">{totalMensuel > 0 ? Math.round((c.value / totalMensuel) * 100) : 0} %</span>
+                      </span>
                     </li>
                   ))}
                 </ul>
-              )}
-            </div>
+              </>
+            )}
           </CardContent>
         </Card>
       </div>
