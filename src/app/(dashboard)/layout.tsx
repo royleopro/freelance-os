@@ -1,8 +1,6 @@
-import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
-import { AppSidebar } from "@/components/layout/app-sidebar";
+import { AppShell } from "@/components/layout/app-shell";
 import { BackupReminder } from "@/components/backup-reminder";
 import { PrivacyProvider } from "@/lib/privacy-context";
-import { PrivacyToggle } from "@/components/privacy-toggle";
 
 export default function DashboardLayout({
   children,
@@ -11,17 +9,8 @@ export default function DashboardLayout({
 }) {
   return (
     <PrivacyProvider>
-      <SidebarProvider>
-        <AppSidebar />
-        <main className="flex flex-1 flex-col min-h-screen">
-          <header className="flex h-12 items-center justify-between border-b border-[var(--border)] px-4">
-            <SidebarTrigger />
-            <PrivacyToggle />
-          </header>
-          <div className="flex-1 p-6">{children}</div>
-        </main>
-        <BackupReminder />
-      </SidebarProvider>
+      <AppShell>{children}</AppShell>
+      <BackupReminder />
     </PrivacyProvider>
   );
 }

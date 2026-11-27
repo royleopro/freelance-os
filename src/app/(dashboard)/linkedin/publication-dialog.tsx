@@ -191,7 +191,7 @@ export function PublicationDialog({
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="theme">Thème</Label>
-              <Select value={theme} onValueChange={setTheme}>
+              <Select value={theme} onValueChange={(v) => setTheme(v ?? "")}>
                 <SelectTrigger id="theme">
                   <SelectValue />
                 </SelectTrigger>
@@ -218,7 +218,7 @@ export function PublicationDialog({
 
           <div className="space-y-2">
             <Label htmlFor="projet">Projet lié (optionnel)</Label>
-            <Select value={projetId} onValueChange={setProjetId}>
+            <Select value={projetId} onValueChange={(v) => setProjetId(v ?? "")}>
               <SelectTrigger id="projet">
                 <SelectValue placeholder="Sélectionner un projet..." />
               </SelectTrigger>

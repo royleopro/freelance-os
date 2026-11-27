@@ -295,7 +295,7 @@ export default function LinkedInPage() {
       {/* Filters */}
       {!loading && (
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-3">
-          <Select value={selectedTheme} onValueChange={setSelectedTheme}>
+          <Select value={selectedTheme} onValueChange={(v) => setSelectedTheme(v ?? "")}>
             <SelectTrigger className="w-full sm:w-48 bg-[var(--card)] border-[var(--border)]">
               <SelectValue placeholder="Tous les thèmes" />
             </SelectTrigger>
@@ -309,7 +309,7 @@ export default function LinkedInPage() {
             </SelectContent>
           </Select>
 
-          <Select value={selectedProjet} onValueChange={setSelectedProjet}>
+          <Select value={selectedProjet} onValueChange={(v) => setSelectedProjet(v ?? "")}>
             <SelectTrigger className="w-full sm:w-48 bg-[var(--card)] border-[var(--border)]">
               <SelectValue placeholder="Tous les projets" />
             </SelectTrigger>

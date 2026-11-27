@@ -1,112 +1,56 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { createClient } from "@/lib/supabase/client";
-import {
-  LayoutDashboard,
-  FolderKanban,
-  FileText,
-  Clock,
-  CalendarDays,
-  CheckSquare,
-  Target,
-  Landmark,
-  Calculator,
-  FileBarChart,
-  Settings,
-  LogOut,
-  Share2,
-  Palette,
-} from "lucide-react";
-import {
-  Sidebar,
-  SidebarContent,
-  SidebarFooter,
-  SidebarGroup,
-  SidebarGroupContent,
-  SidebarHeader,
-  SidebarMenu,
-  SidebarMenuButton,
-  SidebarMenuItem,
-} from "@/components/ui/sidebar";
+import { usePathname } from "next/navigation";
+import { cn } from "@/lib/utils";
+import { NAV_ITEMS, SETTINGS_ITEM, isActivePath, type NavItem } from "./nav";
+import { ProfileBlock } from "./profile-block";
 
-const navItems = [
-  { title: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
-  { title: "Projets", href: "/projets", icon: FolderKanban },
-  { title: "Devis", href: "/devis", icon: FileText },
-  { title: "Heures", href: "/heures", icon: Clock },
-  { title: "Calendrier", href: "/calendrier", icon: CalendarDays },
-  { title: "Tâches", href: "/taches", icon: CheckSquare },
-  { title: "LinkedIn", href: "/linkedin", icon: Share2 },
-  { title: "Objectifs", href: "/objectifs", icon: Target },
-  { title: "Simulateur", href: "/simulateur", icon: Calculator },
-  { title: "Tresorerie", href: "/abonnements", icon: Landmark },
-  { title: "Rapport", href: "/rapport", icon: FileBarChart },
-  { title: "Styleguide", href: "/styleguide", icon: Palette },
-  { title: "Paramètres", href: "/parametres", icon: Settings },
-];
+export function NavLink({ item, active }: { item: NavItem; active: boolean }) {
+  const Icon = item.icon;
+  return (
+    <Link
+      href={item.href}
+      aria-current={active ? "page" : undefined}
+      className={cn(
+        "flex h-10 items-center gap-2.5 rounded-lg px-2.5 text-sm transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+        active
+          ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground"
+          : "text-foreground hover:bg-secondary"
+      )}
+    >
+      <Icon className="size-4.5 shrink-0" aria-hidden />
+      <span className="truncate">{item.label}</span>
+    </Link>
+  );
+}
 
+/** Sidebar de bureau : verre, liste plate, Paramètres et profil en bas. */
 export function AppSidebar() {
   const pathname = usePathname();
-  const router = useRouter();
-
-  async function handleSignOut() {
-    const supabase = createClient();
-    await supabase.auth.signOut();
-    router.push("/login");
-    router.refresh();
-  }
 
   return (
-    <Sidebar>
-      <SidebarHeader className="border-b border-[var(--border)] px-6 py-4">
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-accent text-[var(--background)] text-sm font-bold">
-            F
-          </div>
-          <span className="font-heading font-semibold text-sm tracking-tight">Freelance OS</span>
-        </div>
-      </SidebarHeader>
+    <aside className="sticky top-0 hidden h-dvh w-55 shrink-0 flex-col overflow-y-auto border-r border-border bg-sidebar/50 backdrop-blur-xl desk:flex">
+      <div className="border-b border-border px-5 py-5">
+        <span className="font-heading text-base font-semibold tracking-tight">
+          Freelance OS
+        </span>
+      </div>
 
-      <SidebarContent className="px-2 py-3">
-        <SidebarGroup>
-          <SidebarGroupContent>
-            <SidebarMenu className="gap-0.5">
-              {navItems.map((item) => {
-                const isActive = pathname.startsWith(item.href);
-                return (
-                  <SidebarMenuItem key={item.href}>
-                    <SidebarMenuButton
-                      render={<Link href={item.href} />}
-                      isActive={isActive}
-                      className={
-                        isActive
-                          ? "bg-[emerald-500/10] text-brand-accent font-medium"
-                          : "text-brand-muted hover:bg-[white/5] hover:text-white"
-                      }
-                    >
-                      <item.icon className="h-4 w-4" />
-                      <span>{item.title}</span>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                );
-              })}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
-      </SidebarContent>
+      <nav aria-label="Navigation principale" className="flex flex-1 flex-col gap-0.5 p-2.5">
+        {NAV_ITEMS.map((item) => (
+          <NavLink
+            key={item.href}
+            item={item}
+            active={isActivePath(pathname, item.href)}
+          />
+        ))}
+      </nav>
 
-      <SidebarFooter className="border-t border-[var(--border)] p-4">
-        <button
-          onClick={handleSignOut}
-          className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-sm text-brand-muted transition hover:bg-[white/5] hover:text-white"
-        >
-          <LogOut className="h-4 w-4" />
-          <span>Se déconnecter</span>
-        </button>
-        <p className="text-xs text-brand-muted mt-2">v0.1.0</p>
-      </SidebarFooter>
-    </Sidebar>
+      <div className="flex flex-col gap-1 border-t border-border p-2.5">
+        <NavLink item={SETTINGS_ITEM} active={isActivePath(pathname, SETTINGS_ITEM.href)} />
+        <ProfileBlock />
+      </div>
+    </aside>
   );
 }

@@ -10,7 +10,7 @@ export const figmaVariables = {
     md: 768,
     lg: 1024,
     xl: 1280,
-    2xl: 1536,
+    "2xl": 1536,
   },
   radius: {
     none: 0,
@@ -19,8 +19,8 @@ export const figmaVariables = {
     md: 6,
     lg: 8,
     xl: 12,
-    2xl: 16,
-    3xl: 24,
+    "2xl": 16,
+    "3xl": 24,
     full: 9999,
   },
   containers: {
@@ -30,8 +30,8 @@ export const figmaVariables = {
     md: 448,
     lg: 512,
     xl: 576,
-    2xl: 672,
-    3xl: 768,
+    "2xl": 672,
+    "3xl": 768,
   },
   opacity: {
     0: 0,
