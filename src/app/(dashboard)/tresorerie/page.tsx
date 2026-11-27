@@ -22,6 +22,9 @@ import { EmptyState, ErrorState } from "@/components/states";
 import { SidePanel } from "@/components/side-panel";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { DatePicker } from "@/components/date-picker";
+import { Segmented } from "@/components/segmented";
+import { DetailDialog } from "@/components/detail-dialog";
+import { Eye } from "lucide-react";
 
 const CATEGORIES = [
   "Outils design", "Dev & code", "Marketing", "Compta", "Bureau", "Assurance",
@@ -186,10 +189,16 @@ export default function TresoreriePage() {
   const [panel, setPanel] = useState<null | "abo" | "prov">(null);
   const [deleteAbo, setDeleteAbo] = useState<Abonnement | null>(null);
   const [deleteProv, setDeleteProv] = useState<Provision | null>(null);
+  const [projetNoms, setProjetNoms] = useState<Record<string, string>>({});
+  const [encProjet, setEncProjet] = useState("tous");
+  const [encFiltre, setEncFiltre] = useState<"tous" | "retard" | "facture" | "signe">("tous");
+  const [dialogAbos, setDialogAbos] = useState(false);
 
   const fetchData = useCallback(async () => {
     try {
       const supabase = createClient();
+      const projRes = await supabase.from("projets").select("id, nom");
+      setProjetNoms(Object.fromEntries(((projRes.data as { id: string; nom: string }[]) ?? []).map((p) => [p.id, p.nom])));
       const [aboRes, provRes, txRes, paramRes] = await Promise.all([
         supabase.from("abonnements").select("*").order("created_at", { ascending: true }),
         supabase.from("provisions").select("*").order("date_prevue", { ascending: true }),
@@ -420,6 +429,43 @@ export default function TresoreriePage() {
   const tresorerieInsuffisante = salaireMaxViable <= 0;
   const salaireDepasse = !tresorerieInsuffisante && salaireSimuleNum > 0 && salaireSimuleNum > salaireMaxViable;
 
+  // ───── Encaissements à venir (paiements non payés, tous projets) ─────
+  const aujourdhui = new Date().toISOString().split("T")[0];
+  const encaissements = useMemo(
+    () =>
+      transactions
+        .filter((t) => t.statut !== "paye")
+        .map((t) => ({
+          id: t.id,
+          projet_id: t.projet_id,
+          libelle: t.libelle,
+          montant: t.montant,
+          statut: t.statut,
+          date: t.date_paiement ?? t.date,
+          retard: t.statut !== "paye" && (t.date_paiement ?? t.date) < aujourdhui,
+        }))
+        .sort((a, b) => a.date.localeCompare(b.date)),
+    [transactions, aujourdhui]
+  );
+  const encFiltres = encaissements.filter((e) => {
+    if (encProjet !== "tous" && e.projet_id !== encProjet) return false;
+    if (encFiltre === "retard") return e.retard;
+    if (encFiltre === "facture") return e.statut === "en_attente";
+    if (encFiltre === "signe") return e.statut === "signe";
+    return true;
+  });
+  const encProjets = [...new Set(encaissements.map((e) => e.projet_id))];
+
+  async function avancerStatut(id: string, statut: string) {
+    const suivant = statut === "signe" ? "en_attente" : "paye";
+    const { error } = await createClient().from("transactions_ca").update({ statut: suivant }).eq("id", id);
+    if (error) toast.error("Erreur", { description: "Impossible de changer le statut." });
+    else {
+      toast.success(suivant === "paye" ? "Paiement encaissé" : "Passé en facturé");
+      fetchData();
+    }
+  }
+
   const pageActions = [
     { label: "Nouvel abonnement", icon: Plus, onSelect: () => setPanel("abo") },
     { label: "Nouvelle provision", icon: Plus, onSelect: () => setPanel("prov") },
@@ -512,76 +558,117 @@ export default function TresoreriePage() {
           </CardContent>
         </Card>
 
-        <div className="grid gap-4 xl:grid-cols-2">
-          <Card>
-            <CardHeader>
-              <CardTitle>Abonnements</CardTitle>
-              <CardDescription>{formatEuro(totalMensuel)} par mois · frais fixes</CardDescription>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-4">
-              {abonnements.length === 0 ? (
-                <EmptyState icon={Landmark} title="Aucun abonnement" description="Ajoutez vos abonnements pour calculer les frais fixes." />
-              ) : (
-                <ul className="flex flex-col divide-y divide-border rounded-xl border border-border">
-                  {abonnements.map((a) => (
-                    <li key={a.id} className="flex items-center gap-3 p-3 text-sm">
-                      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                        <span className="truncate font-medium">{a.nom || "Sans nom"}</span>
-                        <span className="truncate text-xs text-muted-foreground">
-                          {a.categorie || "Divers"} · {a.periodicite === "annuel" ? "annuel" : "mensuel"}
-                        </span>
-                      </div>
-                      <span className="tabular-nums"><Amount value={a.montant} /></span>
-                      <Switch checked={a.actif} onCheckedChange={(v) => updateAboField(a.id, "actif", Boolean(v))} aria-label={`Actif : ${a.nom}`} />
-                      <Button variant="ghost" size="icon-sm" aria-label={`Supprimer ${a.nom}`} onClick={() => setDeleteAbo(a)}>
-                        <Trash2 />
-                      </Button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-              {categories.length > 0 && (
-                <ul className="flex flex-wrap gap-2">
-                  {categories.map((c) => (
-                    <li key={c.name}>
-                      <Badge variant="secondary">{c.name} · {formatEuro(c.value)}</Badge>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </CardContent>
-          </Card>
+        <Card>
+          <CardHeader className="flex-row items-start justify-between gap-3">
+            <div>
+              <CardTitle className="font-heading text-xl font-medium">Encaissements à venir</CardTitle>
+              <CardDescription>{encaissements.length} paiement{encaissements.length > 1 ? "s" : ""} non payé{encaissements.length > 1 ? "s" : ""}, tous projets</CardDescription>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <Select value={encProjet} items={[{ value: "tous", label: "Tous les projets" }, ...encProjets.map((id) => ({ value: id, label: projetNoms[id] ?? "Projet" }))]} onValueChange={(v) => setEncProjet(v ?? "tous")}>
+                <SelectTrigger aria-label="Projet" className="w-48"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="tous">Tous les projets</SelectItem>
+                  {encProjets.map((id) => <SelectItem key={id} value={id}>{projetNoms[id] ?? "Projet"}</SelectItem>)}
+                </SelectContent>
+              </Select>
+              <Segmented label="Statut" value={encFiltre} onChange={setEncFiltre} options={[{ value: "tous", label: "Tous" }, { value: "retard", label: "En retard" }, { value: "facture", label: "Facturés" }, { value: "signe", label: "Signés" }]} />
+            </div>
+          </CardHeader>
+          <CardContent>
+            {encFiltres.length === 0 ? (
+              <EmptyState title="Aucun encaissement à venir" description="Tous les paiements sont encaissés, ou aucun ne correspond aux filtres." />
+            ) : (
+              <ul className="flex flex-col divide-y divide-border rounded-xl border border-border">
+                {encFiltres.map((e) => (
+                  <li key={e.id} className="flex flex-wrap items-center gap-3 p-3 text-sm">
+                    <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                      <span className="truncate font-medium">{projetNoms[e.projet_id] ?? "Projet"}</span>
+                      <span className="truncate text-xs text-muted-foreground">
+                        {e.libelle || "Paiement"} · {new Date(e.date).toLocaleDateString("fr-FR")}{e.retard ? " · en retard" : ""}
+                      </span>
+                    </div>
+                    <span className="tabular-nums"><Amount value={e.montant} /></span>
+                    <Badge variant={e.statut === "signe" ? "outline" : "secondary"}>{e.statut === "signe" ? "Signé" : "Facturé"}</Badge>
+                    <Button variant="secondary" size="sm" onClick={() => avancerStatut(e.id, e.statut)}>
+                      {e.statut === "signe" ? "Marquer facturé" : "Marquer encaissé"}
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </CardContent>
+        </Card>
 
-          <Card>
-            <CardHeader>
-              <CardTitle>Provisions</CardTitle>
-              <CardDescription>Montants à réserver sur le solde</CardDescription>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-4">
+        <Card>
+          <CardHeader className="flex-row items-start justify-between gap-3">
+            <div>
+              <CardTitle className="font-heading text-xl font-medium">Frais fixes</CardTitle>
+              <CardDescription>{formatEuro(totalMensuel, { decimales: true })} par mois</CardDescription>
+            </div>
+            <div className="flex items-center gap-2">
+              <Button variant="secondary" onClick={() => setPanel("abo")}><Plus /> Ajouter un abonnement</Button>
+              <Button variant="ghost" size="icon" aria-label="Voir le détail des abonnements" onClick={() => setDialogAbos(true)}><Eye /></Button>
+            </div>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-4">
+            {abonnements.length === 0 ? (
+              <EmptyState icon={Landmark} title="Aucun abonnement" description="Ajoutez vos abonnements pour calculer les frais fixes." />
+            ) : (
+              <ul className="flex flex-col divide-y divide-border rounded-xl border border-border">
+                {abonnements.map((a) => (
+                  <li key={a.id} className="flex items-center gap-3 p-3 text-sm">
+                    <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                      <span className="truncate font-medium">{a.nom || "Sans nom"}</span>
+                      <span className="truncate text-xs text-muted-foreground">{a.categorie || "Divers"} · {a.periodicite === "annuel" ? "annuel" : "mensuel"}</span>
+                    </div>
+                    <span className="tabular-nums"><Amount value={a.montant} /></span>
+                    <Switch checked={a.actif} onCheckedChange={(v) => updateAboField(a.id, "actif", Boolean(v))} aria-label={`Actif : ${a.nom}`} />
+                    <Button variant="ghost" size="icon-sm" aria-label={`Supprimer ${a.nom}`} onClick={() => setDeleteAbo(a)}><Trash2 /></Button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <div className="flex flex-col gap-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-sm font-medium">Provisions</span>
+                <Button variant="ghost" size="sm" onClick={() => setPanel("prov")}><Plus /> Ajouter</Button>
+              </div>
               {provisions.length === 0 ? (
-                <EmptyState title="Aucune provision" description="Ajoutez une provision pour une échéance à venir." />
+                <p className="text-sm text-muted-foreground">Aucune provision.</p>
               ) : (
-                <ul className="flex flex-col divide-y divide-border rounded-xl border border-border">
+                <ul className="flex flex-col divide-y divide-border rounded-xl border border-border text-sm">
                   {provisions.map((p) => (
-                    <li key={p.id} className="flex items-center gap-3 p-3 text-sm">
-                      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                        <span className="truncate font-medium">{p.libelle || "Sans libellé"}</span>
-                        <span className="truncate text-xs text-muted-foreground">
-                          {p.date_prevue ? new Date(p.date_prevue).toLocaleDateString("fr-FR") : "Sans date"}
-                        </span>
-                      </div>
+                    <li key={p.id} className="flex items-center gap-3 p-3">
+                      <span className="min-w-0 flex-1 truncate">{p.libelle || "Sans libellé"}</span>
+                      <span className="text-xs text-muted-foreground">{p.date_prevue ? new Date(p.date_prevue).toLocaleDateString("fr-FR") : "Sans date"}</span>
                       <span className="tabular-nums"><Amount value={p.montant} /></span>
-                      <Button variant="ghost" size="icon-sm" aria-label={`Supprimer ${p.libelle}`} onClick={() => setDeleteProv(p)}>
-                        <Trash2 />
-                      </Button>
+                      <Button variant="ghost" size="icon-sm" aria-label={`Supprimer ${p.libelle}`} onClick={() => setDeleteProv(p)}><Trash2 /></Button>
                     </li>
                   ))}
                 </ul>
               )}
-            </CardContent>
-          </Card>
-        </div>
+            </div>
+          </CardContent>
+        </Card>
       </div>
+
+      <DetailDialog open={dialogAbos} onOpenChange={setDialogAbos} title="Abonnements" description={`${abonnements.length} abonnement${abonnements.length > 1 ? "s" : ""} · ${formatEuro(totalMensuel, { decimales: true })} par mois`}>
+        <table className="w-full text-sm">
+          <thead className="text-left text-muted-foreground">
+            <tr><th className="py-2 font-normal">Nom</th><th className="py-2 font-normal">Catégorie</th><th className="py-2 text-right font-normal">Montant</th></tr>
+          </thead>
+          <tbody>
+            {abonnements.map((a) => (
+              <tr key={a.id} className="border-t border-border">
+                <td className="py-2">{a.nom || "Sans nom"}</td>
+                <td className="py-2 text-muted-foreground">{a.categorie || "Divers"}</td>
+                <td className="py-2 text-right tabular-nums">{formatEuro(a.montant, { decimales: true })} / {a.periodicite === "annuel" ? "an" : "mois"}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </DetailDialog>
 
       <SidePanel open={panel === "abo"} onOpenChange={(o) => setPanel(o ? "abo" : null)} title="Nouvel abonnement">
         <AbonnementForm
