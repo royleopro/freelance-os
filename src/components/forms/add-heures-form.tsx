@@ -4,6 +4,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import { ETIQUETTES, getEtiquette } from "@/lib/etiquettes";
+import { syncSessionToNotion } from "@/lib/sync-notion";
 import { DatePicker } from "@/components/date-picker";
 import { DurationInput } from "@/components/duration-input";
 import { Button } from "@/components/ui/button";
@@ -16,6 +17,15 @@ export interface ProjetOption {
   nom: string;
 }
 
+export interface SessionEditable {
+  id: string;
+  projet_id: string;
+  date: string;
+  duree: number;
+  etiquette: string;
+  facturable: boolean;
+}
+
 function todayIso() {
   const d = new Date();
   const pad = (n: number) => String(n).padStart(2, "0");
@@ -23,25 +33,30 @@ function todayIso() {
 }
 
 /**
- * Formulaire « Ajouter des heures » — partagé (Dashboard, Heures, Projets).
+ * Formulaire « Ajouter des heures » / « Modifier une session » — partagé (Dashboard, Heures, Projets).
  * Durée saisie en heures + minutes, enregistrée en heures décimales (sessions_heures.duree).
+ * Ajout : la session est aussi envoyée à la synchro Notion (comportement existant).
  */
 export function AddHeuresForm({
   projets,
   defaultProjetId,
+  session,
   onSaved,
+  onDelete,
   className,
 }: {
   projets: ProjetOption[];
   defaultProjetId?: string;
+  session?: SessionEditable | null;
   onSaved: () => void;
+  onDelete?: () => void;
   className?: string;
 }) {
-  const [projetId, setProjetId] = useState(defaultProjetId ?? "");
-  const [date, setDate] = useState(todayIso());
-  const [minutes, setMinutes] = useState<number | null>(null);
-  const [etiquette, setEtiquette] = useState<string>("projet");
-  const [facturable, setFacturable] = useState(true);
+  const [projetId, setProjetId] = useState(session?.projet_id ?? defaultProjetId ?? "");
+  const [date, setDate] = useState(session?.date ?? todayIso());
+  const [minutes, setMinutes] = useState<number | null>(session ? Math.round(session.duree * 60) : null);
+  const [etiquette, setEtiquette] = useState<string>(session?.etiquette ?? "projet");
+  const [facturable, setFacturable] = useState(session?.facturable ?? true);
   const [saving, setSaving] = useState(false);
 
   const canSubmit = Boolean(projetId && date && minutes && minutes > 0) && !saving;
@@ -50,20 +65,37 @@ export function AddHeuresForm({
     e.preventDefault();
     if (!canSubmit || minutes === null) return;
     setSaving(true);
-    const { error } = await createClient().from("sessions_heures").insert({
+    const supabase = createClient();
+    const payload = {
       projet_id: projetId,
       date,
       duree: minutes / 60,
       etiquette,
       facturable,
-    });
+    };
+    const { error } = session
+      ? await supabase.from("sessions_heures").update(payload).eq("id", session.id)
+      : await supabase.from("sessions_heures").insert(payload);
     setSaving(false);
     if (error) {
-      toast.error("Erreur", { description: "Impossible d'ajouter la session." });
+      toast.error("Erreur", { description: session ? "Impossible de modifier la session." : "Impossible d'ajouter la session." });
       return;
     }
-    toast.success("Session ajoutée");
-    setMinutes(null);
+    if (session) {
+      toast.success("Session modifiée");
+    } else {
+      toast.success("Session ajoutée");
+      const projet = projets.find((p) => p.id === projetId);
+      syncSessionToNotion({
+        title: `${projet?.nom ?? "Session"} — ${etiquette}`,
+        projet_nom: projet?.nom ?? "",
+        date,
+        duree: minutes / 60,
+        etiquette,
+        facturable,
+      });
+      setMinutes(null);
+    }
     onSaved();
   }
 
@@ -121,9 +153,16 @@ export function AddHeuresForm({
         Facturable
       </label>
 
-      <div className="flex justify-end">
+      <div className="flex items-center justify-between gap-2 pt-2">
+        {session && onDelete ? (
+          <Button type="button" variant="ghost" className="text-destructive hover:text-destructive" onClick={onDelete}>
+            Supprimer
+          </Button>
+        ) : (
+          <span />
+        )}
         <Button type="submit" disabled={!canSubmit}>
-          {saving ? "Enregistrement…" : "Ajouter les heures"}
+          {saving ? "Enregistrement…" : session ? "Enregistrer" : "Ajouter les heures"}
         </Button>
       </div>
     </form>
