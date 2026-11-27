@@ -52,11 +52,11 @@ function CustomTooltip({
       <p className="font-medium mb-1.5 text-white">{d.mois}</p>
       <p className="text-[var(--muted-foreground)]">Objectif : {fmt(d.objectif)}</p>
       <p className="text-[var(--brand-accent)]">Payé : {fmt(d.paye)}</p>
-      <p style={{ color: "rgba(10,207,131,0.6)" }}>
+      <p style={{ color: "var(--primary)" }}>
         En attente : {fmt(d.en_attente)}
       </p>
       {d.urssaf !== undefined && d.urssaf > 0 && (
-        <p style={{ color: "amber-500" }} className="mt-1 pt-1 border-t border-[var(--border)]">
+        <p style={{ color: "var(--warning)" }} className="mt-1 pt-1 border-t border-[var(--border)]">
           URSSAF estimée : {fmt(d.urssaf)}
         </p>
       )}
@@ -111,7 +111,7 @@ function LayeredBar(props: {
           height={totalSigneH}
           rx={r}
           ry={r}
-          fill="emerald-500/20"
+          fill="var(--primary)" fillOpacity={0.2}
         />
       )}
 
@@ -124,7 +124,7 @@ function LayeredBar(props: {
           height={payeH}
           rx={r}
           ry={r}
-          fill="var(--brand-accent)"
+          fill="var(--primary)"
         />
       )}
 
@@ -136,7 +136,7 @@ function LayeredBar(props: {
           width={width + 6}
           height={2}
           rx={1}
-          fill="rgba(255,255,255,0.5)"
+          fill="var(--muted-foreground)"
         />
       )}
     </g>
@@ -146,7 +146,7 @@ function LayeredBar(props: {
 function CustomLegend() {
   const items = [
     { label: "Objectif", color: "var(--card)", border: "var(--muted-foreground)" },
-    { label: "En attente", color: "emerald-500/20" },
+    { label: "En attente", color: "color-mix(in oklab, var(--primary) 20%, transparent)" },
     { label: "Payé", color: "var(--brand-accent)" },
     { label: "Seuil objectif", type: "line" as const },
   ];
@@ -156,7 +156,7 @@ function CustomLegend() {
       {items.map((item) =>
         item.type === "line" ? (
           <div key={item.label} className="flex items-center gap-1.5">
-            <div className="w-4 h-[2px] rounded-full bg-white/50" />
+            <div className="w-4 h-[2px] rounded-full bg-foreground/50" />
             <span>{item.label}</span>
           </div>
         ) : (
@@ -208,7 +208,7 @@ export function CaMensuelChart({ data }: { data: ChartDataItem[] }) {
           />
           <Tooltip
             content={<CustomTooltip />}
-            cursor={{ fill: "white/5" }}
+            cursor={{ fill: "var(--secondary)" }}
           />
           <Bar
             dataKey="_max"
