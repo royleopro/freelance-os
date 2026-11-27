@@ -301,7 +301,7 @@ export default function ProjetsPage() {
         {filtres}
 
         {projets.length === 0 ? (
-          <EmptyState title="Aucun projet" description="Créez un premier projet pour suivre son CA et ses heures." action={<Button onClick={openCreate}><Plus /> Nouveau projet</Button>} />
+          <EmptyState title="Aucun projet" description="Crée ton premier projet pour suivre ton CA, tes heures et tes devis au même endroit." action={<Button onClick={openCreate}><Plus /> Nouveau projet</Button>} />
         ) : filtered.length === 0 ? (
           <EmptyState title="Aucun projet ne correspond" description="Modifiez les filtres ou la recherche." />
         ) : view === "cartes" ? (

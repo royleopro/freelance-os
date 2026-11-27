@@ -44,6 +44,7 @@ export default function LoginPage() {
             F
           </div>
           <h1 className="font-heading text-xl font-semibold tracking-tight">Freelance OS</h1>
+          <p className="text-sm text-muted-foreground">Connecte-toi pour retrouver ton activité.</p>
         </div>
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-4 rounded-xl border border-border bg-card/60 p-6 backdrop-blur-xl">

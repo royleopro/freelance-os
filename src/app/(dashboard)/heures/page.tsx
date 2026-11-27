@@ -364,8 +364,8 @@ export default function HeuresPage() {
         {sessions.length === 0 ? (
           <EmptyState
             icon={Clock}
-            title="Aucune heure saisie"
-            description="Ajoutez une première session pour commencer le suivi."
+            title="Aucune session sur cette période"
+            description="Ajoute des heures passées sur un projet, ou change la période affichée."
             action={<Button onClick={() => setPanel("ajout")}><Plus /> Ajouter des heures</Button>}
           />
         ) : (

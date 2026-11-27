@@ -49,12 +49,13 @@ export default function ObjectifsPage() {
   const [panelOpen, setPanelOpen] = useState(false);
   const [detailOpen, setDetailOpen] = useState(false);
   const [hasObjectifs, setHasObjectifs] = useState(false);
+  const [devisSignes, setDevisSignes] = useState<{ montant_total: number; jours_signes: number; date_signature: string | null; created_at: string }[]>([]);
 
   const fetchData = useCallback(async () => {
     setLoading(true);
     try {
       const supabase = createClient();
-      const [objectifsRes, transactionsRes, paramRes] = await Promise.all([
+      const [objectifsRes, transactionsRes, paramRes, devisRes] = await Promise.all([
         supabase.from("objectifs").select("*").eq("annee", selectedYear).order("mois", { ascending: true }),
         supabase
           .from("transactions_ca")
@@ -63,8 +64,10 @@ export default function ObjectifsPage() {
           .gte("date", `${selectedYear}-01-01`)
           .lte("date", `${selectedYear}-12-31`),
         supabase.from("parametres").select("*"),
+        supabase.from("devis").select("montant_total, jours_signes, date_signature, created_at").eq("statut", "signe"),
       ]);
       const firstError = objectifsRes.error || transactionsRes.error || paramRes.error;
+      setDevisSignes((devisRes.data as typeof devisSignes) ?? []);
       if (firstError) {
         setError("Impossible de charger les objectifs.");
         toast.error("Erreur de chargement", { description: firstError.message });
@@ -193,11 +196,35 @@ export default function ObjectifsPage() {
   const tauxImpots = parseFloat(parametres.find((p) => p.cle === "taux_impots")?.valeur ?? "") || 0;
   const salaireNetCible = (objectifAnnuelNum * (1 - tauxUrssaf - tauxImpots)) / 12;
 
-  const chartData = objectifs.map((o) => ({
-    label: MOIS_COURT[o.mois - 1],
-    "CA cible": Math.round(parseFloat(o.ca_cible) || 0),
-    "CA réalisé": Math.round(caRealiseParMois[o.mois] ?? 0),
-  }));
+  const joursOuvres = useMemo(() => {
+    let n = 0;
+    const d = new Date(selectedYear, 0, 1);
+    while (d.getFullYear() === selectedYear) {
+      if (d.getDay() !== 0 && d.getDay() !== 6) n++;
+      d.setDate(d.getDate() + 1);
+    }
+    return n;
+  }, [selectedYear]);
+  const tjmSigne = useMemo(() => {
+    const signes = devisSignes.filter((d) => new Date(d.date_signature ?? d.created_at).getFullYear() === selectedYear);
+    const jours = signes.reduce((t, d) => t + (d.jours_signes ?? 0), 0);
+    const montant = signes.reduce((t, d) => t + (d.montant_total ?? 0), 0);
+    return jours > 0 ? Math.round(montant / jours) : 0;
+  }, [devisSignes, selectedYear]);
+
+  const chartData = objectifs.map((o) => {
+    const objectif = parseFloat(o.ca_cible) || 0;
+    const tjm = parseFloat(o.tjm_cible) || 0;
+    const jours = tjm > 0 ? Math.round((objectif / tjm) * 10) / 10 : 0;
+    const realise = Math.round(caRealiseParMois[o.mois] ?? 0);
+    return {
+      label: MOIS_COURT[o.mois - 1],
+      sub: `${jours} j · ${formatEuro(tjm)}`,
+      vert: Math.min(realise, Math.round(objectif)),
+      ambre: Math.max(0, realise - Math.round(objectif)),
+      reste: Math.max(0, Math.round(objectif) - realise),
+    };
+  });
 
   const pageActions = [{ label: "Modifier les objectifs", icon: Pencil, onSelect: () => setPanelOpen(true) }];
 
@@ -306,10 +333,10 @@ export default function ObjectifsPage() {
 
       <div className="flex flex-col gap-6">
         <KpiGrid>
-          <KpiCard label="CA cible" value={<Amount value={objectifAnnuelNum} />} footer={<span>Objectif annuel {selectedYear}</span>} />
-          <KpiCard label="Jours cibles" value={`${Math.round(joursCiblesTotal * 10) / 10} j`} footer={<span>CA ÷ TJM, sur 12 mois</span>} />
-          <KpiCard label="TJM cible moyen" value={tjmMoyen > 0 ? <Amount value={tjmMoyen} /> : "—"} footer={<span>Pondéré par les mois</span>} />
-          <KpiCard label="Salaire net cible" value={objectifAnnuelNum > 0 ? <Amount value={salaireNetCible} /> : "—"} footer={<span>Par mois, après URSSAF et impôts</span>} />
+          <KpiCard label="CA cible" value={<Amount value={objectifAnnuelNum} />} footer={<span>Réalisé <Amount value={Object.values(caRealiseParMois).reduce((t, v) => t + v, 0)} /> · {objectifAnnuelNum > 0 ? Math.round((Object.values(caRealiseParMois).reduce((t, v) => t + v, 0) / objectifAnnuelNum) * 100) : 0} %</span>} />
+          <KpiCard label="Jours cibles" value={`${Math.round(joursCiblesTotal * 10) / 10} j`} footer={<span>{joursOuvres > 0 ? `${Math.round((joursCiblesTotal / joursOuvres) * 100)} % des ${joursOuvres} jours ouvrés` : "CA ÷ TJM, sur 12 mois"}</span>} />
+          <KpiCard label="TJM cible moyen" value={tjmMoyen > 0 ? <Amount value={tjmMoyen} /> : "—"} footer={<span>Signé : <Amount value={tjmSigne} /> / j</span>} />
+          <KpiCard label="Salaire net cible" value={objectifAnnuelNum > 0 ? <Amount value={salaireNetCible} /> : "—"} footer={<span>Après URSSAF et frais, avant impôts</span>} />
         </KpiGrid>
 
         <Card>
@@ -326,12 +353,27 @@ export default function ObjectifsPage() {
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={chartData}>
                 <CartesianGrid vertical={false} stroke="var(--border)" />
-                <XAxis dataKey="label" tick={{ fill: "var(--muted-foreground)", fontSize: 12 }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fill: "var(--muted-foreground)", fontSize: 12 }} axisLine={false} tickLine={false} />
-                <Tooltip cursor={{ fill: "var(--secondary)" }} formatter={(v) => formatEuro(Number(v))} contentStyle={{ background: "var(--popover)", border: "1px solid var(--border)", borderRadius: 8 }} />
-                <Legend wrapperStyle={{ fontSize: 12, color: "var(--muted-foreground)" }} />
-                <Bar dataKey="CA cible" fill="var(--secondary-hover)" radius={4} />
-                <Bar dataKey="CA réalisé" fill="var(--chart-1)" radius={4} />
+                <XAxis
+                  dataKey="label"
+                  axisLine={false}
+                  tickLine={false}
+                  interval={0}
+                  tick={(props: unknown) => {
+                    const p = props as { x: number; y: number; payload: { value: string; index?: number }; index?: number };
+                    const sub = chartData[p.index ?? 0]?.sub ?? "";
+                    return (
+                      <text x={p.x} y={p.y + 12} textAnchor="middle" fill="var(--muted-foreground)" fontSize={12}>
+                        <tspan x={p.x} dy="0">{p.payload.value}</tspan>
+                        <tspan x={p.x} dy="16" fontSize={11}>{sub}</tspan>
+                      </text>
+                    );
+                  }}
+                />
+                <YAxis tickFormatter={(v) => formatEuro(Number(v))} tick={{ fill: "var(--muted-foreground)", fontSize: 12 }} axisLine={false} tickLine={false} width={72} />
+                <Tooltip cursor={{ fill: "var(--secondary)" }} formatter={(v, nom) => [formatEuro(Number(v)), String(nom)]} contentStyle={{ background: "var(--popover)", border: "1px solid var(--border)", borderRadius: 8 }} />
+                <Bar dataKey="vert" name="CA payé" stackId="o" fill="var(--chart-1)" />
+                <Bar dataKey="ambre" name="Au-delà de l'objectif" stackId="o" fill="var(--chart-4)" />
+                <Bar dataKey="reste" name="Objectif du mois" stackId="o" fill="color-mix(in oklab, var(--foreground) 10%, transparent)" radius={3} />
               </BarChart>
             </ResponsiveContainer>
           </CardContent>

@@ -456,13 +456,13 @@ export default function DevisPage() {
           <EmptyState
             icon={Wallet}
             title="Aucun devis"
-            description="Créez un premier devis pour suivre les montants et les heures."
+            description="Les devis que tu crées apparaissent ici, avec leurs heures et leurs paiements."
             action={<Button onClick={() => setPanel("nouveau")}><Plus /> Nouveau devis</Button>}
           />
         ) : filtered.length === 0 ? (
           <EmptyState
-            title="Aucun devis ne correspond"
-            description="Modifiez ou réinitialisez les filtres."
+            title="Aucun résultat"
+            description="Aucun devis ne correspond à ces filtres."
             action={
               hasActiveFilters ? (
                 <Button

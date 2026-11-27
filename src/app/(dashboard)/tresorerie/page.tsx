@@ -674,7 +674,7 @@ export default function TresoreriePage() {
           </CardHeader>
           <CardContent className="grid gap-6 md:grid-cols-2">
             {abonnements.length === 0 ? (
-              <EmptyState icon={Landmark} title="Aucun abonnement" description="Ajoutez vos abonnements pour calculer les frais fixes." />
+              <EmptyState icon={Landmark} title="Aucun abonnement" description="Liste tes charges récurrentes pour que la projection de trésorerie en tienne compte." />
             ) : (
               <>
                 <div className="relative mx-auto h-56 w-full max-w-64">

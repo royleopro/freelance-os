@@ -160,13 +160,13 @@ export default function ParametresPage() {
               <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
                 <div className="flex flex-col gap-1.5">
                   <Label htmlFor="taux_urssaf">Taux URSSAF</Label>
-                  <Input id="taux_urssaf" type="number" min="0" max="1" step="0.001" value={finance.taux_urssaf} onChange={(e) => setFinance((p) => ({ ...p, taux_urssaf: e.target.value }))} />
-                  <p className="text-xs text-muted-foreground">{pourcent(finance.taux_urssaf)}</p>
+                  <div className="relative"><Input id="taux_urssaf" type="number" min="0" max="100" step="0.1" className="pr-8" value={finance.taux_urssaf === "" ? "" : String(Math.round(parseFloat(finance.taux_urssaf) * 1000) / 10)} onChange={(e) => setFinance((p) => ({ ...p, taux_urssaf: e.target.value === "" ? "" : String(parseFloat(e.target.value) / 100) }))} /><span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-muted-foreground">%</span></div>
+                  <p className="text-xs text-muted-foreground">Appliqué au CA encaissé pour estimer la provision de cotisations.</p>
                 </div>
                 <div className="flex flex-col gap-1.5">
                   <Label htmlFor="taux_impots">Taux impôts</Label>
-                  <Input id="taux_impots" type="number" min="0" max="1" step="0.001" value={finance.taux_impots} onChange={(e) => setFinance((p) => ({ ...p, taux_impots: e.target.value }))} />
-                  <p className="text-xs text-muted-foreground">{pourcent(finance.taux_impots)}</p>
+                  <div className="relative"><Input id="taux_impots" type="number" min="0" max="100" step="0.1" className="pr-8" value={finance.taux_impots === "" ? "" : String(Math.round(parseFloat(finance.taux_impots) * 1000) / 10)} onChange={(e) => setFinance((p) => ({ ...p, taux_impots: e.target.value === "" ? "" : String(parseFloat(e.target.value) / 100) }))} /><span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-muted-foreground">%</span></div>
+                  <p className="text-xs text-muted-foreground">Taux du versement libératoire, appliqué aux années réglées en versement libératoire ci-dessous.</p>
                 </div>
                 <div className="flex flex-col gap-1.5">
                   <Label htmlFor="objectif_net_mensuel">Objectif net mensuel (€)</Label>
