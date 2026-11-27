@@ -351,7 +351,7 @@ function parseTransactionRows(
 
 type ImportType = "projets" | "sessions" | "transactions";
 
-export default function ImportPage() {
+export default function ImportPage({ embedded = false }: { embedded?: boolean } = {}) {
   const [projetsMap, setProjetsMap] = useState<Map<string, string>>(new Map());
   const [projetsList, setProjetsList] = useState<
     Pick<Projet, "id" | "nom">[]
@@ -637,6 +637,7 @@ export default function ImportPage() {
 
   return (
     <div className="space-y-6">
+      {!embedded && (
       <div className="flex items-center gap-4">
         <Link
           href="/parametres"
@@ -651,6 +652,7 @@ export default function ImportPage() {
           </p>
         </div>
       </div>
+      )}
 
       {/* Import Projets */}
       <Card>

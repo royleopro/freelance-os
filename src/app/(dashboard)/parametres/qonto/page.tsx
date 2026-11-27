@@ -59,7 +59,7 @@ interface SyncResult {
   solde?: SoldeInfo;
 }
 
-export default function QontoPage() {
+export default function QontoPage({ embedded = false }: { embedded?: boolean } = {}) {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [syncing, setSyncing] = useState(false);
@@ -212,6 +212,7 @@ export default function QontoPage() {
 
   return (
     <div className="space-y-6">
+      {!embedded && (
       <div className="flex items-center gap-4">
         <Link
           href="/parametres"
@@ -226,11 +227,12 @@ export default function QontoPage() {
           </p>
         </div>
       </div>
+      )}
 
       {/* Credentials */}
       <Card>
         <CardHeader>
-          <CardTitle>Identifiants API Qonto</CardTitle>
+          <CardTitle>Connexion Qonto</CardTitle>
           <CardDescription>
             Retrouvez vos identifiants dans Qonto &gt; Parametres &gt;
             Integrateurs &gt; API.
@@ -427,7 +429,7 @@ export default function QontoPage() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <CheckCircle2 className="size-4" />
-            Dernieres transactions Qonto
+            Dernières transactions importées
           </CardTitle>
           <CardDescription>
             Les 10 dernieres transactions importees depuis Qonto.

@@ -12,6 +12,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ErrorState } from "@/components/states";
+import QontoPage from "./qonto/page";
+import ImportPage from "./import/page";
 import { PageHeader } from "@/components/layout/page-header";
 import { toast } from "sonner";
 import { Download, RefreshCw, Upload } from "lucide-react";
@@ -151,8 +153,8 @@ export default function ParametresPage() {
         <TabsContent value="fiscalite" className="mt-4">
           <Card>
             <CardHeader>
-              <CardTitle>Taux et objectifs</CardTitle>
-              <CardDescription>Utilisés par le Dashboard, la Trésorerie et le simulateur URSSAF.</CardDescription>
+              <CardTitle>Taux</CardTitle>
+              <CardDescription>Ils alimentent le Dashboard, la Trésorerie, les Statistiques et le simulateur URSSAF.</CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col gap-5">
               <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -193,28 +195,15 @@ export default function ParametresPage() {
           </Card>
         </TabsContent>
 
-        <TabsContent value="qonto" className="mt-4">
-          <Card>
-            <CardHeader>
-              <CardTitle>Connexion Qonto</CardTitle>
-              <CardDescription>Connexion, synchronisation et dernières transactions.</CardDescription>
-            </CardHeader>
-            <CardContent className="flex flex-col items-start gap-3">
-              <p className="text-sm text-muted-foreground">
-                La gestion détaillée de la connexion se fait sur sa page dédiée.
-              </p>
-              <Button variant="secondary" render={<Link href="/parametres/qonto" />} nativeButton={false}>
-                <RefreshCw /> Ouvrir Qonto
-              </Button>
-            </CardContent>
-          </Card>
+        <TabsContent value="qonto" className="mt-4 flex flex-col gap-4">
+          <QontoPage embedded />
         </TabsContent>
 
         <TabsContent value="donnees" className="mt-4 flex flex-col gap-4">
           <Card>
             <CardHeader>
               <CardTitle>Sauvegarde</CardTitle>
-              <CardDescription>Exportez toutes vos données en JSON. Un rappel apparaît après 7 jours sans sauvegarde.</CardDescription>
+              <CardDescription>Exporte toutes tes données (projets, devis, heures, paiements, paramètres) dans un fichier JSON.</CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col gap-3">
               <Button onClick={handleDownloadBackup} disabled={downloading} className="self-start">
@@ -227,17 +216,7 @@ export default function ParametresPage() {
               </p>
             </CardContent>
           </Card>
-          <Card>
-            <CardHeader>
-              <CardTitle>Import CSV</CardTitle>
-              <CardDescription>Projets, sessions d&apos;heures et transactions de CA.</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Button variant="secondary" render={<Link href="/parametres/import" />} nativeButton={false}>
-                <Upload /> Ouvrir l&apos;import
-              </Button>
-            </CardContent>
-          </Card>
+          <ImportPage embedded />
         </TabsContent>
       </Tabs>
     </>
