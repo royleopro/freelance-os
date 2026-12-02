@@ -75,6 +75,7 @@ export function EngagementPanel({ open, onOpenChange, projets, engagements, entr
     )
   );
   const [saving, setSaving] = useState(false);
+  const [moisUnique, setMoisUnique] = useState<string>("");
   const [confirmerSuppression, setConfirmerSuppression] = useState(false);
 
   // Charge les devis du projet choisi.
@@ -102,6 +103,11 @@ export function EngagementPanel({ open, onOpenChange, projets, engagements, entr
   function repartir(t: number, liste: string[]) {
     const valeurs = repartitionEquitable(t, liste.length);
     setRepartition(Object.fromEntries(liste.map((m, i) => [m, String(valeurs[i])])));
+  }
+
+  /** Met tout le total sur un seul mois, les autres mois de la plage à 0. */
+  function toutSurUnMois(t: number, liste: string[], moisChoisi: string) {
+    setRepartition(Object.fromEntries(liste.map((m) => [m, m === moisChoisi ? String(t) : "0"])));
   }
 
   function choisirDevis(valeur: string) {
@@ -225,6 +231,23 @@ export function EngagementPanel({ open, onOpenChange, projets, engagements, entr
               </Button>
             </div>
           </div>
+
+          {mois.length > 1 && (
+            <div className="flex flex-col gap-1.5">
+              <Label>Tout sur un seul mois</Label>
+              <div className="flex items-center gap-2">
+                <Select value={moisUnique} items={mois.map((m) => ({ value: m, label: libelleMois(m) }))} onValueChange={(v) => setMoisUnique(v ?? mois[0])}>
+                  <SelectTrigger className="w-48" aria-label="Mois de placement"><SelectValue placeholder="Choisir un mois" /></SelectTrigger>
+                  <SelectContent>
+                    {mois.map((m) => <SelectItem key={m} value={m}>{libelleMois(m)}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+                <Button type="button" variant="outline" disabled={totalNum <= 0 || !moisUnique} onClick={() => toutSurUnMois(totalNum, mois, moisUnique)}>
+                  Tout sur ce mois
+                </Button>
+              </div>
+            </div>
+          )}
 
           {mois.length > 0 && (
             <div className="flex flex-col gap-2">
