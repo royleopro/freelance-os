@@ -207,19 +207,18 @@ export function PaiementsDevis({ devisList, transactions, heuresParDevis, capaci
           <div className="flex justify-between text-sm"><span>Heures réalisées</span><span className="tabular-nums">{formatHeures(attr)} / {formatHeures(cap)} · {pct} %</span></div>
           <div className="h-2 overflow-hidden rounded-full bg-secondary"><div className="h-full rounded-full bg-chart-2" style={{ width: `${Math.min(100, pct)}%` }} /></div>
         </div>
-        {signe ? (
-          l.length > 0 && (
-            <div className="flex flex-col gap-2">
-              <span className="text-sm font-medium">Paiements</span>
-              {renderBarre(l, d.montant_total)}
-            </div>
-          )
-        ) : (
-          <p className="text-sm text-muted-foreground">Les paiements se planifient une fois le devis signé.</p>
+        {l.length > 0 && (
+          <div className="flex flex-col gap-2">
+            <span className="text-sm font-medium">Paiements</span>
+            {renderBarre(l, d.montant_total)}
+          </div>
+        )}
+        {!signe && (
+          <p className="text-sm text-muted-foreground">Devis non signé : seuls des paiements prévisionnels peuvent être ajoutés.</p>
         )}
       </div>
     );
-    const corps = signe ? (
+    const corps = (
       <div className="flex flex-col gap-1">
         {lFiltres.length === 0 ? (
           <p className="text-sm text-muted-foreground">{l.length ? "Aucun paiement dans ce filtre." : "Aucun paiement planifié."}</p>
@@ -244,7 +243,7 @@ export function PaiementsDevis({ devisList, transactions, heuresParDevis, capaci
           )
         )}
       </div>
-    ) : null;
+    );
     return renderGroupe({
       id: d.id,
       titre: d.libelle,
@@ -253,9 +252,7 @@ export function PaiementsDevis({ devisList, transactions, heuresParDevis, capaci
       chip: <Badge variant={signe ? "default" : "outline"}>{signe ? "Signé" : "Envoyé"}</Badge>,
       enTete,
       children: corps,
-      actionAjout: signe ? (
-        <Button variant="ghost" size="sm" className="self-start" onClick={() => onAddPayment(d.id)}><Plus /> Ajouter un paiement</Button>
-      ) : null,
+      actionAjout: <Button variant="ghost" size="sm" className="self-start" onClick={() => onAddPayment(d.id)}><Plus /> Ajouter un paiement</Button>,
     });
   });
 
@@ -281,14 +278,18 @@ export function PaiementsDevis({ devisList, transactions, heuresParDevis, capaci
 
       {groupes}
 
-      {horsDevis.length > 0 && renderGroupe({
+      {renderGroupe({
         id: "hors-devis",
         titre: "Hors devis",
-        meta: `${horsDevis.length} paiement${horsDevis.length > 1 ? "s" : ""} non rattaché${horsDevis.length > 1 ? "s" : ""} à un devis`,
+        meta: horsDevis.length > 0
+          ? `${horsDevis.length} paiement${horsDevis.length > 1 ? "s" : ""} non rattaché${horsDevis.length > 1 ? "s" : ""} à un devis`
+          : "Aucun paiement hors devis",
         total: horsDevis.reduce((s, t) => s + t.montant, 0),
-        enTete: renderBarre(horsDevis, horsDevis.reduce((s, t) => s + t.montant, 0)),
+        enTete: horsDevis.length > 0 ? renderBarre(horsDevis, horsDevis.reduce((s, t) => s + t.montant, 0)) : undefined,
         actionAjout: <Button variant="ghost" size="sm" className="self-start" onClick={() => onAddPayment(null)}><Plus /> Ajouter un paiement</Button>,
-        children: (
+        children: horsDevis.length === 0 ? (
+          <p className="text-sm text-muted-foreground">Seuls des paiements prévisionnels peuvent être ajoutés hors devis.</p>
+        ) : (
           <ul className="flex flex-col divide-y divide-border">
             {horsDevisFiltres.map((t) => renderLigne(t))}
           </ul>

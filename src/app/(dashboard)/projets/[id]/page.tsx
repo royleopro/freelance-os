@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "sonner";
-import { ArrowLeft, ChevronDown, Clock, FileText, Pencil, Plus, Trash2 } from "lucide-react";
+import { ArrowLeft, ChevronDown, Clock, FileText, Pencil, Plus, Trash2, Wallet } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { PageHeader } from "@/components/layout/page-header";
 import { KpiGrid, KpiCard } from "@/components/kpi-card";
@@ -231,6 +231,7 @@ export default function ProjetDetailPage() {
   const pageActions = [
     { label: "Ajouter des heures", icon: Clock, onSelect: () => setPanel("heures") },
     { label: "Nouveau devis", icon: FileText, onSelect: () => setDevisDialogOpen(true) },
+    { label: "Ajouter un paiement", icon: Wallet, onSelect: () => { setPaiementDevisId(null); setPaiementDialogOpen(true); } },
     { label: "Modifier le projet", icon: Pencil, onSelect: () => setEditDialogOpen(true) },
   ];
 
