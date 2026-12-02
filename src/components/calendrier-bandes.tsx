@@ -1,8 +1,10 @@
 "use client";
 
+import type { MouseEvent, ReactNode } from "react";
 import { Building2, Laptop } from "lucide-react";
 import { cn } from "@/lib/utils";
-import type { Creneau, Lieu } from "@/lib/calendrier";
+import type { Conge, Creneau, JourCalendrier, Lieu } from "@/lib/calendrier";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 /** Couleur d'un projet : token chart-N, attribué par ordre dans la liste des projets. */
 const COULEURS = [
@@ -13,8 +15,15 @@ const COULEURS = [
   "border-l-chart-5 bg-chart-5/15",
 ] as const;
 
+/** Teinte pleine d'un projet (cases de la vue trimestre), même ordre que COULEURS. */
+const TEINTES = ["bg-chart-1/50", "bg-chart-2/50", "bg-chart-3/50", "bg-chart-4/50", "bg-chart-5/50"] as const;
+
 export function couleurProjet(index: number): string {
   return COULEURS[index % COULEURS.length];
+}
+
+export function teinteProjet(index: number): string {
+  return TEINTES[index % TEINTES.length];
 }
 
 export function IconeLieu({ lieu, className }: { lieu: Lieu; className?: string }) {
@@ -26,6 +35,46 @@ export function libelleLieu(lieu: Lieu) {
   return lieu === "presentiel" ? "Présentiel" : "À distance";
 }
 
+export function libelleCreneauLong(c: Creneau) {
+  return c === "jour" ? "Journée" : c === "matin" ? "Matin" : "Après-midi";
+}
+
+/** Infobulle de détail, au survol. Le contenu est celui de l'entrée ou du congé. */
+export function InfoBulle({ contenu, children }: { contenu: ReactNode; children: ReactNode }) {
+  return (
+    <Tooltip>
+      <TooltipTrigger render={<div className="contents">{children}</div>} />
+      <TooltipContent side="top" className="max-w-xs whitespace-normal">
+        {contenu}
+      </TooltipContent>
+    </Tooltip>
+  );
+}
+
+/** Détail d'une réservation : projet, créneau, lieu, note privée, et l'invitation à modifier. */
+export function DetailEntree({ entree, projet }: { entree: JourCalendrier; projet: string }) {
+  return (
+    <div className="flex flex-col gap-0.5">
+      <span className="font-medium">{projet}</span>
+      <span>{libelleCreneauLong(entree.creneau)} · {libelleLieu(entree.lieu)}</span>
+      {entree.note && <span className="opacity-80">{entree.note}</span>}
+      <span className="opacity-60">Cliquer pour modifier</span>
+    </div>
+  );
+}
+
+/** Détail d'un congé ou d'une indisponibilité (vue propre au freelance). */
+export function DetailConge({ conge }: { conge: Conge }) {
+  return (
+    <div className="flex flex-col gap-0.5">
+      <span className="font-medium">{conge.type === "conges" ? "Congés" : "Indisponible"}</span>
+      <span>{conge.date_debut === conge.date_fin ? conge.date_debut : `${conge.date_debut} → ${conge.date_fin}`}</span>
+      {conge.libelle && <span className="opacity-80">{conge.libelle}</span>}
+      <span className="opacity-60">Cliquer pour modifier</span>
+    </div>
+  );
+}
+
 interface CreneauBandeProps {
   creneau: Creneau;
   lieu: Lieu;
@@ -33,7 +82,8 @@ interface CreneauBandeProps {
   couleur: string;
   note?: string;
   compact?: boolean;
-  onClick?: () => void;
+  /** Reçoit l'événement pour pouvoir arrêter la propagation au jour parent. */
+  onClick?: (ev: MouseEvent<HTMLButtonElement>) => void;
 }
 
 /**
@@ -60,7 +110,7 @@ export function CreneauBande({ creneau, lieu, projet, couleur, note, compact, on
   );
   if (onClick) {
     return (
-      <button type="button" className={classes} onClick={onClick} aria-label={`${projet}, ${libelleLieu(lieu)}`}>
+      <button type="button" className={classes} onClick={onClick} aria-label={`${projet}, ${libelleCreneauLong(creneau)}, ${libelleLieu(lieu)}`}>
         {contenu}
       </button>
     );

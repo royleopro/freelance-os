@@ -11,7 +11,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { CongeBande, CreneauBande, couleurProjet } from "@/components/calendrier-bandes";
+import { CongeBande, CreneauBande, couleurProjet, DetailConge, DetailEntree, InfoBulle } from "@/components/calendrier-bandes";
 import {
   ajouterJours,
   bornesMois,
@@ -307,7 +307,10 @@ export default function CalendrierPage() {
                 jours={joursFiltres}
                 conges={conges}
                 indexProjet={indexProjet}
+                nomProjet={nomProjet}
                 onChoisirMois={(m) => { setAncre(m); setVue("mois"); }}
+                onOuvrirJour={(d) => setJourDetail(d)}
+                onEditer={(e) => ouvrirJour({ entree: e })}
               />
             ) : (
               <>
@@ -346,20 +349,26 @@ export default function CalendrierPage() {
                                 {Number(date.slice(8, 10))}
                               </span>
                             </span>
-                            {conge && <CongeBande type={conge.type} libelle={conge.libelle} compact={vue === "mois"} />}
+                            {conge && (
+                              <InfoBulle contenu={<DetailConge conge={conge} />}>
+                                <CongeBande type={conge.type} libelle={conge.libelle} compact={vue === "mois"} />
+                              </InfoBulle>
+                            )}
                             {!conge && entrees.length === 0 && !weekend && (
                               <div className="flex-1 rounded-md border border-dashed border-border/60" />
                             )}
                             {!conge && entrees.map((e) => (
-                              <CreneauBande
-                                key={e.id}
-                                creneau={e.creneau}
-                                lieu={e.lieu}
-                                projet={nomProjet(e.projet_id)}
-                                couleur={couleurProjet(indexProjet.get(e.projet_id) ?? 0)}
-                                note={e.note}
-                                compact={vue === "mois"}
-                              />
+                              <InfoBulle key={e.id} contenu={<DetailEntree entree={e} projet={nomProjet(e.projet_id)} />}>
+                                <CreneauBande
+                                  creneau={e.creneau}
+                                  lieu={e.lieu}
+                                  projet={nomProjet(e.projet_id)}
+                                  couleur={couleurProjet(indexProjet.get(e.projet_id) ?? 0)}
+                                  note={e.note}
+                                  compact={vue === "mois"}
+                                  onClick={(ev) => { ev.stopPropagation(); ouvrirJour({ entree: e }); }}
+                                />
+                              </InfoBulle>
                             ))}
                             {evtsG.length > 0 && (vue === "mois" ? (
                               <span className="truncate text-[10px] text-muted-foreground">{evtsG.length} évén. Google</span>
