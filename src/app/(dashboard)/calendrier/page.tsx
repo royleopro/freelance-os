@@ -357,7 +357,7 @@ export default function CalendrierPage() {
       </Dialog>
 
       <JourPanel
-        key={versionJour}
+        key={`jour-${versionJour}`}
         open={jourPanel !== null}
         onOpenChange={(o) => { if (!o) setJourPanel(null); }}
         projets={projets}
@@ -370,10 +370,9 @@ export default function CalendrierPage() {
       />
 
       <CongesPanel
-        key={versionConges}
+        key={`conges-${versionConges}`}
         open={congesOpen}
         onOpenChange={setCongesOpen}
-        conges={conges}
         congeInitial={congeEdition}
         dateDefaut={jourDetail ?? undefined}
         onSaved={recharger}

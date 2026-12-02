@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
-import { Pencil, Plus, Trash2 } from "lucide-react";
 import { SidePanel } from "@/components/side-panel";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -21,63 +20,40 @@ const TYPES: { value: TypeConge; label: string }[] = [
 interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  conges: Conge[];
-  /** Période à modifier, si on arrive depuis le dialogue du jour. Absent = ajout. */
+  /** Période à modifier, ouverte depuis le dialogue d'un jour en congé. Absent = ajout. */
   congeInitial?: Conge | null;
   dateDefaut?: string;
   onSaved: () => void;
 }
 
-function libelleConge(c: Conge) {
-  return `${c.type === "conges" ? "Congés" : "Indisponible"} · ${c.date_debut} → ${c.date_fin}${c.libelle ? ` · ${c.libelle}` : ""}`;
-}
-
-export function CongesPanel({ open, onOpenChange, conges, congeInitial, dateDefaut, onSaved }: Props) {
+export function CongesPanel({ open, onOpenChange, congeInitial, dateDefaut, onSaved }: Props) {
   // Le parent remonte ce composant à chaque ouverture (clé) : l'état initial se calcule ici, sans effet.
   const dateInitiale = dateDefaut ?? new Date().toISOString().slice(0, 10);
-  const [editId, setEditId] = useState<string | null>(congeInitial?.id ?? null);
+  const enEdition = !!congeInitial;
   const [type, setType] = useState<TypeConge>(congeInitial?.type ?? "conges");
   const [debut, setDebut] = useState(congeInitial?.date_debut ?? dateInitiale);
   const [fin, setFin] = useState(congeInitial?.date_fin ?? dateInitiale);
   const [libelle, setLibelle] = useState(congeInitial?.libelle ?? "");
   const [saving, setSaving] = useState(false);
-  const [aSupprimer, setASupprimer] = useState<Conge | null>(null);
-  // Jours planifiés sur la plage, relus en base à chaque enregistrement.
+  const [confirmerSuppression, setConfirmerSuppression] = useState(false);
   const [planifies, setPlanifies] = useState<JourCalendrier[]>([]);
 
-  const enEdition = editId !== null;
   const plageValide = !!debut && !!fin && fin >= debut;
   const nbPlanifiesJours = new Set(planifies.map((e) => e.date)).size;
   const nbOuvres = plageValide ? plageDates(debut, fin).filter((d) => !estWeekend(d)).length : 0;
-
-  /** Remplit le formulaire avec une période existante, ou vide pour un ajout. */
-  function remplir(c: Conge | null) {
-    setEditId(c?.id ?? null);
-    setType(c?.type ?? "conges");
-    setDebut(c?.date_debut ?? dateInitiale);
-    setFin(c?.date_fin ?? dateInitiale);
-    setLibelle(c?.libelle ?? "");
-    setPlanifies([]);
-  }
-
-  async function verifierPlanifies(d: string, f: string): Promise<JourCalendrier[]> {
-    const supabase = createClient();
-    const { data, error } = await supabase.from("calendrier_jours").select("*").gte("date", d).lte("date", f);
-    if (error) throw error;
-    return (data as JourCalendrier[]) ?? [];
-  }
 
   async function enregistrer(e: React.FormEvent) {
     e.preventDefault();
     if (!plageValide) return;
     setSaving(true);
-    let trouves: JourCalendrier[];
-    try {
-      trouves = await verifierPlanifies(debut, fin);
-    } catch {
+    // Relu en base : la plage peut dépasser celle affichée dans le calendrier.
+    const supabase = createClient();
+    const { data, error: errLecture } = await supabase.from("calendrier_jours").select("*").gte("date", debut).lte("date", fin);
+    if (errLecture) {
       setSaving(false);
       return toast.error("Impossible de vérifier le calendrier.");
     }
+    const trouves = (data as JourCalendrier[]) ?? [];
     setPlanifies(trouves);
     if (trouves.length > 0) {
       setSaving(false);
@@ -85,28 +61,26 @@ export function CongesPanel({ open, onOpenChange, conges, congeInitial, dateDefa
       return toast.error(`${n} jour${n > 1 ? "s" : ""} déjà planifié${n > 1 ? "s" : ""} sur cette période. Déplace-les ou supprime-les d'abord.`);
     }
 
-    const supabase = createClient();
     const valeurs = { type, date_debut: debut, date_fin: fin, libelle: libelle.trim() };
-    const { error } = enEdition
-      ? await supabase.from("calendrier_conges").update(valeurs).eq("id", editId)
+    const { error } = congeInitial
+      ? await supabase.from("calendrier_conges").update(valeurs).eq("id", congeInitial.id)
       : await supabase.from("calendrier_conges").insert(valeurs);
     setSaving(false);
-    if (error) return toast.error(enEdition ? "Impossible de modifier ces congés." : "Impossible d'enregistrer ces congés.");
+    if (error) return toast.error(enEdition ? "Impossible de modifier cette période." : "Impossible d'enregistrer ces congés.");
     toast.success(`${enEdition ? "Période modifiée" : type === "conges" ? "Congés ajoutés" : "Indisponibilité ajoutée"} · ${formatJours(nbOuvres)} ouvré${nbOuvres > 1 ? "s" : ""}`);
     onOpenChange(false);
     onSaved();
   }
 
-  async function supprimer(c: Conge) {
+  async function supprimer() {
+    if (!congeInitial) return;
     const supabase = createClient();
-    const { error } = await supabase.from("calendrier_conges").delete().eq("id", c.id);
-    if (error) return toast.error("Impossible de supprimer.");
-    toast.success("Congé supprimé");
-    if (c.id === editId) remplir(null);
+    const { error } = await supabase.from("calendrier_conges").delete().eq("id", congeInitial.id);
+    if (error) return toast.error("Impossible de supprimer cette période.");
+    toast.success("Période supprimée");
+    onOpenChange(false);
     onSaved();
   }
-
-  const congeEdite = conges.find((c) => c.id === editId) ?? null;
 
   return (
     <>
@@ -117,8 +91,8 @@ export function CongesPanel({ open, onOpenChange, conges, congeInitial, dateDefa
         description="Indisponibilité du freelance. Jamais montrée aux clients."
         footer={
           <>
-            {enEdition && congeEdite && (
-              <Button type="button" variant="destructive" onClick={() => setASupprimer(congeEdite)} className="mr-auto">
+            {enEdition && (
+              <Button type="button" variant="destructive" onClick={() => setConfirmerSuppression(true)} className="mr-auto">
                 Supprimer
               </Button>
             )}
@@ -130,11 +104,6 @@ export function CongesPanel({ open, onOpenChange, conges, congeInitial, dateDefa
         }
       >
         <form id="form-conges" onSubmit={enregistrer} className="flex flex-col gap-4">
-          {enEdition && (
-            <Button type="button" variant="ghost" className="self-start" onClick={() => remplir(null)}>
-              <Plus data-icon="inline-start" /> Nouvelle période
-            </Button>
-          )}
           <div className="flex flex-col gap-1.5">
             <Label>Type *</Label>
             <Segmented label="Type" value={type} onChange={setType} options={TYPES} fill />
@@ -161,36 +130,17 @@ export function CongesPanel({ open, onOpenChange, conges, congeInitial, dateDefa
             <Label htmlFor="conge-libelle">Libellé (privé)</Label>
             <Input id="conge-libelle" placeholder="ex. vacances d'hiver" value={libelle} onChange={(e) => setLibelle(e.target.value)} />
           </div>
-
-          {conges.length > 0 && (
-            <div className="flex flex-col gap-2 border-t border-border pt-4">
-              <p className="text-sm font-medium">Sur la période affichée</p>
-              {conges.map((c) => (
-                <div key={c.id} className={`flex items-center justify-between gap-2 rounded-md px-2 py-1 text-sm ${c.id === editId ? "bg-secondary" : ""}`}>
-                  <span className="min-w-0 truncate">{libelleConge(c)}</span>
-                  <div className="flex shrink-0">
-                    <Button type="button" variant="ghost" size="icon" aria-label="Modifier cette période" onClick={() => remplir(c)}>
-                      <Pencil className="size-4" />
-                    </Button>
-                    <Button type="button" variant="ghost" size="icon" aria-label="Supprimer cette période" onClick={() => setASupprimer(c)}>
-                      <Trash2 className="size-4" />
-                    </Button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
         </form>
       </SidePanel>
 
       <ConfirmDialog
-        open={aSupprimer !== null}
-        onOpenChange={(o) => { if (!o) setASupprimer(null); }}
+        open={confirmerSuppression}
+        onOpenChange={setConfirmerSuppression}
         title="Supprimer cette période ?"
         description="Cette action est irréversible."
         confirmLabel="Supprimer"
         destructive
-        onConfirm={() => { if (aSupprimer) supprimer(aSupprimer); setASupprimer(null); }}
+        onConfirm={() => { setConfirmerSuppression(false); supprimer(); }}
       />
     </>
   );
