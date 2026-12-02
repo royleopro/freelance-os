@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { toast } from "sonner";
-import type { TransactionStatut } from "@/lib/types";
+import type { DevisStatut, TransactionStatut } from "@/lib/types";
 import {
   Dialog,
   DialogContent,
@@ -26,6 +26,8 @@ import {
 interface NouveauPaiementDialogProps {
   projetId: string;
   devisId?: string | null;
+  /** Statut du devis rattaché. Si le devis n'est pas signé, le paiement est forcément prévisionnel. */
+  devisStatut?: DevisStatut | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onCreated: () => void;
@@ -45,12 +47,17 @@ const defaultForm = {
 export function NouveauPaiementDialog({
   projetId,
   devisId,
+  devisStatut,
   open,
   onOpenChange,
   onCreated,
 }: NouveauPaiementDialogProps) {
   const [form, setForm] = useState(defaultForm);
   const [saving, setSaving] = useState(false);
+
+  // Devis rattaché pas encore signé : seul un paiement prévisionnel (en_attente) est possible.
+  const previsionnel = !!devisId && devisStatut !== "signe";
+  const statutEffectif: TransactionStatut = previsionnel ? "en_attente" : form.statut;
 
   function update(field: string, value: string) {
     setForm((prev) => ({ ...prev, [field]: value }));
@@ -67,7 +74,7 @@ export function NouveauPaiementDialog({
       devis_id: devisId ?? null,
       montant: parseFloat(form.montant),
       date: form.date,
-      statut: form.statut,
+      statut: statutEffectif,
       note: form.note.trim(),
     });
     setSaving(false);
@@ -88,7 +95,9 @@ export function NouveauPaiementDialog({
         <DialogHeader>
           <DialogTitle>Ajouter un paiement</DialogTitle>
           <DialogDescription>
-            Enregistrez un paiement recu pour ce projet.
+            {previsionnel
+              ? "Paiement prévisionnel : le devis n'est pas encore signé."
+              : "Enregistrez un paiement recu pour ce projet."}
           </DialogDescription>
         </DialogHeader>
 
@@ -120,21 +129,27 @@ export function NouveauPaiementDialog({
 
           <div className="space-y-2">
             <Label>Statut</Label>
-            <Select
-              value={form.statut}
-              onValueChange={(v) => {
-                if (v) update("statut", v);
-              }}
-            >
-              <SelectTrigger className="w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="paye">Paye</SelectItem>
-                <SelectItem value="signe">Signe</SelectItem>
-                <SelectItem value="en_attente">En attente</SelectItem>
-              </SelectContent>
-            </Select>
+            {previsionnel ? (
+              <p className="flex h-10 items-center rounded-md border border-input px-3 text-sm text-muted-foreground">
+                Prévisionnel (devis non signé)
+              </p>
+            ) : (
+              <Select
+                value={form.statut}
+                onValueChange={(v) => {
+                  if (v) update("statut", v);
+                }}
+              >
+                <SelectTrigger className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="paye">Paye</SelectItem>
+                  <SelectItem value="signe">Signe</SelectItem>
+                  <SelectItem value="en_attente">En attente</SelectItem>
+                </SelectContent>
+              </Select>
+            )}
           </div>
 
           <div className="space-y-2">

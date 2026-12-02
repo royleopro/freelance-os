@@ -493,10 +493,28 @@ export default function ProjetDetailPage() {
             <p className="text-muted-foreground">{projet.client}</p>
           )}
         </div>
-        <Button variant="outline" size="sm" onClick={() => setEditDialogOpen(true)}>
-          <Pencil data-icon="inline-start" />
-          Modifier
-        </Button>
+        <div className="flex items-center gap-2">
+          {projet.type === "client" && (
+            <>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => { setPaiementDevisId(null); setPaiementDialogOpen(true); }}
+              >
+                <Wallet data-icon="inline-start" />
+                Ajouter un paiement
+              </Button>
+              <Button size="sm" variant="outline" onClick={() => setDevisDialogOpen(true)}>
+                <FileText data-icon="inline-start" />
+                Ajouter un devis
+              </Button>
+            </>
+          )}
+          <Button variant="outline" size="sm" onClick={() => setEditDialogOpen(true)}>
+            <Pencil data-icon="inline-start" />
+            Modifier
+          </Button>
+        </div>
       </div>
 
       {projet.type === "client" && (
@@ -1312,6 +1330,7 @@ export default function ProjetDetailPage() {
       <NouveauPaiementDialog
         projetId={projet.id}
         devisId={paiementDevisId}
+        devisStatut={devisList.find((d) => d.id === paiementDevisId)?.statut ?? null}
         open={paiementDialogOpen}
         onOpenChange={setPaiementDialogOpen}
         onCreated={fetchData}
