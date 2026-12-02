@@ -44,6 +44,7 @@ import {
   synchroniserGoogle,
   type EtatGoogle,
   type EvenementGoogle,
+  projetPlacable,
   type ProjetCalendrier,
 } from "@/lib/calendrier-data";
 import { JourPanel } from "./jour-panel";
@@ -247,9 +248,14 @@ export default function CalendrierPage() {
     () => (vue === "trimestre" ? bornesTrimestre(ancre).mois : [premierDuMois(ancre)]),
     [vue, ancre]
   );
+  // Même périmètre que le bandeau : seuls les projets en cours ou en prospection comptent.
+  const lignesPlacables = useMemo(
+    () => lignes.filter((l) => projetPlacable(projets.find((p) => p.id === l.projet_id))),
+    [lignes, projets]
+  );
   const resteVue = useMemo(
-    () => (vue === "semaine" ? 0 : resteSurMois(lignes, jours, moisVue, aujourdhui())),
-    [vue, lignes, jours, moisVue]
+    () => (vue === "semaine" ? 0 : resteSurMois(lignesPlacables, jours, moisVue, aujourdhui())),
+    [vue, lignesPlacables, jours, moisVue]
   );
   const libreAffiche = soldeLibres(stats.libres, resteVue);
   const libelleBandeau = vue === "semaine" ? `${libelleMois(ancre)} · sur le mois` : libelle;
