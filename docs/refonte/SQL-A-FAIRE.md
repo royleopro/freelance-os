@@ -8,7 +8,7 @@ Rappel : changements additifs, rétrocompatibles, idempotents. La base est parta
 |---|---|---|
 | 9 | `supabase/20261127-regime-impot-par-annee.sql` | ⏸️ reporté par Léo (non exécuté, à reprendre plus tard) |
 | fiche projet | `supabase/20261202-statut-previsionnel.sql` | ⏳ à exécuter (statut `previsionnel` dans la contrainte) |
-| 10 | `supabase/20261202-calendrier.sql` (à créer au lot 10) | ⏳ prévu |
+| 10 | `supabase/20261202-calendrier.sql` puis `supabase/20261203-calendrier-acces.sql` | ⏳ à exécuter dans cet ordre |
 
 ## Changement prévu : régime d'impôt par année (lot 9)
 
@@ -33,12 +33,15 @@ on conflict (cle) do nothing;
 
 Pourquoi : jours planifiés par projet (présentiel / distance, demi-journées), congés et indisponibilités, lien de partage par projet.
 ⚠️ À exécuter manuellement dans Supabase SQL Editor (après validation de Léo)
-Fichier : `supabase/20261202-calendrier.sql`
-Retour arrière : en commentaire en fin de fichier.
+Fichiers, à exécuter dans cet ordre :
+1. `supabase/20261202-calendrier.sql` : tables, colonne `projets.dispo_token`, RLS activée.
+2. `supabase/20261203-calendrier-acces.sql` : politiques pour l'utilisateur connecté et fonction `dispo_publique` pour la page client.
+Retour arrière : en commentaire en fin de chaque fichier.
 Code qui en dépend : `/calendrier`, `/dispo/[token]`, carte « Cette semaine » du Dashboard, `src/lib/calendrier.ts`.
 
 Points de décision :
-- Pas de `user_id` ni de RLS, comme le reste du schéma. La spec `CALENDRIER.md` (version précédente, avec `user_id`, RLS et `calendrier_liens`) est à mettre à jour.
+- Pas de `user_id`, comme le reste du schéma. L'app n'a pas de clé service : elle lit avec la session connectée, et la page publique passe par la fonction `dispo_publique`.
+- La spec `CALENDRIER.md` (version précédente, avec `user_id`, RLS et `calendrier_liens`) est à mettre à jour.
 - Le lien de partage est une colonne `projets.dispo_token`, pas une table.
 - Les règles « un seul créneau jour OU matin/après-midi par date » se vérifient dans le code (`calendrier.ts`) ; un déclencheur SQL est optionnel.
 
