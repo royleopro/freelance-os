@@ -50,8 +50,8 @@ const STATUT_CONFIG: Record<
 > = {
   brouillon: {
     label: "Brouillon",
-    className: "bg-gray-500/20 text-gray-400 border-gray-500/30",
-    color: "text-gray-400",
+    className: "bg-gray-500/20 text-muted-foreground border-gray-500/30",
+    color: "text-muted-foreground",
   },
   planifie: {
     label: "Planifiée",
@@ -222,7 +222,7 @@ export default function LinkedInPage() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-white">LinkedIn</h1>
+          <h1 className="text-2xl font-bold text-foreground">LinkedIn</h1>
           <p className="text-brand-muted text-sm">Gérez vos publications LinkedIn</p>
         </div>
         <Button
@@ -338,7 +338,7 @@ export default function LinkedInPage() {
 
             return (
               <div key={status} className="space-y-3">
-                <h2 className="text-lg font-semibold text-white flex items-center gap-2">
+                <h2 className="text-lg font-semibold text-foreground flex items-center gap-2">
                   <span className={`w-3 h-3 rounded-full ${config.color}`} />
                   {config.label} ({pubs.length})
                 </h2>
@@ -352,7 +352,7 @@ export default function LinkedInPage() {
                       <div className="flex-1 min-w-0">
                         <div className="flex items-start gap-3 mb-2">
                           <div className="flex-1">
-                            <h3 className="font-medium text-white truncate">
+                            <h3 className="font-medium text-foreground truncate">
                               {pub.titre}
                             </h3>
                             <p className="text-sm text-brand-muted line-clamp-2 mt-1">
@@ -401,7 +401,7 @@ export default function LinkedInPage() {
                       </div>
 
                       <DropdownMenu>
-                        <DropdownMenuTrigger className="inline-flex h-8 w-8 items-center justify-center rounded-md opacity-0 group-hover:opacity-100 transition-opacity hover:bg-[white/5] cursor-pointer">
+                        <DropdownMenuTrigger className="inline-flex h-8 w-8 items-center justify-center rounded-md opacity-0 group-hover:opacity-100 transition-opacity hover:bg-secondary cursor-pointer">
                           <MoreHorizontal className="h-4 w-4" />
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
@@ -503,7 +503,7 @@ export default function LinkedInPage() {
             <AlertDialogCancel>Annuler</AlertDialogCancel>
             <AlertDialogAction
               onClick={handleDelete}
-              className="bg-red-600 text-white hover:bg-red-700"
+              className="bg-red-600 text-foreground hover:bg-red-700"
             >
               Supprimer
             </AlertDialogAction>

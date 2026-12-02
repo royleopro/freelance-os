@@ -30,7 +30,7 @@ export function AppSidebar() {
   const pathname = usePathname();
 
   return (
-    <aside className="sticky top-0 hidden h-dvh w-55 shrink-0 flex-col overflow-y-auto border-r border-border bg-sidebar/50 backdrop-blur-xl desk:flex">
+    <aside className="sticky top-0 hidden h-dvh w-55 shrink-0 flex-col overflow-y-auto border-r glass-sidebar desk:flex">
       <div className="border-b border-border px-5 py-5">
         <span className="font-heading text-base font-semibold tracking-tight">
           Freelance OS

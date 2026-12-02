@@ -3,13 +3,7 @@
 import { useState, useEffect } from "react";
 import { createClient } from "@/lib/supabase/client";
 import type { Tache, Projet, TacheStatut, RecurrenceType, JourSemaine } from "@/lib/types";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog";
+import { SidePanel } from "@/components/side-panel";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -217,12 +211,21 @@ export function TacheDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="bg-[var(--card)] border border-[var(--border)]">
-        <DialogHeader>
-          <DialogTitle>{tache ? "Éditer la tâche" : "Nouvelle tâche"}</DialogTitle>
-        </DialogHeader>
-
+    <SidePanel open={open} onOpenChange={onOpenChange} title={<>{tache ? "Éditer la tâche" : "Nouvelle tâche"}</>}
+      footer={<><Button
+            variant="outline"
+            onClick={() => onOpenChange(false)}
+            disabled={loading}
+          >
+            Annuler
+          </Button>
+          <Button
+            onClick={handleSubmit}
+            disabled={loading}
+            className="bg-brand-accent text-[var(--background)] hover:bg-[emerald-500]"
+          >
+            {loading ? "Enregistrement..." : tache ? "Mettre à jour" : "Créer"}
+          </Button></>}>
         <div className="space-y-4">
           <div>
             <Label htmlFor="titre">Titre *</Label>
@@ -391,23 +394,8 @@ export function TacheDialog({
           )}
         </div>
 
-        <DialogFooter>
-          <Button
-            variant="outline"
-            onClick={() => onOpenChange(false)}
-            disabled={loading}
-          >
-            Annuler
-          </Button>
-          <Button
-            onClick={handleSubmit}
-            disabled={loading}
-            className="bg-brand-accent text-[var(--background)] hover:bg-[emerald-500]"
-          >
-            {loading ? "Enregistrement..." : tache ? "Mettre à jour" : "Créer"}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        
+      
+    </SidePanel>
   );
 }

@@ -49,7 +49,7 @@ function CustomTooltip({
   const fmt = (n: number) => isHidden ? <span className="blur-sm select-none">{formatEuro(n)}</span> : formatEuro(n);
   return (
     <div className="rounded-lg border border-[var(--border)] bg-[var(--card)] px-3 py-2 text-sm shadow-md">
-      <p className="font-medium mb-1.5 text-white">{d.mois}</p>
+      <p className="font-medium mb-1.5 text-foreground">{d.mois}</p>
       <p className="text-[var(--muted-foreground)]">Objectif : {fmt(d.objectif)}</p>
       <p className="text-[var(--brand-accent)]">Payé : {fmt(d.paye)}</p>
       <p style={{ color: "var(--primary)" }}>

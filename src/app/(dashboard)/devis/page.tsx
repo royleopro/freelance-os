@@ -152,6 +152,8 @@ export default function DevisPage() {
 
   const annees = useMemo(() => {
     const set = new Set(devisList.map(anneeDe));
+    // L'année N+1 reste toujours accessible, même sans devis
+    set.add(String(new Date().getFullYear() + 1));
     return Array.from(set).sort().reverse();
   }, [devisList]);
 

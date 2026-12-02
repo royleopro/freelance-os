@@ -3,13 +3,7 @@
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import type { PublicationLinkedIn, Projet } from "@/lib/types";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog";
+import { SidePanel } from "@/components/side-panel";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -147,15 +141,22 @@ export function PublicationDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl">
-        <DialogHeader>
-          <DialogTitle>
-            {publication ? "Modifier la publication" : "Nouvelle publication"}
-          </DialogTitle>
-        </DialogHeader>
-
-        <form onSubmit={handleSubmit} className="space-y-4">
+    <SidePanel open={open} onOpenChange={onOpenChange} title={<>{publication ? "Modifier la publication" : "Nouvelle publication"}</>}
+      footer={<><Button
+              type="button"
+              variant="outline"
+              onClick={() => onOpenChange(false)}
+            >
+              Annuler
+            </Button>
+            <Button
+              type="submit" form="formulaire-panneau"
+              className="bg-brand-accent text-[var(--background)] hover:bg-[emerald-500]"
+              disabled={loading}
+            >
+              {loading ? "Enregistrement..." : "Enregistrer"}
+            </Button></>}>
+        <form id="formulaire-panneau" onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="titre">Titre</Label>
             <Input
@@ -233,24 +234,9 @@ export function PublicationDialog({
             </Select>
           </div>
 
-          <DialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => onOpenChange(false)}
-            >
-              Annuler
-            </Button>
-            <Button
-              type="submit"
-              className="bg-brand-accent text-[var(--background)] hover:bg-[emerald-500]"
-              disabled={loading}
-            >
-              {loading ? "Enregistrement..." : "Enregistrer"}
-            </Button>
-          </DialogFooter>
+          
         </form>
-      </DialogContent>
-    </Dialog>
+      
+    </SidePanel>
   );
 }

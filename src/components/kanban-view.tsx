@@ -64,7 +64,7 @@ function KanbanColumn({
       }`}
     >
       <div className="flex items-center justify-between">
-        <h3 className="font-semibold text-white">{titre}</h3>
+        <h3 className="font-semibold text-foreground">{titre}</h3>
         <span className="text-xs bg-[var(--border)] px-2 py-1 rounded">
           {taches.length}
         </span>

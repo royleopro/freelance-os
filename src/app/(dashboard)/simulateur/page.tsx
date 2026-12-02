@@ -282,7 +282,7 @@ export default function SimulateurPage() {
                 <div className="space-y-2 rounded-lg border border-[var(--border)] bg-[var(--brand-surface-hover)] p-4">
                   <div className="flex items-center justify-between">
                     <span className="text-sm text-[var(--muted-foreground)]">Brut</span>
-                    <span className="text-sm font-medium text-white">
+                    <span className="text-sm font-medium text-foreground">
                       {fmt(simulation.brut)}
                     </span>
                   </div>
@@ -310,7 +310,7 @@ export default function SimulateurPage() {
                   </div>
                   <div className="h-px bg-[var(--border)] my-1" />
                   <div className="flex items-center justify-between">
-                    <span className="text-sm font-medium text-white">Net</span>
+                    <span className="text-sm font-medium text-foreground">Net</span>
                     <span
                       className="text-lg font-bold"
                       style={{ color: "var(--brand-accent)" }}
@@ -388,7 +388,7 @@ export default function SimulateurPage() {
                     className="flex items-center justify-between rounded-md border border-[white/5] bg-[var(--brand-surface-hover)] px-3 py-2"
                   >
                     <div>
-                      <p className="text-sm text-white">
+                      <p className="text-sm text-foreground">
                         {MOIS_LABELS[m.mois]} {m.annee}
                       </p>
                       <p className="text-[11px] text-[var(--muted-foreground)]">

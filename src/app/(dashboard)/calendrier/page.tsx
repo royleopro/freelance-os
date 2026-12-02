@@ -275,12 +275,12 @@ function EventModal({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between mb-4">
-          <h3 className="text-sm font-semibold text-white">
+          <h3 className="text-sm font-semibold text-foreground">
             {isEdit ? "Modifier l'événement" : "Nouvel événement"}
           </h3>
           <button
             onClick={onClose}
-            className="text-[var(--muted-foreground)] hover:text-white transition"
+            className="text-[var(--muted-foreground)] hover:text-foreground transition"
           >
             <X className="h-4 w-4" />
           </button>
@@ -305,7 +305,7 @@ function EventModal({
             value={summary}
             onChange={(e) => setSummary(e.target.value)}
             autoFocus
-            className="w-full rounded-lg border border-[var(--muted-foreground)] bg-[var(--background)] px-3 py-2 text-sm text-white placeholder-[gray-600] outline-none focus:border-[var(--brand-accent)] transition"
+            className="w-full rounded-lg border border-[var(--muted-foreground)] bg-[var(--background)] px-3 py-2 text-sm text-foreground placeholder-[gray-600] outline-none focus:border-[var(--brand-accent)] transition"
           />
 
           {/* Date */}
@@ -313,7 +313,7 @@ function EventModal({
             type="date"
             value={date}
             onChange={(e) => setDate(e.target.value)}
-            className="w-full rounded-lg border border-[var(--muted-foreground)] bg-[var(--background)] px-3 py-2 text-sm text-white outline-none focus:border-[var(--brand-accent)] transition [color-scheme:dark]"
+            className="w-full rounded-lg border border-[var(--muted-foreground)] bg-[var(--background)] px-3 py-2 text-sm text-foreground outline-none focus:border-[var(--brand-accent)] transition [color-scheme:dark]"
           />
 
           {/* Journée entière toggle */}
@@ -340,7 +340,7 @@ function EventModal({
                   type="time"
                   value={startTime}
                   onChange={(e) => setStartTime(e.target.value)}
-                  className="w-full rounded-lg border border-[var(--muted-foreground)] bg-[var(--background)] px-3 py-2 text-sm text-white outline-none focus:border-[var(--brand-accent)] transition [color-scheme:dark]"
+                  className="w-full rounded-lg border border-[var(--muted-foreground)] bg-[var(--background)] px-3 py-2 text-sm text-foreground outline-none focus:border-[var(--brand-accent)] transition [color-scheme:dark]"
                 />
               </div>
               <div className="flex-1">
@@ -351,7 +351,7 @@ function EventModal({
                   type="time"
                   value={endTime}
                   onChange={(e) => setEndTime(e.target.value)}
-                  className="w-full rounded-lg border border-[var(--muted-foreground)] bg-[var(--background)] px-3 py-2 text-sm text-white outline-none focus:border-[var(--brand-accent)] transition [color-scheme:dark]"
+                  className="w-full rounded-lg border border-[var(--muted-foreground)] bg-[var(--background)] px-3 py-2 text-sm text-foreground outline-none focus:border-[var(--brand-accent)] transition [color-scheme:dark]"
                 />
               </div>
             </div>
@@ -363,7 +363,7 @@ function EventModal({
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             rows={2}
-            className="w-full rounded-lg border border-[var(--muted-foreground)] bg-[var(--background)] px-3 py-2 text-sm text-white placeholder-[gray-600] outline-none focus:border-[var(--brand-accent)] transition resize-none"
+            className="w-full rounded-lg border border-[var(--muted-foreground)] bg-[var(--background)] px-3 py-2 text-sm text-foreground placeholder-[gray-600] outline-none focus:border-[var(--brand-accent)] transition resize-none"
           />
 
           {/* Conference link (read-only in edit mode) */}
@@ -418,14 +418,14 @@ function EventModal({
                 </span>
                 <button
                   onClick={() => setConfirmDelete(false)}
-                  className="rounded px-2 py-1 text-xs text-[gray-500] hover:text-white transition"
+                  className="rounded px-2 py-1 text-xs text-[gray-500] hover:text-foreground transition"
                 >
                   Annuler
                 </button>
                 <button
                   onClick={handleDelete}
                   disabled={deleting}
-                  className="rounded bg-[var(--destructive)] px-2 py-1 text-xs font-medium text-white transition hover:bg-[red-600] disabled:opacity-40"
+                  className="rounded bg-[var(--destructive)] px-2 py-1 text-xs font-medium text-foreground transition hover:bg-[red-600] disabled:opacity-40"
                 >
                   {deleting ? "..." : "Confirmer"}
                 </button>
@@ -472,7 +472,7 @@ function EventPill({
       className={`w-full truncate rounded px-1.5 py-0.5 text-left text-[11px] leading-tight transition flex items-center gap-1 cursor-pointer ${
         today
           ? "bg-[emerald-500/20] text-[var(--brand-accent)]"
-          : "bg-[var(--card)] border border-[var(--muted-foreground)] text-white"
+          : "bg-[var(--card)] border border-[var(--muted-foreground)] text-foreground"
       }`}
     >
       {event.conferenceLink && (
@@ -611,7 +611,7 @@ function WeekView({
               <div className="text-[10px] text-[var(--muted-foreground)] uppercase">{DAYS[i]}</div>
               <div
                 className={`text-sm font-medium ${
-                  today ? "text-[var(--brand-accent)]" : "text-white"
+                  today ? "text-[var(--brand-accent)]" : "text-foreground"
                 }`}
               >
                 {date.getDate()}
@@ -691,7 +691,7 @@ function WeekView({
                     style={{ top: `${top}px`, height: `${height}px` }}
                   >
                     <div className="flex items-center gap-1">
-                      <span className="text-[11px] font-medium text-white truncate">
+                      <span className="text-[11px] font-medium text-foreground truncate">
                         {event.summary}
                       </span>
                       {event.conferenceLink && (
@@ -955,7 +955,7 @@ export default function CalendrierPage() {
             <CalendarDays className="h-8 w-8 text-[var(--muted-foreground)]" />
           </div>
           <div className="text-center">
-            <h2 className="text-lg font-semibold text-white mb-1">
+            <h2 className="text-lg font-semibold text-foreground mb-1">
               Google Calendar
             </h2>
             <p className="text-sm text-[gray-500]">
@@ -996,16 +996,16 @@ export default function CalendrierPage() {
             <>
               <button
                 onClick={prevMonth}
-                className="rounded-md p-1.5 text-[gray-500] hover:bg-[var(--card)] hover:text-white transition"
+                className="rounded-md p-1.5 text-[gray-500] hover:bg-[var(--card)] hover:text-foreground transition"
               >
                 <ChevronLeft className="h-4 w-4" />
               </button>
-              <h2 className="text-base font-semibold text-white capitalize min-w-[160px] text-center">
+              <h2 className="text-base font-semibold text-foreground capitalize min-w-[160px] text-center">
                 {monthLabel}
               </h2>
               <button
                 onClick={nextMonth}
-                className="rounded-md p-1.5 text-[gray-500] hover:bg-[var(--card)] hover:text-white transition"
+                className="rounded-md p-1.5 text-[gray-500] hover:bg-[var(--card)] hover:text-foreground transition"
               >
                 <ChevronRight className="h-4 w-4" />
               </button>
@@ -1014,16 +1014,16 @@ export default function CalendrierPage() {
             <>
               <button
                 onClick={prevWeek}
-                className="rounded-md p-1.5 text-[gray-500] hover:bg-[var(--card)] hover:text-white transition"
+                className="rounded-md p-1.5 text-[gray-500] hover:bg-[var(--card)] hover:text-foreground transition"
               >
                 <ChevronLeft className="h-4 w-4" />
               </button>
-              <h2 className="text-base font-semibold text-white min-w-[220px] text-center">
+              <h2 className="text-base font-semibold text-foreground min-w-[220px] text-center">
                 {weekLabel}
               </h2>
               <button
                 onClick={nextWeek}
-                className="rounded-md p-1.5 text-[gray-500] hover:bg-[var(--card)] hover:text-white transition"
+                className="rounded-md p-1.5 text-[gray-500] hover:bg-[var(--card)] hover:text-foreground transition"
               >
                 <ChevronRight className="h-4 w-4" />
               </button>
@@ -1051,7 +1051,7 @@ export default function CalendrierPage() {
               className={`rounded-md px-3 py-1.5 text-xs font-medium transition ${
                 view === "month"
                   ? "bg-[var(--brand-accent)] text-[var(--background)]"
-                  : "text-[gray-500] hover:text-white"
+                  : "text-[gray-500] hover:text-foreground"
               }`}
             >
               Mois
@@ -1061,7 +1061,7 @@ export default function CalendrierPage() {
               className={`rounded-md px-3 py-1.5 text-xs font-medium transition ${
                 view === "week"
                   ? "bg-[var(--brand-accent)] text-[var(--background)]"
-                  : "text-[gray-500] hover:text-white"
+                  : "text-[gray-500] hover:text-foreground"
               }`}
             >
               Semaine

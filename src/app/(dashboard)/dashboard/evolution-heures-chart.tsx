@@ -28,7 +28,7 @@ function CustomTooltip({
   if (!active || !payload?.[0]) return null;
   return (
     <div className="rounded-lg border border-[var(--border)] bg-[var(--card)] px-3 py-2 text-sm shadow-md">
-      <p className="font-medium text-white mb-0.5">{label}</p>
+      <p className="font-medium text-foreground mb-0.5">{label}</p>
       <p className="text-[var(--brand-accent)]">{payload[0].value.toFixed(1)}h</p>
     </div>
   );

@@ -14,6 +14,9 @@ import { toast } from "sonner";
 import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Clock, Pencil, Plus, Trash2 } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
+import { PeriodePicker } from "@/components/periode-picker";
+import { PeriodeJoursForm } from "./periode-jours-form";
+import { dansPeriode, libellePeriodeHeures, presetsHeures, type PeriodeHeures } from "./periodes-heures";
 import { KpiGrid, KpiCard } from "@/components/kpi-card";
 import { EmptyState, ErrorState, LoadingState } from "@/components/states";
 import { SidePanel } from "@/components/side-panel";
@@ -30,15 +33,7 @@ const typeColor: Record<ProjetType, string> = {
   prospect: "var(--chart-4)",
 };
 
-type PeriodeFilter = "mois_en_cours" | "mois_precedent" | "annee_en_cours" | "tout";
 type FacturableFilter = "tous" | "facturable" | "non_facturable";
-
-const periodeLabel: Record<PeriodeFilter, string> = {
-  mois_en_cours: "Mois en cours",
-  mois_precedent: "Mois précédent",
-  annee_en_cours: "Année en cours",
-  tout: "Tout",
-};
 
 function getMonday(d: Date): Date {
   const date = new Date(d);
@@ -94,7 +89,8 @@ export default function HeuresPage() {
   const [filterProjet, setFilterProjet] = useState("tous");
   const [filterEtiquette, setFilterEtiquette] = useState("tous");
   const [filterFacturable, setFilterFacturable] = useState<FacturableFilter>("tous");
-  const [filterPeriode, setFilterPeriode] = useState<PeriodeFilter>("tout");
+  const presets = useMemo(() => presetsHeures(new Date()), []);
+  const [periode, setPeriode] = useState<PeriodeHeures>(() => presetsHeures(new Date())[1].periode);
 
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [bulkUpdating, setBulkUpdating] = useState(false);
@@ -154,32 +150,20 @@ export default function HeuresPage() {
   }
 
   const filteredSessions = useMemo(() => {
-    const now = new Date();
-    const currentMonth = now.getMonth();
-    const currentYear = now.getFullYear();
     return sessions.filter((s) => {
       if (filterProjet !== "tous" && s.projet_id !== filterProjet) return false;
       if (filterEtiquette !== "tous" && s.etiquette !== filterEtiquette) return false;
       if (filterFacturable === "facturable" && !s.facturable) return false;
       if (filterFacturable === "non_facturable" && s.facturable) return false;
-      if (filterPeriode !== "tout") {
-        const d = new Date(s.date);
-        if (filterPeriode === "mois_en_cours" && (d.getMonth() !== currentMonth || d.getFullYear() !== currentYear)) return false;
-        if (filterPeriode === "mois_precedent") {
-          const prevMonth = currentMonth === 0 ? 11 : currentMonth - 1;
-          const prevYear = currentMonth === 0 ? currentYear - 1 : currentYear;
-          if (d.getMonth() !== prevMonth || d.getFullYear() !== prevYear) return false;
-        }
-        if (filterPeriode === "annee_en_cours" && d.getFullYear() !== currentYear) return false;
-      }
+      if (!dansPeriode(s.date, periode)) return false;
       return true;
     });
-  }, [sessions, filterProjet, filterEtiquette, filterFacturable, filterPeriode]);
+  }, [sessions, filterProjet, filterEtiquette, filterFacturable, periode]);
 
   // Sélection effacée quand les filtres changent
   useEffect(() => {
     setSelectedIds(new Set());
-  }, [filterProjet, filterEtiquette, filterFacturable, filterPeriode]);
+  }, [filterProjet, filterEtiquette, filterFacturable, periode]);
 
   const projetOptions = useMemo(
     () => projets.map((p) => ({ id: p.id, nom: p.nom })),
@@ -191,13 +175,13 @@ export default function HeuresPage() {
     const total = filteredSessions.reduce((s, x) => s + x.duree, 0);
     const facturable = filteredSessions.filter((s) => s.facturable).reduce((s, x) => s + x.duree, 0);
     const jours = new Set(filteredSessions.map((s) => s.date)).size;
-    const semaines = new Set(filteredSessions.map((s) => getMonday(new Date(s.date)).toISOString())).size;
     return {
       total,
       facturable,
       partFacturable: total > 0 ? Math.round((facturable / total) * 100) : 0,
       jours,
-      rythme: semaines > 0 ? total / semaines : 0,
+      // Heures par jour travaillé (et non par semaine) : c'est ce que dit le libellé « / jour »
+      rythme: jours > 0 ? total / jours : 0,
     };
   }, [filteredSessions]);
 
@@ -274,18 +258,11 @@ export default function HeuresPage() {
     setDeleteTarget(null);
   }
 
-  const hasActiveFilters = filterProjet !== "tous" || filterEtiquette !== "tous" || filterFacturable !== "tous" || filterPeriode !== "tout";
+  const hasActiveFilters = filterProjet !== "tous" || filterEtiquette !== "tous" || filterFacturable !== "tous";
 
-  const filters = (
+  // Filtres de l'historique (carte Historique), la période est dans le header
+  const filtresHistorique = (
     <div className="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-center">
-      <Select value={filterPeriode} items={(Object.keys(periodeLabel) as PeriodeFilter[]).map((p) => ({ value: p, label: periodeLabel[p] }))} onValueChange={(v) => setFilterPeriode((v ?? "tout") as PeriodeFilter)}>
-        <SelectTrigger aria-label="Période" className="w-full md:w-44"><SelectValue /></SelectTrigger>
-        <SelectContent>
-          {(Object.keys(periodeLabel) as PeriodeFilter[]).map((p) => (
-            <SelectItem key={p} value={p}>{periodeLabel[p]}</SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
       <div className="grid grid-cols-2 gap-3 md:flex">
         <Select value={filterProjet} items={[{ value: "tous", label: "Tous les projets" }, ...projetOptions.map((p) => ({ value: p.id, label: p.nom }))]} onValueChange={(v) => setFilterProjet(v ?? "tous")}>
           <SelectTrigger aria-label="Projet" className="w-full md:w-48"><SelectValue /></SelectTrigger>
@@ -317,13 +294,35 @@ export default function HeuresPage() {
             setFilterProjet("tous");
             setFilterEtiquette("tous");
             setFilterFacturable("tous");
-            setFilterPeriode("tout");
           }}
         >
           Réinitialiser
         </Button>
       )}
     </div>
+  );
+
+  // Sélecteur de période du header (même composant que Statistiques)
+  const filtresHeader = (
+    <PeriodePicker
+      label={libellePeriodeHeures(periode)}
+      presets={presets.map((p) => ({ key: p.key, label: p.label }))}
+      activeKey={periode.key === "perso" ? null : periode.key}
+      onPreset={(key) => {
+        const choisi = presets.find((p) => p.key === key);
+        if (choisi) setPeriode(choisi.periode);
+      }}
+      customTitle="Plage personnalisée"
+      custom={(fermer) => (
+        <PeriodeJoursForm
+          periode={periode}
+          onApply={(p) => {
+            setPeriode(p);
+            fermer();
+          }}
+        />
+      )}
+    />
   );
 
   if (loading) {
@@ -348,6 +347,8 @@ export default function HeuresPage() {
     <>
       <PageHeader
         title="Heures"
+        filters={filtresHeader}
+        filtersSummary={libellePeriodeHeures(periode)}
         actions={[{ label: "Ajouter des heures", icon: Clock, onSelect: () => setPanel("ajout") }]}
       />
 
@@ -359,7 +360,6 @@ export default function HeuresPage() {
           <KpiCard label="Rythme" value={<span>{formatHeures(kpi.rythme)} <small className="font-sans text-base text-muted-foreground">/ jour</small></span>} footer={<span>Moyenne sur les jours travaillés</span>} />
         </KpiGrid>
 
-        {filters}
 
         {sessions.length === 0 ? (
           <EmptyState
@@ -434,6 +434,7 @@ export default function HeuresPage() {
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-5">
+            {filtresHistorique}
             {selectedIds.size > 0 && (
               <div className="sticky top-24 z-20 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-popover p-3 shadow-md">
                 <span className="text-sm">{selectedIds.size} sélectionnée{selectedIds.size > 1 ? "s" : ""}</span>

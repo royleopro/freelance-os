@@ -4,14 +4,7 @@ import { useState, useEffect } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { toast } from "sonner";
 import type { Projet, ProjetStatut, ProjetType } from "@/lib/types";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from "@/components/ui/dialog";
+import { SidePanel } from "@/components/side-panel";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -110,20 +103,17 @@ export function ProjetDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>
-            {isEdit ? "Modifier le projet" : "Nouveau projet"}
-          </DialogTitle>
-          <DialogDescription>
-            {isEdit
+    <SidePanel open={open} onOpenChange={onOpenChange} title={<>{isEdit ? "Modifier le projet" : "Nouveau projet"}</>} description={<>{isEdit
               ? "Modifiez les informations du projet."
-              : "Remplissez les informations du projet."}
-          </DialogDescription>
-        </DialogHeader>
-
-        <form onSubmit={handleSubmit} className="space-y-4">
+              : "Remplissez les informations du projet."}</>}
+      footer={<><Button type="submit" form="formulaire-panneau" disabled={saving || !form.nom.trim()}>
+              {saving
+                ? "Enregistrement..."
+                : isEdit
+                  ? "Enregistrer"
+                  : "Creer le projet"}
+            </Button></>}>
+        <form id="formulaire-panneau" onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="nom">Nom du projet *</Label>
             <Input
@@ -219,17 +209,9 @@ export function ProjetDialog({
             </div>
           </div>
 
-          <DialogFooter>
-            <Button type="submit" disabled={saving || !form.nom.trim()}>
-              {saving
-                ? "Enregistrement..."
-                : isEdit
-                  ? "Enregistrer"
-                  : "Creer le projet"}
-            </Button>
-          </DialogFooter>
+          
         </form>
-      </DialogContent>
-    </Dialog>
+      
+    </SidePanel>
   );
 }

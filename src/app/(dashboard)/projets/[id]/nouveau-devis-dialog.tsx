@@ -4,14 +4,7 @@ import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { toast } from "sonner";
 import type { DevisStatut } from "@/lib/types";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from "@/components/ui/dialog";
+import { SidePanel } from "@/components/side-panel";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -86,16 +79,14 @@ export function NouveauDevisDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>Ajouter un devis</DialogTitle>
-          <DialogDescription>
-            Enregistrez un devis pour ce projet.
-          </DialogDescription>
-        </DialogHeader>
-
-        <form onSubmit={handleSubmit} className="space-y-4">
+    <SidePanel open={open} onOpenChange={onOpenChange} title={<>Ajouter un devis</>} description={<>Enregistrez un devis pour ce projet.</>}
+      footer={<><Button
+              type="submit" form="formulaire-panneau"
+              disabled={saving || !form.libelle || !form.montant_total}
+            >
+              {saving ? "Enregistrement..." : "Ajouter le devis"}
+            </Button></>}>
+        <form id="formulaire-panneau" onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="libelle-devis">Libelle *</Label>
             <Input
@@ -193,16 +184,9 @@ export function NouveauDevisDialog({
             </div>
           </div>
 
-          <DialogFooter>
-            <Button
-              type="submit"
-              disabled={saving || !form.libelle || !form.montant_total}
-            >
-              {saving ? "Enregistrement..." : "Ajouter le devis"}
-            </Button>
-          </DialogFooter>
+          
         </form>
-      </DialogContent>
-    </Dialog>
+      
+    </SidePanel>
   );
 }

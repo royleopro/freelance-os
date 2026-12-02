@@ -42,7 +42,7 @@ export default function StyleguidePage() {
             className={`px-4 py-2 rounded-lg text-sm font-medium transition ${
               activeTab === tab.id
                 ? "bg-[emerald-500/10] text-brand-accent border border-brand-accent"
-                : "text-[var(--muted-foreground)] hover:text-white hover:bg-[white/5]"
+                : "text-[var(--muted-foreground)] hover:text-foreground hover:bg-secondary"
             }`}
           >
             <span className="mr-1.5">{tab.icon}</span>

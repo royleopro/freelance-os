@@ -14,8 +14,8 @@ import { cn } from "@/lib/utils";
 interface SidePanelProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  title: string;
-  description?: string;
+  title: ReactNode;
+  description?: ReactNode;
   children: ReactNode;
   /** Pied du panneau (boutons). Pleine largeur sur mobile. */
   footer?: ReactNode;

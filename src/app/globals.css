@@ -2,7 +2,8 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-@custom-variant dark (&:is(.dark *));
+/* Thème suivi du système : « dark: » s'applique quand le système est en sombre. */
+@custom-variant dark (@media (prefers-color-scheme: dark));
 
 /* ============================================================
    Refonte — tokens (lot 1)
@@ -190,6 +191,60 @@
   color-scheme: dark;
 }
 
+/* ---------- Thème clair : suit prefers-color-scheme: light ---------- */
+@media (prefers-color-scheme: light) {
+  :root {
+    --background: oklch(98.5% 0 0);
+    --foreground: var(--neutral-900);
+    --card: oklch(100% 0 0);
+    --card-foreground: var(--neutral-900);
+    --popover: oklch(100% 0 0);
+    --popover-foreground: var(--neutral-900);
+    --primary: var(--brand-800);
+    --primary-foreground: oklch(100% 0 0);
+    --primary-hover: var(--brand-900);
+    --primary-active: var(--brand-900);
+    --secondary: var(--neutral-100);
+    --secondary-foreground: var(--neutral-900);
+    --secondary-hover: var(--neutral-200);
+    --secondary-active: var(--neutral-300);
+    --muted: var(--neutral-100);
+    --muted-foreground: var(--neutral-600);
+    --accent: var(--brand-100);
+    --accent-foreground: var(--brand-900);
+    --destructive: var(--red-800);
+    --destructive-foreground: oklch(100% 0 0);
+    --border: var(--neutral-200);
+    --input: var(--neutral-300);
+    --ring: var(--brand-600);
+    --glow: var(--blue-600);
+    --chart-1: var(--brand-600);
+    --chart-2: var(--blue-600);
+    --chart-3: var(--violet-400);
+    --chart-4: var(--amber-600);
+    --chart-5: var(--red-800);
+    --sidebar: var(--neutral-50);
+    --sidebar-foreground: var(--neutral-900);
+    --sidebar-primary: var(--brand-800);
+    --sidebar-primary-foreground: oklch(100% 0 0);
+    --sidebar-accent: var(--brand-100);
+    --sidebar-accent-foreground: var(--brand-900);
+    --sidebar-border: var(--neutral-200);
+    --sidebar-ring: var(--brand-600);
+    --success: oklch(50% 0.12 181.9);
+    --success-foreground: oklch(100% 0 0);
+    --warning: var(--amber-700);
+    --warning-foreground: oklch(100% 0 0);
+    --priority-low: var(--brand-100);
+    --priority-low-foreground: var(--brand-900);
+    --priority-medium: var(--orange-200);
+    --priority-medium-foreground: var(--orange-800);
+    --priority-high: var(--red-200);
+    --priority-high-foreground: var(--red-800);
+    color-scheme: light;
+  }
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
@@ -262,5 +317,23 @@
     font-size: 0.75rem;
     line-height: 1rem;
     color: var(--muted-foreground);
+  }
+}
+
+/* Effet verre (maquettes) : cards et sidebar. Valeurs issues de docs/refonte/maquettes/dashboard.html */
+@layer components {
+  .glass-card {
+    background: color-mix(in oklab, var(--card) 58%, transparent);
+    border-color: color-mix(in oklab, var(--foreground) 10%, transparent);
+    box-shadow: inset 0 1px 0 color-mix(in oklab, var(--foreground) 7%, transparent);
+    -webkit-backdrop-filter: blur(18px) saturate(150%);
+    backdrop-filter: blur(18px) saturate(150%);
+  }
+  .glass-sidebar {
+    background: color-mix(in oklab, var(--card) 34%, transparent);
+    border-right-color: color-mix(in oklab, var(--foreground) 10%, transparent);
+    box-shadow: inset -1px 0 0 color-mix(in oklab, var(--foreground) 8%, transparent);
+    -webkit-backdrop-filter: blur(28px) saturate(170%);
+    backdrop-filter: blur(28px) saturate(170%);
   }
 }

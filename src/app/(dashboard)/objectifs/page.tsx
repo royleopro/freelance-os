@@ -22,7 +22,9 @@ import { toast } from "sonner";
 
 const MOIS = ["Janvier", "Février", "Mars", "Avril", "Mai", "Juin", "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre"];
 const MOIS_COURT = ["Jan", "Fév", "Mar", "Avr", "Mai", "Juin", "Juil", "Août", "Sep", "Oct", "Nov", "Déc"];
-const YEARS = [2024, 2025, 2026, 2027];
+const CURRENT_YEAR = new Date().getFullYear();
+/** Années proposées : de 2024 jusqu'à l'année N+1 incluse. */
+const YEARS = Array.from({ length: CURRENT_YEAR + 1 - 2024 + 1 }, (_, i) => 2024 + i);
 
 interface ObjectifRow {
   mois: number;

@@ -29,7 +29,7 @@ export default function RootLayout({
   return (
     <html
       lang="fr"
-      className={`${geistMono.variable} ${workSans.variable} h-full antialiased dark`}
+      className={`${geistMono.variable} ${workSans.variable} h-full antialiased`}
     >
       <head>
         <link

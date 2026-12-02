@@ -43,7 +43,7 @@ export function PageHeader({ title, filters, filtersSummary, actions = [] }: Pag
 
   return (
     <>
-      <header className="sticky top-0 z-30 -mx-6 mb-6 border-b border-border/60 bg-background/80 px-6 pt-5 pb-4 backdrop-blur-xl max-desk:-mx-4 max-desk:mb-4 max-desk:px-4 max-desk:pt-4 max-desk:pb-3">
+      <header className="sticky top-0 z-30 -mx-6 -mt-5 mb-6 border-b max-desk:-mt-4 border-border/60 bg-background/80 px-6 pt-5 pb-4 backdrop-blur-xl max-desk:-mx-4 max-desk:mb-4 max-desk:px-4 max-desk:pt-4 max-desk:pb-3">
         <div className="flex min-w-0 items-center gap-3">
           {!compact && (
             <Button

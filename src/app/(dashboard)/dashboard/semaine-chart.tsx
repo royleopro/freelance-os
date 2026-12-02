@@ -302,14 +302,14 @@ export function SemaineChart() {
     >
       {/* Header */}
       <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2 text-sm font-medium text-white">
+        <div className="flex items-center gap-2 text-sm font-medium text-foreground">
           <BarChart3 className="size-4" />
           Semaine en cours
         </div>
         <div className="flex items-center gap-1">
           <button
             onClick={() => setWeekOffset((o) => o - 1)}
-            className="rounded-md p-1 text-[var(--muted-foreground)] hover:bg-[var(--border)] hover:text-white transition-colors"
+            className="rounded-md p-1 text-[var(--muted-foreground)] hover:bg-[var(--border)] hover:text-foreground transition-colors"
           >
             <ChevronLeft className="size-4" />
           </button>
@@ -319,7 +319,7 @@ export function SemaineChart() {
           <button
             onClick={() => setWeekOffset((o) => o + 1)}
             disabled={isCurrentWeek}
-            className="rounded-md p-1 text-[var(--muted-foreground)] hover:bg-[var(--border)] hover:text-white transition-colors disabled:opacity-25 disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:hover:text-[var(--muted-foreground)]"
+            className="rounded-md p-1 text-[var(--muted-foreground)] hover:bg-[var(--border)] hover:text-foreground transition-colors disabled:opacity-25 disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:hover:text-[var(--muted-foreground)]"
           >
             <ChevronRight className="size-4" />
           </button>
@@ -329,7 +329,7 @@ export function SemaineChart() {
       {/* Total */}
       <div className="mt-3">
         <p className="text-xs text-[var(--muted-foreground)]">Total</p>
-        <p className="text-2xl font-bold text-white">{loading ? "…" : formatHeures(totalSemaine)}</p>
+        <p className="text-2xl font-bold text-foreground">{loading ? "…" : formatHeures(totalSemaine)}</p>
         {!loading && valeurTemps > 0 && (
           <div className="flex items-center gap-1.5">
             <p className="text-sm" style={{ color: "var(--brand-accent)" }}>
@@ -345,7 +345,7 @@ export function SemaineChart() {
               />
               <TooltipContent
                 side="right"
-                className="max-w-xs !bg-[var(--card)] !text-white border border-[var(--muted-foreground)] !px-3 !py-2"
+                className="max-w-xs !bg-[var(--card)] !text-foreground border border-[var(--muted-foreground)] !px-3 !py-2"
               >
                 <div className="space-y-1 min-w-[180px]">
                   <p className="text-[11px] font-medium text-[var(--muted-foreground)] mb-1.5">
@@ -356,7 +356,7 @@ export function SemaineChart() {
                       key={p.nom}
                       className="flex items-center justify-between gap-3 text-xs"
                     >
-                      <span className="text-white">{p.nom}</span>
+                      <span className="text-foreground">{p.nom}</span>
                       <Amount
                         value={Math.round(p.valeur)}
                         className="font-medium"

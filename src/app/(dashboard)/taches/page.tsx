@@ -145,7 +145,7 @@ export default function TachesPage() {
       {/* Header avec contrôles */}
       <div className="space-y-4">
         <div className="flex items-center justify-between">
-          <h1 className="text-2xl font-bold text-white">Tâches</h1>
+          <h1 className="text-2xl font-bold text-foreground">Tâches</h1>
           <Button
             onClick={handleOpenDialog}
             className="gap-2 bg-brand-accent text-[var(--background)] hover:bg-[emerald-500]"
@@ -212,7 +212,7 @@ export default function TachesPage() {
                 ${
                   viewMode === "kanban"
                     ? "bg-brand-accent text-[var(--background)]"
-                    : "text-gray-400 hover:text-white"
+                    : "text-muted-foreground hover:text-foreground"
                 }
               `}
               title="Vue Kanban"
@@ -226,7 +226,7 @@ export default function TachesPage() {
                 ${
                   viewMode === "list"
                     ? "bg-brand-accent text-[var(--background)]"
-                    : "text-gray-400 hover:text-white"
+                    : "text-muted-foreground hover:text-foreground"
                 }
               `}
               title="Vue Liste"
@@ -240,10 +240,10 @@ export default function TachesPage() {
       {/* Contenu */}
       {loading ? (
         <div className="flex items-center justify-center py-12">
-          <div className="text-gray-400">Chargement...</div>
+          <div className="text-muted-foreground">Chargement...</div>
         </div>
       ) : filteredTaches.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-12 text-gray-400">
+        <div className="flex flex-col items-center justify-center py-12 text-muted-foreground">
           <p>Aucune tâche trouvée</p>
         </div>
       ) : viewMode === "kanban" ? (

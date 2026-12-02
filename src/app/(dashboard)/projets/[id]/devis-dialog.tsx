@@ -4,14 +4,7 @@ import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { toast } from "sonner";
 import type { Devis, DevisStatut } from "@/lib/types";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from "@/components/ui/dialog";
+import { SidePanel } from "@/components/side-panel";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -128,20 +121,20 @@ export function DevisDialog({
   const tjmHoraire = jours > 0 && base > 0 ? montant / jours / base : 0;
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>
-            {isEdit ? "Modifier le devis" : "Ajouter un devis"}
-          </DialogTitle>
-          <DialogDescription>
-            {isEdit
+    <SidePanel open={open} onOpenChange={onOpenChange} title={<>{isEdit ? "Modifier le devis" : "Ajouter un devis"}</>} description={<>{isEdit
               ? "Mettez a jour les informations du devis."
-              : "Enregistrez un devis pour ce projet."}
-          </DialogDescription>
-        </DialogHeader>
-
-        <form onSubmit={handleSubmit} className="space-y-4">
+              : "Enregistrez un devis pour ce projet."}</>}
+      footer={<><Button
+              type="submit" form="formulaire-panneau"
+              disabled={saving || !form.libelle || !form.montant_total}
+            >
+              {saving
+                ? "Enregistrement..."
+                : isEdit
+                ? "Sauvegarder"
+                : "Ajouter le devis"}
+            </Button></>}>
+        <form id="formulaire-panneau" onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="devis-libelle">Libelle *</Label>
             <Input
@@ -271,20 +264,9 @@ export function DevisDialog({
             </div>
           </div>
 
-          <DialogFooter>
-            <Button
-              type="submit"
-              disabled={saving || !form.libelle || !form.montant_total}
-            >
-              {saving
-                ? "Enregistrement..."
-                : isEdit
-                ? "Sauvegarder"
-                : "Ajouter le devis"}
-            </Button>
-          </DialogFooter>
+          
         </form>
-      </DialogContent>
-    </Dialog>
+      
+    </SidePanel>
   );
 }

@@ -4,7 +4,7 @@ import { useEffect, useState, useCallback, useMemo } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
-import type { Projet, ProjetStatut, Devis } from "@/lib/types";
+import type { Projet, ProjetStatut, ProjetType, Devis } from "@/lib/types";
 import { formatEuro, formatHeures } from "@/lib/format";
 import { Amount } from "@/components/amount";
 import { Badge } from "@/components/ui/badge";
@@ -21,6 +21,12 @@ import { EmptyState, ErrorState, LoadingState } from "@/components/states";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { ProjetDialog } from "./projet-dialog";
 import { cn } from "@/lib/utils";
+
+const TYPES_PROJET: { value: ProjetType; label: string }[] = [
+  { value: "client", label: "Client" },
+  { value: "interne", label: "Interne" },
+  { value: "prospect", label: "Prospect" },
+];
 
 const statutLabel: Record<ProjetStatut, string> = {
   en_cours: "Actif",
@@ -48,22 +54,24 @@ const sortLabel: Record<SortField, string> = {
   heures: "Heures décroissantes",
 };
 
-function ProjetCard({ projet, color, ca, heures, facture, derniere, onEdit }: {
+function ProjetCard({ projet, color, ca, caLabel, heures, facture, derniere, onEdit }: {
   projet: Projet;
   color: string;
   ca: number;
+  caLabel: string;
   heures: number;
   facture: number;
   derniere: string | null;
   onEdit: () => void;
 }) {
   return (
-    <li className="flex flex-col gap-4 rounded-xl border border-border bg-card/60 p-5 backdrop-blur-xl">
-      <div className="flex items-start justify-between gap-3">
+    <li className="relative flex flex-col gap-4 rounded-xl border border-border bg-card/60 p-5 backdrop-blur-xl transition-colors hover:bg-card/80 focus-within:ring-3 focus-within:ring-ring/50">
+      <Link href={`/projets/${projet.id}`} aria-label={`Ouvrir ${projet.nom}`} className="absolute inset-0 rounded-xl outline-none" />
+      <div className="pointer-events-none flex items-start justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-1">
           <div className="flex items-center gap-2">
             <span className="size-2.5 shrink-0 rounded-full" style={{ background: color }} aria-hidden />
-            <Link href={`/projets/${projet.id}`} className="truncate font-heading text-lg font-medium hover:underline">{projet.nom}</Link>
+            <span className="truncate font-heading text-lg font-medium">{projet.nom}</span>
           </div>
           <p className="truncate text-sm text-muted-foreground">{projet.client || "—"}</p>
         </div>
@@ -72,7 +80,7 @@ function ProjetCard({ projet, color, ca, heures, facture, derniere, onEdit }: {
             <span className={cn("size-1.5 rounded-full", statutTone[projet.statut])} aria-hidden />
             {statutLabel[projet.statut]}
           </Badge>
-          <Button variant="secondary" size="icon" aria-label={`Modifier ${projet.nom}`} onClick={onEdit}>
+          <Button variant="secondary" size="icon" aria-label={`Modifier ${projet.nom}`} className="pointer-events-auto relative" onClick={onEdit}>
             <Pencil />
           </Button>
         </div>
@@ -81,7 +89,7 @@ function ProjetCard({ projet, color, ca, heures, facture, derniere, onEdit }: {
       <div className="grid grid-cols-2 gap-4">
         <div className="flex flex-col">
           <span className="font-mono text-2xl tabular-nums"><Amount value={ca} /></span>
-          <span className="text-sm text-muted-foreground">CA {new Date().getFullYear()}</span>
+          <span className="text-sm text-muted-foreground">{caLabel}</span>
         </div>
         <div className="flex flex-col">
           <span className="font-mono text-2xl tabular-nums">{formatHeures(heures)}</span>
@@ -110,6 +118,7 @@ export default function ProjetsPage() {
   const [projets, setProjets] = useState<Projet[]>([]);
   const [heuresAnnee, setHeuresAnnee] = useState<Record<string, number>>({});
   const [caAnnee, setCaAnnee] = useState<Record<string, number>>({});
+  const [caTotal, setCaTotal] = useState<Record<string, number>>({});
   const [derniereActivite, setDerniereActivite] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -120,6 +129,7 @@ export default function ProjetsPage() {
 
   const filterStatut = (searchParams.get("statut") ?? "tous") as "tous" | ProjetStatut;
   const filterClient = searchParams.get("client") ?? "tous";
+  const filterType = searchParams.get("type") ?? "tous";
   const searchQuery = searchParams.get("q") ?? "";
   const sortField = (searchParams.get("sort") ?? "activite") as SortField;
   const view = (searchParams.get("vue") ?? "cartes") as ViewMode;
@@ -170,14 +180,17 @@ export default function ProjetsPage() {
       setHeuresAnnee(heures);
 
       const ca: Record<string, number> = {};
+      const caTous: Record<string, number> = {};
       for (const t of (txRes.data as { projet_id: string; montant: number; statut: string; date: string; date_paiement: string | null }[]) ?? []) {
         const d = t.date_paiement ?? t.date;
-        if (new Date(d).getFullYear() === year && ["paye", "en_attente", "signe"].includes(t.statut)) {
-          ca[t.projet_id] = (ca[t.projet_id] ?? 0) + t.montant;
+        if (["paye", "en_attente", "signe"].includes(t.statut)) {
+          caTous[t.projet_id] = (caTous[t.projet_id] ?? 0) + t.montant;
+          if (new Date(d).getFullYear() === year) ca[t.projet_id] = (ca[t.projet_id] ?? 0) + t.montant;
         }
         if (!derniere[t.projet_id] || d > derniere[t.projet_id]) derniere[t.projet_id] = d;
       }
       setCaAnnee(ca);
+      setCaTotal(caTous);
       setDerniereActivite(derniere);
       setError(null);
     } catch {
@@ -197,6 +210,11 @@ export default function ProjetsPage() {
     };
   }, [fetchProjets]);
 
+  /** CA affiché : total toutes années pour les clients, année en cours pour les autres. */
+  function caDe(p: Projet): number {
+    return p.type === "client" ? caTotal[p.id] ?? 0 : caAnnee[p.id] ?? 0;
+  }
+
   const clients = useMemo(() => [...new Set(projets.map((p) => p.client).filter(Boolean))].sort(), [projets]);
 
   const filtered = useMemo(() => {
@@ -204,16 +222,17 @@ export default function ProjetsPage() {
     const list = projets.filter((p) => {
       if (filterStatut !== "tous" && p.statut !== filterStatut) return false;
       if (filterClient !== "tous" && p.client !== filterClient) return false;
+      if (filterType !== "tous" && p.type !== filterType) return false;
       if (q && !`${p.nom} ${p.client ?? ""}`.toLowerCase().includes(q)) return false;
       return true;
     });
     return [...list].sort((a, b) => {
       if (sortField === "nom") return a.nom.localeCompare(b.nom);
-      if (sortField === "ca") return (caAnnee[b.id] ?? 0) - (caAnnee[a.id] ?? 0);
+      if (sortField === "ca") return caDe(b) - caDe(a);
       if (sortField === "heures") return (heuresAnnee[b.id] ?? 0) - (heuresAnnee[a.id] ?? 0);
       return (derniereActivite[b.id] ?? "").localeCompare(derniereActivite[a.id] ?? "");
     });
-  }, [projets, searchQuery, filterStatut, filterClient, sortField, caAnnee, heuresAnnee, derniereActivite]);
+  }, [projets, searchQuery, filterStatut, filterClient, filterType, sortField, caAnnee, caTotal, heuresAnnee, derniereActivite]);
 
   function openCreate() {
     setEditingProjet(null);
@@ -266,6 +285,13 @@ export default function ProjetsPage() {
             {(Object.keys(statutLabel) as ProjetStatut[]).map((s) => <SelectItem key={s} value={s}>{statutLabel[s]}</SelectItem>)}
           </SelectContent>
         </Select>
+        <Select value={filterType} items={[{ value: "tous", label: "Tous les types" }, ...TYPES_PROJET.map((t) => ({ value: t.value, label: t.label }))]} onValueChange={(v) => setParam("type", v ?? "tous", "tous")}>
+          <SelectTrigger aria-label="Type" className="w-full md:w-44"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="tous">Tous les types</SelectItem>
+            {TYPES_PROJET.map((t) => <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>)}
+          </SelectContent>
+        </Select>
         <Select value={filterClient} items={[{ value: "tous", label: "Tous les clients" }, ...clients.map((c) => ({ value: c, label: c }))]} onValueChange={(v) => setParam("client", v ?? "tous", "tous")}>
           <SelectTrigger aria-label="Client" className="w-full md:w-44"><SelectValue /></SelectTrigger>
           <SelectContent>
@@ -311,7 +337,8 @@ export default function ProjetsPage() {
                 key={p.id}
                 projet={p}
                 color={colorOf(p.id)}
-                ca={caAnnee[p.id] ?? 0}
+                ca={caDe(p)}
+                caLabel={p.type === "client" ? "CA total" : `CA ${year}`}
                 heures={heuresAnnee[p.id] ?? 0}
                 facture={factureOf(p)}
                 derniere={derniereActivite[p.id] ?? null}
@@ -328,7 +355,7 @@ export default function ProjetsPage() {
                     <TableHead><SortHead field="nom" label="Nom" /></TableHead>
                     <TableHead>Client</TableHead>
                     <TableHead>Statut</TableHead>
-                    <TableHead className="text-right"><SortHead field="ca" label={`CA ${year}`} /></TableHead>
+                    <TableHead className="text-right"><SortHead field="ca" label="CA" /></TableHead>
                     <TableHead className="text-right"><SortHead field="heures" label={`Heures ${year}`} /></TableHead>
                     <TableHead className="text-right">% facturé</TableHead>
                     <TableHead className="w-24 text-right"><span className="sr-only">Actions</span></TableHead>
@@ -340,7 +367,7 @@ export default function ProjetsPage() {
                       <TableCell><Link href={`/projets/${p.id}`} className="font-medium hover:underline">{p.nom}</Link></TableCell>
                       <TableCell className="text-muted-foreground">{p.client || "—"}</TableCell>
                       <TableCell><Badge variant="outline">{statutLabel[p.statut]}</Badge></TableCell>
-                      <TableCell className="text-right tabular-nums"><Amount value={caAnnee[p.id] ?? 0} /></TableCell>
+                      <TableCell className="text-right tabular-nums"><Amount value={caDe(p)} /></TableCell>
                       <TableCell className="text-right tabular-nums">{formatHeures(heuresAnnee[p.id] ?? 0)}</TableCell>
                       <TableCell className="text-right tabular-nums">{Math.round(factureOf(p))} %</TableCell>
                       <TableCell className="text-right">

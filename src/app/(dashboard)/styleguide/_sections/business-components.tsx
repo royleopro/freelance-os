@@ -96,10 +96,10 @@ export function BusinessComponentsSection() {
             <button className="px-3 py-1.5 rounded-full text-sm font-medium bg-brand-accent text-[var(--background)] transition">
               All Projects
             </button>
-            <button className="px-3 py-1.5 rounded-full text-sm font-medium text-[var(--muted-foreground)] hover:text-white hover:bg-[var(--input)] transition">
+            <button className="px-3 py-1.5 rounded-full text-sm font-medium text-[var(--muted-foreground)] hover:text-foreground hover:bg-[var(--input)] transition">
               Active
             </button>
-            <button className="px-3 py-1.5 rounded-full text-sm font-medium text-[var(--muted-foreground)] hover:text-white hover:bg-[var(--input)] transition">
+            <button className="px-3 py-1.5 rounded-full text-sm font-medium text-[var(--muted-foreground)] hover:text-foreground hover:bg-[var(--input)] transition">
               Archived
             </button>
           </div>

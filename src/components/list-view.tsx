@@ -134,7 +134,7 @@ export function ListView({
   const renderSortHeader = (field: SortField, label: string) => (
     <TableHead
       key={field}
-      className="cursor-pointer hover:text-white transition-colors select-none"
+      className="cursor-pointer hover:text-foreground transition-colors select-none"
       onClick={() => handleSort(field)}
     >
       <div className="flex items-center gap-1">
@@ -168,7 +168,7 @@ export function ListView({
             return (
               <TableRow
                 key={tache.id}
-                className="border-b border-[var(--border)] hover:bg-[white/5] cursor-pointer"
+                className="border-b border-[var(--border)] hover:bg-secondary cursor-pointer"
                 onClick={() => onEdit(tache)}
               >
                 <TableCell className="font-medium">{tache.titre}</TableCell>

@@ -85,7 +85,7 @@ export interface SessionHeureAvecProjet extends SessionHeure {
   projets: { nom: string; type?: string } | null;
 }
 
-export type TransactionStatut = "paye" | "signe" | "en_attente";
+export type TransactionStatut = "paye" | "signe" | "en_attente" | "previsionnel";
 
 export interface TransactionCA {
   id: string;

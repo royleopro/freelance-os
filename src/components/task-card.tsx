@@ -47,7 +47,7 @@ export const TaskCard = forwardRef<HTMLDivElement, TaskCardProps>(
         `}
       >
         <div className="space-y-2">
-          <h3 className="font-medium text-sm line-clamp-2 text-white">
+          <h3 className="font-medium text-sm line-clamp-2 text-foreground">
             {tache.titre}
           </h3>
 
@@ -71,7 +71,7 @@ export const TaskCard = forwardRef<HTMLDivElement, TaskCardProps>(
 
           <div className="flex items-center gap-2 flex-wrap">
             {tache.temps_estime && (
-              <div className="flex items-center gap-1 text-xs text-gray-400">
+              <div className="flex items-center gap-1 text-xs text-muted-foreground">
                 <Clock className="w-3 h-3" />
                 <span>{tache.temps_estime}h</span>
               </div>
@@ -95,7 +95,7 @@ export const TaskCard = forwardRef<HTMLDivElement, TaskCardProps>(
 
           {totalSous > 0 && (
             <div className="pt-1 space-y-1">
-              <div className="flex items-center justify-between text-xs text-gray-400">
+              <div className="flex items-center justify-between text-xs text-muted-foreground">
                 <span>Sous-tâches</span>
                 <span>{completedSous}/{totalSous}</span>
               </div>

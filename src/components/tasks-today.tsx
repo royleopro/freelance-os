@@ -48,15 +48,15 @@ export function TasksToday() {
       </CardHeader>
       <CardContent>
         {loading ? (
-          <div className="text-sm text-gray-400">Chargement...</div>
+          <div className="text-sm text-muted-foreground">Chargement...</div>
         ) : taches.length === 0 ? (
-          <div className="text-sm text-gray-400">Aucune tâche prévue aujourd&apos;hui</div>
+          <div className="text-sm text-muted-foreground">Aucune tâche prévue aujourd&apos;hui</div>
         ) : (
           <div className="space-y-2">
             {taches.map((tache) => (
               <div
                 key={tache.id}
-                className="flex items-start gap-3 p-2 bg-[var(--background)] rounded hover:bg-[white/5] transition-colors"
+                className="flex items-start gap-3 p-2 bg-[var(--background)] rounded hover:bg-secondary transition-colors"
               >
                 <Checkbox
                   checked={false}
@@ -64,7 +64,7 @@ export function TasksToday() {
                   className="mt-1"
                 />
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium text-white truncate">
+                  <p className="text-sm font-medium text-foreground truncate">
                     {tache.titre}
                   </p>
                   <div className="flex items-center gap-2 mt-1">
