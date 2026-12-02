@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { DatePicker } from "@/components/date-picker";
 import { Segmented } from "@/components/segmented";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { createClient } from "@/lib/supabase/client";
 import {
@@ -22,6 +22,13 @@ import {
   type Lieu,
 } from "@/lib/calendrier";
 import type { ProjetCalendrier } from "@/lib/calendrier-data";
+
+/** Ordre des sections du sélecteur de projet. */
+const GROUPES_PROJETS: { type: ProjetCalendrier["type"]; label: string }[] = [
+  { type: "client", label: "Client" },
+  { type: "interne", label: "Interne" },
+  { type: "prospect", label: "Prospect" },
+];
 
 const DUREES: { value: Creneau; label: string }[] = [
   { value: "jour", label: "Journée" },
@@ -168,7 +175,16 @@ export function JourPanel({ open, onOpenChange, projets, entrees, conges, entree
           <Select value={projetId} items={projetsPlanifiables.map((p) => ({ value: p.id, label: p.nom }))} onValueChange={(v) => setProjetId(v ?? "")}>
             <SelectTrigger id="jour-projet" className="w-full"><SelectValue placeholder="Choisir un projet" /></SelectTrigger>
             <SelectContent>
-              {projetsPlanifiables.map((p) => <SelectItem key={p.id} value={p.id}>{p.nom}</SelectItem>)}
+              {GROUPES_PROJETS.map((groupe) => {
+                const membres = projetsPlanifiables.filter((p) => p.type === groupe.type);
+                if (membres.length === 0) return null;
+                return (
+                  <SelectGroup key={groupe.type}>
+                    <SelectLabel>{groupe.label}</SelectLabel>
+                    {membres.map((p) => <SelectItem key={p.id} value={p.id}>{p.nom}</SelectItem>)}
+                  </SelectGroup>
+                );
+              })}
             </SelectContent>
           </Select>
         </div>
