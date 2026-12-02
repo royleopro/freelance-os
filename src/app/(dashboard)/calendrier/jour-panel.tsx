@@ -15,11 +15,14 @@ import {
   conflitCreneau,
   estEnConge,
   estWeekend,
+  formatJours,
   planifierPlage,
+  plageDates,
   type Conge,
   type Creneau,
   type JourCalendrier,
   type Lieu,
+  type TypeConge,
 } from "@/lib/calendrier";
 import type { ProjetCalendrier } from "@/lib/calendrier-data";
 
@@ -41,6 +44,18 @@ const LIEUX: { value: Lieu; label: string }[] = [
   { value: "presentiel", label: "Présentiel" },
 ];
 
+const ONGLETS: { value: Mode; label: string }[] = [
+  { value: "jour", label: "Jour" },
+  { value: "conges", label: "Congés" },
+];
+
+const TYPES_CONGE: { value: TypeConge; label: string }[] = [
+  { value: "conges", label: "Congés" },
+  { value: "indisponible", label: "Indisponible" },
+];
+
+type Mode = "jour" | "conges";
+
 interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -53,35 +68,84 @@ interface Props {
   /** Date pré-remplie à la création. */
   dateDefaut?: string;
   creneauDefaut?: Creneau;
+  /** Onglet à l'ouverture, en création. */
+  modeDefaut?: Mode;
   /** Google Agenda connecté : affiche l'interrupteur « Bloquer dans Google Agenda ». */
   googleConnecte?: boolean;
   onSaved: () => void;
 }
 
-export function JourPanel({ open, onOpenChange, projets, entrees, conges, entree, dateDefaut, creneauDefaut, googleConnecte, onSaved }: Props) {
+export function JourPanel({
+  open,
+  onOpenChange,
+  projets,
+  entrees,
+  conges,
+  entree,
+  dateDefaut,
+  creneauDefaut,
+  modeDefaut,
+  googleConnecte,
+  onSaved,
+}: Props) {
   const modification = !!entree;
+  // Le parent remonte ce composant à chaque ouverture (clé) : l'état initial se calcule ici, sans effet.
+  const [mode, setMode] = useState<Mode>(modification ? "jour" : modeDefaut ?? "jour");
   // Projets proposés : en cours et prospection. Le projet de l'entrée modifiée reste visible même s'il est clôturé.
   const projetsPlanifiables = projets.filter(
     (p) => p.statut === "en_cours" || p.statut === "prospection" || p.id === entree?.projet_id
   );
-  // Le parent remonte ce composant à chaque ouverture (clé) : l'état initial se calcule ici, sans effet.
   const [projetId, setProjetId] = useState(entree?.projet_id ?? projetsPlanifiables[0]?.id ?? "");
   const [creneau, setCreneau] = useState<Creneau>(entree?.creneau ?? creneauDefaut ?? "jour");
   const [lieu, setLieu] = useState<Lieu>(entree?.lieu ?? "distance");
+  // En mode congés, « date » est le « Du » et « jusqua » le « Au ».
   const [date, setDate] = useState(entree?.date ?? dateDefaut ?? new Date().toISOString().slice(0, 10));
   const [jusqua, setJusqua] = useState("");
   const [note, setNote] = useState(entree?.note ?? "");
   const [bloque, setBloque] = useState(entree?.bloque_agenda ?? false);
+  const [typeConge, setTypeConge] = useState<TypeConge>("conges");
   const [saving, setSaving] = useState(false);
 
+  const enConges = mode === "conges";
   const dateValide = !!date;
   const plageValide = !jusqua || jusqua >= date;
   // §5 : le présentiel bloque toujours ; la distance seulement si l'interrupteur est activé.
   const bloqueAgenda = lieu === "presentiel" || bloque;
 
+  async function enregistrerConge() {
+    setSaving(true);
+    const supabase = createClient();
+    const fin = jusqua || date;
+    // Relu en base : la période peut dépasser celle affichée.
+    const { data, error: errLecture } = await supabase.from("calendrier_jours").select("date").gte("date", date).lte("date", fin);
+    if (errLecture) {
+      setSaving(false);
+      return toast.error("Impossible de vérifier le calendrier.");
+    }
+    const planifies = new Set((data ?? []).map((d: { date: string }) => d.date)).size;
+    if (planifies > 0) {
+      setSaving(false);
+      return toast.error(`${planifies} jour${planifies > 1 ? "s" : ""} déjà planifié${planifies > 1 ? "s" : ""} sur cette période. Déplace-les ou supprime-les d'abord.`);
+    }
+    const { error } = await supabase.from("calendrier_conges").insert({
+      type: typeConge,
+      date_debut: date,
+      date_fin: fin,
+      libelle: note.trim(),
+    });
+    setSaving(false);
+    if (error) return toast.error("Impossible d'enregistrer ces congés.");
+    const ouvres = plageDates(date, fin).filter((d) => !estWeekend(d)).length;
+    toast.success(`${typeConge === "conges" ? "Congés ajoutés" : "Indisponibilité ajoutée"} · ${formatJours(ouvres)} ouvré${ouvres > 1 ? "s" : ""}`);
+    onOpenChange(false);
+    onSaved();
+  }
+
   async function enregistrer(e: React.FormEvent) {
     e.preventDefault();
-    if (!projetId || !dateValide || !plageValide) return;
+    if (!dateValide || !plageValide) return;
+    if (enConges) return enregistrerConge();
+    if (!projetId) return;
     setSaving(true);
     const supabase = createClient();
 
@@ -149,12 +213,14 @@ export function JourPanel({ open, onOpenChange, projets, entrees, conges, entree
     onSaved();
   }
 
+  const titre = modification ? "Modifier le jour" : enConges ? "Ajouter des congés" : "Ajouter un jour";
+
   return (
     <SidePanel
       open={open}
       onOpenChange={onOpenChange}
-      title={modification ? "Modifier le jour" : "Ajouter un jour"}
-      description="Temps consacré à un projet."
+      title={titre}
+      description={enConges ? "Indisponibilité du freelance. Jamais montrée aux clients." : "Temps consacré à un projet."}
       footer={
         <>
           {modification && (
@@ -163,78 +229,103 @@ export function JourPanel({ open, onOpenChange, projets, entrees, conges, entree
             </Button>
           )}
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Annuler</Button>
-          <Button type="submit" form="form-jour" disabled={saving || !projetId || !dateValide || !plageValide}>
+          <Button
+            type="submit"
+            form="form-jour"
+            disabled={saving || !dateValide || !plageValide || (!enConges && !projetId)}
+          >
             {saving ? "Enregistrement…" : modification ? "Enregistrer" : "Ajouter"}
           </Button>
         </>
       }
     >
       <form id="form-jour" onSubmit={enregistrer} className="flex flex-col gap-4">
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="jour-projet">Projet *</Label>
-          <Select value={projetId} items={projetsPlanifiables.map((p) => ({ value: p.id, label: p.nom }))} onValueChange={(v) => setProjetId(v ?? "")}>
-            <SelectTrigger id="jour-projet" className="w-full"><SelectValue placeholder="Choisir un projet" /></SelectTrigger>
-            <SelectContent>
-              {GROUPES_PROJETS.map((groupe) => {
-                const membres = projetsPlanifiables.filter((p) => p.type === groupe.type);
-                if (membres.length === 0) return null;
-                return (
-                  <SelectGroup key={groupe.type}>
-                    <SelectLabel>{groupe.label}</SelectLabel>
-                    {membres.map((p) => <SelectItem key={p.id} value={p.id}>{p.nom}</SelectItem>)}
-                  </SelectGroup>
-                );
-              })}
-            </SelectContent>
-          </Select>
-        </div>
+        {!modification && (
+          <Segmented label="Type de saisie" value={mode} onChange={setMode} options={ONGLETS} fill />
+        )}
 
-        <div className="flex flex-col gap-1.5">
-          <Label>Durée *</Label>
-          <Segmented label="Durée" value={creneau} onChange={setCreneau} options={DUREES} fill />
-        </div>
-
-        <div className="flex flex-col gap-1.5">
-          <Label>Lieu *</Label>
-          <Segmented label="Lieu" value={lieu} onChange={setLieu} options={LIEUX} fill />
-        </div>
-
-        {googleConnecte && (
-          <div className="flex items-start justify-between gap-3 rounded-xl border border-border p-3">
-            <span className="flex flex-col gap-0.5">
-              <span className="text-sm font-medium">Bloquer dans Google Agenda</span>
-              <span className="text-xs text-muted-foreground">
-                {lieu === "presentiel" ? "Présentiel : toujours bloqué dans Google Agenda." : "Crée un événement « Occupé » dans ton agenda principal."}
-              </span>
-            </span>
-            <Switch
-              checked={bloqueAgenda}
-              disabled={lieu === "presentiel"}
-              onCheckedChange={(v) => setBloque(Boolean(v))}
-              aria-label="Bloquer dans Google Agenda"
-            />
+        {enConges ? (
+          <div className="flex flex-col gap-1.5">
+            <Label>Type *</Label>
+            <Segmented label="Type" value={typeConge} onChange={setTypeConge} options={TYPES_CONGE} fill />
           </div>
+        ) : (
+          <>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="jour-projet">Projet *</Label>
+              <Select value={projetId} items={projetsPlanifiables.map((p) => ({ value: p.id, label: p.nom }))} onValueChange={(v) => setProjetId(v ?? "")}>
+                <SelectTrigger id="jour-projet" className="w-full"><SelectValue placeholder="Choisir un projet" /></SelectTrigger>
+                <SelectContent>
+                  {GROUPES_PROJETS.map((groupe) => {
+                    const membres = projetsPlanifiables.filter((p) => p.type === groupe.type);
+                    if (membres.length === 0) return null;
+                    return (
+                      <SelectGroup key={groupe.type}>
+                        <SelectLabel>{groupe.label}</SelectLabel>
+                        {membres.map((p) => <SelectItem key={p.id} value={p.id}>{p.nom}</SelectItem>)}
+                      </SelectGroup>
+                    );
+                  })}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <Label>Durée *</Label>
+              <Segmented label="Durée" value={creneau} onChange={setCreneau} options={DUREES} fill />
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <Label>Lieu *</Label>
+              <Segmented label="Lieu" value={lieu} onChange={setLieu} options={LIEUX} fill />
+            </div>
+
+            {googleConnecte && (
+              <div className="flex items-start justify-between gap-3 rounded-xl border border-border p-3">
+                <span className="flex flex-col gap-0.5">
+                  <span className="text-sm font-medium">Bloquer dans Google Agenda</span>
+                  <span className="text-xs text-muted-foreground">
+                    {lieu === "presentiel" ? "Présentiel : toujours bloqué dans Google Agenda." : "Crée un événement « Occupé » dans ton agenda principal."}
+                  </span>
+                </span>
+                <Switch
+                  checked={bloqueAgenda}
+                  disabled={lieu === "presentiel"}
+                  onCheckedChange={(v) => setBloque(Boolean(v))}
+                  aria-label="Bloquer dans Google Agenda"
+                />
+              </div>
+            )}
+          </>
         )}
 
         <div className="grid grid-cols-2 gap-3">
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="jour-date">Date *</Label>
+            <Label htmlFor="jour-date">{enConges ? "Du *" : "Date *"}</Label>
             <DatePicker id="jour-date" value={date} onChange={setDate} />
           </div>
           {!modification && (
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="jour-jusqua">Jusqu&apos;au (optionnel)</Label>
+              <Label htmlFor="jour-jusqua">{enConges ? "Au" : "Jusqu'au (optionnel)"}</Label>
               <DatePicker id="jour-jusqua" value={jusqua} onChange={setJusqua} min={date} placeholder="Choisir une date" invalid={!plageValide} />
             </div>
           )}
         </div>
-        {!modification && jusqua && plageValide && (
+        {!modification && !enConges && jusqua && plageValide && (
           <p className="text-xs text-muted-foreground">Les week-ends et les créneaux déjà pris sont ignorés.</p>
+        )}
+        {enConges && jusqua && plageValide && (
+          <p className="text-xs text-muted-foreground">Les week-ends ne sont pas comptés. Une période ne peut pas contenir de jours déjà planifiés.</p>
         )}
 
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="jour-note">Note (privée)</Label>
-          <Input id="jour-note" placeholder="ex. atelier de cadrage" value={note} onChange={(e) => setNote(e.target.value)} />
+          <Label htmlFor="jour-note">{enConges ? "Libellé (privé)" : "Note (privée)"}</Label>
+          <Input
+            id="jour-note"
+            placeholder={enConges ? "ex. vacances d'hiver" : "ex. atelier de cadrage"}
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+          />
         </div>
       </form>
     </SidePanel>

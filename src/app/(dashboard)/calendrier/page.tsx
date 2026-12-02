@@ -58,6 +58,14 @@ function libelleSemaine(lundi: string): string {
   return `${f(lundi)} – ${f(ajouterJours(lundi, 6))}`;
 }
 
+/** Ce qu'on ouvre dans le panneau jour : une réservation à modifier, ou une création (date, onglet). */
+interface OuvertureJour {
+  entree?: JourCalendrier | null;
+  date?: string;
+  creneau?: Creneau;
+  mode?: "jour" | "conges";
+}
+
 /** Mois précédent / suivant en gardant le jour du mois quand c'est possible. */
 function moisDecale(iso: string, nbMois: number): string {
   const [y, m, d] = iso.split("-").map(Number);
@@ -86,7 +94,7 @@ export default function CalendrierPage() {
   const [synchronisation, setSynchronisation] = useState(false);
   const googleConnecte = google?.connecte === true;
 
-  const [jourPanel, setJourPanel] = useState<{ entree?: JourCalendrier | null; date?: string; creneau?: Creneau } | null>(null);
+  const [jourPanel, setJourPanel] = useState<OuvertureJour | null>(null);
   const [congesOpen, setCongesOpen] = useState(false);
   const [partageOpen, setPartageOpen] = useState(false);
   const [jourDetail, setJourDetail] = useState<string | null>(null);
@@ -95,9 +103,16 @@ export default function CalendrierPage() {
   const [versionConges, setVersionConges] = useState(0);
   const [congeEdition, setCongeEdition] = useState<Conge | null>(null);
 
-  function ouvrirJour(p: { entree?: JourCalendrier | null; date?: string; creneau?: Creneau }) {
+  function ouvrirJour(p: OuvertureJour) {
     setVersionJour((v) => v + 1);
     setJourPanel(p);
+  }
+
+  /** Clic sur une case : case vide → panneau d'ajout directement ; case avec réservation ou congé → dialogue du jour. */
+  function cliqueJour(date: string) {
+    const occupee = joursFiltres.some((j) => j.date === date) || conges.some((c) => c.date_debut <= date && date <= c.date_fin);
+    if (occupee) setJourDetail(date);
+    else ouvrirJour({ date });
   }
 
   /** Ouvre le panneau congés : en ajout sans argument, ou en modification d'une période existante. */
@@ -215,7 +230,7 @@ export default function CalendrierPage() {
         title="Calendrier"
         actions={[
           { label: "Ajouter un jour", icon: CalendarPlus, onSelect: () => ouvrirJour({}) },
-          { label: "Ajouter des congés", icon: Umbrella, onSelect: () => ouvrirConges() },
+          { label: "Ajouter des congés", icon: Umbrella, onSelect: () => ouvrirJour({ mode: "conges" }) },
           { label: "Partager", icon: Share2, onSelect: () => setPartageOpen(true) },
         ]}
       />
@@ -310,7 +325,7 @@ export default function CalendrierPage() {
                 evenements={afficherGoogle ? evenementsG : []}
                 nomProjet={nomProjet}
                 onChoisirMois={(m) => { setAncre(m); setVue("mois"); }}
-                onOuvrirJour={(d) => setJourDetail(d)}
+                onOuvrirJour={cliqueJour}
                 onEditer={(e) => ouvrirJour({ entree: e })}
                 onEditerConge={(c) => ouvrirConges(c)}
               />
@@ -337,8 +352,8 @@ export default function CalendrierPage() {
                             role="button"
                             tabIndex={0}
                             aria-label={`${new Date(date + "T12:00:00Z").toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" })}${entrees.length ? `, ${entrees.length} créneau${entrees.length > 1 ? "x" : ""}` : ""}`}
-                            onClick={() => setJourDetail(date)}
-                            onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setJourDetail(date); } }}
+                            onClick={() => cliqueJour(date)}
+                            onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); cliqueJour(date); } }}
                             className={[
                               "flex min-h-24 cursor-pointer flex-col gap-1 rounded-lg border p-1.5 outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
                               vue === "semaine" ? "sm:min-h-64" : "",
@@ -482,6 +497,7 @@ export default function CalendrierPage() {
         entree={jourPanel?.entree ?? null}
         dateDefaut={jourPanel?.date}
         creneauDefaut={jourPanel?.creneau}
+        modeDefaut={jourPanel?.mode}
         googleConnecte={googleConnecte}
         onSaved={() => synchroniser(false)}
       />
