@@ -212,10 +212,12 @@ export function CongeBande({
 }
 
 
+
 /**
- * Plages de la journée, en vue mois et semaine : le nom du projet est écrit sur la plage.
- * Une journée entière, ou un matin et un après-midi du même projet, forment un seul bloc.
- * Survol : détail (réservations et événements Google). Clic : modifier la réservation.
+ * Plages de la journée, en vue mois et semaine. La case est coupée en deux : matin en haut, après-midi en bas.
+ * Une demi-journée réservée occupe SA moitié (le nom du projet est écrit dessus) ; la moitié libre reste
+ * visible en gris discret. Une journée entière, ou un matin et un après-midi du même projet, forment un seul bloc.
+ * Survol : détail. Clic : modifier la réservation.
  */
 export function DemiJournees({
   date,
@@ -234,40 +236,44 @@ export function DemiJournees({
   weekend: boolean;
   onEditer: (entree: JourCalendrier) => void;
 }) {
-  if (entrees.length === 0) return null;
-  void weekend;
+  if (weekend && entrees.length === 0) return null;
   const jourComplet = entrees.find((e) => e.creneau === "jour");
-  const matin = entrees.find((e) => e.creneau === "matin");
-  const apres = entrees.find((e) => e.creneau === "apres_midi");
+  const matin = jourComplet ?? entrees.find((e) => e.creneau === "matin");
+  const apres = jourComplet ?? entrees.find((e) => e.creneau === "apres_midi");
 
-  const bloc = (entree: JourCalendrier, moitie: "AM" | "PM" | undefined, hauteur: string) => (
-    <InfoBulle
-      key={entree.id + (moitie ?? "")}
-      className={hauteur}
-      contenu={<DetailJour date={date} entrees={entrees} evenements={evenements} nomProjet={nomProjet} moitie={moitie} />}
-    >
-      <button
-        type="button"
-        onClick={(ev) => { ev.stopPropagation(); onEditer(entree); }}
-        className={cn(
-          "flex min-h-5 w-full flex-1 items-center rounded-sm border-l-2 px-1.5 text-left text-[11px] hover:brightness-110",
-          couleurProjet(indexProjet.get(entree.projet_id) ?? 0)
-        )}
-        aria-label={`${nomProjet(entree.projet_id)}, ${libelleCreneauLong(entree.creneau)}`}
+  const bloc = (entree: JourCalendrier | undefined, moitie: "AM" | "PM" | undefined) => {
+    if (!entree) {
+      return <span className="block min-h-2 w-full flex-1 rounded-sm bg-secondary/50" aria-hidden />;
+    }
+    return (
+      <InfoBulle
+        className="min-h-2 flex-1"
+        contenu={<DetailJour date={date} entrees={entrees} evenements={evenements} nomProjet={nomProjet} moitie={moitie} />}
       >
-        <span className="truncate font-medium">{nomProjet(entree.projet_id)}</span>
-      </button>
-    </InfoBulle>
-  );
+        <button
+          type="button"
+          onClick={(ev) => { ev.stopPropagation(); onEditer(entree); }}
+          className={cn(
+            "flex h-full min-h-2 w-full flex-1 items-center rounded-sm border-l-2 px-1.5 text-left text-[11px] hover:brightness-110",
+            couleurProjet(indexProjet.get(entree.projet_id) ?? 0)
+          )}
+          aria-label={`${nomProjet(entree.projet_id)}, ${libelleCreneauLong(entree.creneau)}`}
+        >
+          <span className="truncate font-medium">{nomProjet(entree.projet_id)}</span>
+        </button>
+      </InfoBulle>
+    );
+  };
 
-  if (jourComplet) return <div className="flex min-h-6 flex-1 flex-col">{bloc(jourComplet, undefined, "flex-1")}</div>;
-  if (matin && apres && matin.projet_id === apres.projet_id) {
-    return <div className="flex min-h-6 flex-1 flex-col">{bloc(matin, undefined, "flex-1")}</div>;
+  // Journée entière, ou matin + après-midi du même projet : un seul bloc sur toute la case.
+  if (jourComplet || (matin && apres && matin.projet_id === apres.projet_id)) {
+    const entree = (jourComplet ?? matin)!;
+    return <div className="flex min-h-6 flex-1 flex-col">{bloc(entree, undefined)}</div>;
   }
   return (
     <div className="flex min-h-6 flex-1 flex-col gap-0.5">
-      {matin && bloc(matin, "AM", "flex-1")}
-      {apres && bloc(apres, "PM", "flex-1")}
+      {bloc(matin, "AM")}
+      {bloc(apres, "PM")}
     </div>
   );
 }
