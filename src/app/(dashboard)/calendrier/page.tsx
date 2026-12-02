@@ -75,14 +75,17 @@ export default function CalendrierPage() {
   // Chaque ouverture remonte le panneau (clé) pour repartir d'un formulaire propre.
   const [versionJour, setVersionJour] = useState(0);
   const [versionConges, setVersionConges] = useState(0);
+  const [congeEdition, setCongeEdition] = useState<Conge | null>(null);
 
   function ouvrirJour(p: { entree?: JourCalendrier | null; date?: string; creneau?: Creneau }) {
     setVersionJour((v) => v + 1);
     setJourPanel(p);
   }
 
-  function ouvrirConges() {
+  /** Ouvre le panneau congés : en ajout sans argument, ou en modification d'une période existante. */
+  function ouvrirConges(c?: Conge | null) {
     setVersionConges((v) => v + 1);
+    setCongeEdition(c ?? null);
     setCongesOpen(true);
   }
 
@@ -161,7 +164,7 @@ export default function CalendrierPage() {
         title="Calendrier"
         actions={[
           { label: "Ajouter un jour", icon: CalendarPlus, onSelect: () => ouvrirJour({}) },
-          { label: "Ajouter des congés", icon: Umbrella, onSelect: ouvrirConges },
+          { label: "Ajouter des congés", icon: Umbrella, onSelect: () => ouvrirConges() },
           { label: "Partager", icon: Share2, onSelect: () => setPartageOpen(true) },
         ]}
       />
@@ -331,6 +334,15 @@ export default function CalendrierPage() {
                 </Button>
               </div>
             ))}
+            {congeDuJour && (
+              <Button
+                variant="outline"
+                className="self-start"
+                onClick={() => { const c = congeDuJour; setJourDetail(null); ouvrirConges(c); }}
+              >
+                <Pencil data-icon="inline-start" /> Modifier cette période
+              </Button>
+            )}
             {!congeDuJour && (
               <Button
                 variant="outline"
@@ -361,8 +373,8 @@ export default function CalendrierPage() {
         key={versionConges}
         open={congesOpen}
         onOpenChange={setCongesOpen}
-        entrees={jours}
         conges={conges}
+        congeInitial={congeEdition}
         dateDefaut={jourDetail ?? undefined}
         onSaved={recharger}
       />

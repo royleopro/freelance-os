@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
-import { Trash2 } from "lucide-react";
+import { Pencil, Plus, Trash2 } from "lucide-react";
 import { SidePanel } from "@/components/side-panel";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -21,46 +21,78 @@ const TYPES: { value: TypeConge; label: string }[] = [
 interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** Entrées de la période affichée : bloquent la pose de congés sur des jours planifiés. */
-  entrees: JourCalendrier[];
   conges: Conge[];
+  /** Période à modifier, si on arrive depuis le dialogue du jour. Absent = ajout. */
+  congeInitial?: Conge | null;
   dateDefaut?: string;
   onSaved: () => void;
 }
 
-export function CongesPanel({ open, onOpenChange, entrees, conges, dateDefaut, onSaved }: Props) {
+function libelleConge(c: Conge) {
+  return `${c.type === "conges" ? "Congés" : "Indisponible"} · ${c.date_debut} → ${c.date_fin}${c.libelle ? ` · ${c.libelle}` : ""}`;
+}
+
+export function CongesPanel({ open, onOpenChange, conges, congeInitial, dateDefaut, onSaved }: Props) {
   // Le parent remonte ce composant à chaque ouverture (clé) : l'état initial se calcule ici, sans effet.
   const dateInitiale = dateDefaut ?? new Date().toISOString().slice(0, 10);
-  const [type, setType] = useState<TypeConge>("conges");
-  const [debut, setDebut] = useState(dateInitiale);
-  const [fin, setFin] = useState(dateInitiale);
-  const [libelle, setLibelle] = useState("");
+  const [editId, setEditId] = useState<string | null>(congeInitial?.id ?? null);
+  const [type, setType] = useState<TypeConge>(congeInitial?.type ?? "conges");
+  const [debut, setDebut] = useState(congeInitial?.date_debut ?? dateInitiale);
+  const [fin, setFin] = useState(congeInitial?.date_fin ?? dateInitiale);
+  const [libelle, setLibelle] = useState(congeInitial?.libelle ?? "");
   const [saving, setSaving] = useState(false);
   const [aSupprimer, setASupprimer] = useState<Conge | null>(null);
+  // Jours planifiés sur la plage, relus en base à chaque enregistrement.
+  const [planifies, setPlanifies] = useState<JourCalendrier[]>([]);
 
+  const enEdition = editId !== null;
   const plageValide = !!debut && !!fin && fin >= debut;
-  // Jours planifiés sur la plage (week-ends exclus : ils ne sont pas planifiables comme congés non plus).
-  const planifies = plageValide ? entrees.filter((e) => e.date >= debut && e.date <= fin) : [];
   const nbPlanifiesJours = new Set(planifies.map((e) => e.date)).size;
   const nbOuvres = plageValide ? plageDates(debut, fin).filter((d) => !estWeekend(d)).length : 0;
+
+  /** Remplit le formulaire avec une période existante, ou vide pour un ajout. */
+  function remplir(c: Conge | null) {
+    setEditId(c?.id ?? null);
+    setType(c?.type ?? "conges");
+    setDebut(c?.date_debut ?? dateInitiale);
+    setFin(c?.date_fin ?? dateInitiale);
+    setLibelle(c?.libelle ?? "");
+    setPlanifies([]);
+  }
+
+  async function verifierPlanifies(d: string, f: string): Promise<JourCalendrier[]> {
+    const supabase = createClient();
+    const { data, error } = await supabase.from("calendrier_jours").select("*").gte("date", d).lte("date", f);
+    if (error) throw error;
+    return (data as JourCalendrier[]) ?? [];
+  }
 
   async function enregistrer(e: React.FormEvent) {
     e.preventDefault();
     if (!plageValide) return;
-    if (planifies.length > 0) {
-      return toast.error(`${nbPlanifiesJours} jour${nbPlanifiesJours > 1 ? "s" : ""} déjà planifié${nbPlanifiesJours > 1 ? "s" : ""} sur cette période. Déplace-les ou supprime-les d'abord.`);
-    }
     setSaving(true);
+    let trouves: JourCalendrier[];
+    try {
+      trouves = await verifierPlanifies(debut, fin);
+    } catch {
+      setSaving(false);
+      return toast.error("Impossible de vérifier le calendrier.");
+    }
+    setPlanifies(trouves);
+    if (trouves.length > 0) {
+      setSaving(false);
+      const n = new Set(trouves.map((t) => t.date)).size;
+      return toast.error(`${n} jour${n > 1 ? "s" : ""} déjà planifié${n > 1 ? "s" : ""} sur cette période. Déplace-les ou supprime-les d'abord.`);
+    }
+
     const supabase = createClient();
-    const { error } = await supabase.from("calendrier_conges").insert({
-      type,
-      date_debut: debut,
-      date_fin: fin,
-      libelle: libelle.trim(),
-    });
+    const valeurs = { type, date_debut: debut, date_fin: fin, libelle: libelle.trim() };
+    const { error } = enEdition
+      ? await supabase.from("calendrier_conges").update(valeurs).eq("id", editId)
+      : await supabase.from("calendrier_conges").insert(valeurs);
     setSaving(false);
-    if (error) return toast.error("Impossible d'enregistrer ces congés.");
-    toast.success(`${type === "conges" ? "Congés" : "Indisponibilité"} ajouté${type === "conges" ? "s" : "e"} · ${formatJours(nbOuvres)} ouvré${nbOuvres > 1 ? "s" : ""}`);
+    if (error) return toast.error(enEdition ? "Impossible de modifier ces congés." : "Impossible d'enregistrer ces congés.");
+    toast.success(`${enEdition ? "Période modifiée" : type === "conges" ? "Congés ajoutés" : "Indisponibilité ajoutée"} · ${formatJours(nbOuvres)} ouvré${nbOuvres > 1 ? "s" : ""}`);
     onOpenChange(false);
     onSaved();
   }
@@ -70,29 +102,42 @@ export function CongesPanel({ open, onOpenChange, entrees, conges, dateDefaut, o
     const { error } = await supabase.from("calendrier_conges").delete().eq("id", c.id);
     if (error) return toast.error("Impossible de supprimer.");
     toast.success("Congé supprimé");
+    if (c.id === editId) remplir(null);
     onSaved();
   }
+
+  const congeEdite = conges.find((c) => c.id === editId) ?? null;
 
   return (
     <>
       <SidePanel
         open={open}
         onOpenChange={onOpenChange}
-        title="Ajouter des congés"
+        title={enEdition ? "Modifier la période" : "Ajouter des congés"}
         description="Indisponibilité du freelance. Jamais montrée aux clients."
         footer={
           <>
+            {enEdition && congeEdite && (
+              <Button type="button" variant="destructive" onClick={() => setASupprimer(congeEdite)} className="mr-auto">
+                Supprimer
+              </Button>
+            )}
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Annuler</Button>
-            <Button type="submit" form="form-conges" disabled={saving || !plageValide || planifies.length > 0}>
-              {saving ? "Enregistrement…" : "Ajouter"}
+            <Button type="submit" form="form-conges" disabled={saving || !plageValide}>
+              {saving ? "Enregistrement…" : enEdition ? "Enregistrer" : "Ajouter"}
             </Button>
           </>
         }
       >
         <form id="form-conges" onSubmit={enregistrer} className="flex flex-col gap-4">
+          {enEdition && (
+            <Button type="button" variant="ghost" className="self-start" onClick={() => remplir(null)}>
+              <Plus data-icon="inline-start" /> Nouvelle période
+            </Button>
+          )}
           <div className="flex flex-col gap-1.5">
             <Label>Type *</Label>
-            <Segmented label="Type" value={type} onChange={setType} options={TYPES} className="w-full justify-between" />
+            <Segmented label="Type" value={type} onChange={setType} options={TYPES} fill />
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="flex flex-col gap-1.5">
@@ -104,13 +149,13 @@ export function CongesPanel({ open, onOpenChange, entrees, conges, dateDefaut, o
               <DatePicker id="conge-fin" value={fin} onChange={setFin} min={debut} invalid={!plageValide} />
             </div>
           </div>
-          {plageValide && planifies.length > 0 && (
+          {plageValide && (
+            <p className="text-xs text-muted-foreground">{formatJours(nbOuvres)} ouvré{nbOuvres > 1 ? "s" : ""} couvert{nbOuvres > 1 ? "s" : ""} (week-ends non comptés).</p>
+          )}
+          {nbPlanifiesJours > 0 && (
             <p className="text-sm text-destructive">
               {nbPlanifiesJours} jour{nbPlanifiesJours > 1 ? "s" : ""} déjà planifié{nbPlanifiesJours > 1 ? "s" : ""} sur cette période. Déplace-les ou supprime-les d&apos;abord.
             </p>
-          )}
-          {plageValide && planifies.length === 0 && (
-            <p className="text-xs text-muted-foreground">{formatJours(nbOuvres)} ouvré{nbOuvres > 1 ? "s" : ""} couvert{nbOuvres > 1 ? "s" : ""} (week-ends non comptés).</p>
           )}
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="conge-libelle">Libellé (privé)</Label>
@@ -121,13 +166,16 @@ export function CongesPanel({ open, onOpenChange, entrees, conges, dateDefaut, o
             <div className="flex flex-col gap-2 border-t border-border pt-4">
               <p className="text-sm font-medium">Sur la période affichée</p>
               {conges.map((c) => (
-                <div key={c.id} className="flex items-center justify-between gap-2 text-sm">
-                  <span className="min-w-0 truncate">
-                    {c.type === "conges" ? "Congés" : "Indisponible"} · {c.date_debut} → {c.date_fin}{c.libelle ? ` · ${c.libelle}` : ""}
-                  </span>
-                  <Button type="button" variant="ghost" size="icon" aria-label="Supprimer" onClick={() => setASupprimer(c)}>
-                    <Trash2 className="size-4" />
-                  </Button>
+                <div key={c.id} className={`flex items-center justify-between gap-2 rounded-md px-2 py-1 text-sm ${c.id === editId ? "bg-secondary" : ""}`}>
+                  <span className="min-w-0 truncate">{libelleConge(c)}</span>
+                  <div className="flex shrink-0">
+                    <Button type="button" variant="ghost" size="icon" aria-label="Modifier cette période" onClick={() => remplir(c)}>
+                      <Pencil className="size-4" />
+                    </Button>
+                    <Button type="button" variant="ghost" size="icon" aria-label="Supprimer cette période" onClick={() => setASupprimer(c)}>
+                      <Trash2 className="size-4" />
+                    </Button>
+                  </div>
                 </div>
               ))}
             </div>
@@ -138,7 +186,7 @@ export function CongesPanel({ open, onOpenChange, entrees, conges, dateDefaut, o
       <ConfirmDialog
         open={aSupprimer !== null}
         onOpenChange={(o) => { if (!o) setASupprimer(null); }}
-        title="Supprimer ce congé ?"
+        title="Supprimer cette période ?"
         description="Cette action est irréversible."
         confirmLabel="Supprimer"
         destructive
