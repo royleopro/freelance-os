@@ -79,3 +79,93 @@ export async function synchroniserGoogle(): Promise<{ crees: number; misesAJour:
   if (!r.ok) throw new Error(`Google ${r.status}`);
   return r.json();
 }
+
+// ── Jours à placer (§2 bis) ──
+
+import type { EngagementMois } from "@/lib/calendrier";
+
+export interface Engagement {
+  id: string;
+  projet_id: string;
+  devis_id: string | null;
+  source: "devis" | "manuel";
+  mois_debut: string;
+  mois_fin: string;
+  total_jours: number;
+}
+
+export async function chargerEngagements(): Promise<{ engagements: Engagement[]; lignes: EngagementMois[] }> {
+  const supabase = createClient();
+  const [eRes, mRes] = await Promise.all([
+    supabase.from("calendrier_engagements").select("*").order("mois_debut"),
+    supabase.from("calendrier_engagements_mois").select("engagement_id, projet_id, mois, jours"),
+  ]);
+  if (eRes.error) throw eRes.error;
+  if (mRes.error) throw mRes.error;
+  return {
+    engagements: (eRes.data as Engagement[]) ?? [],
+    lignes: ((mRes.data as { engagement_id: string; projet_id: string; mois: string; jours: number }[]) ?? []).map((l) => ({
+      engagement_id: l.engagement_id,
+      projet_id: l.projet_id,
+      mois: l.mois,
+      jours: Number(l.jours),
+    })),
+  };
+}
+
+export interface SaisieEngagement {
+  id?: string;
+  projet_id: string;
+  devis_id: string | null;
+  source: "devis" | "manuel";
+  mois_debut: string;
+  mois_fin: string;
+  repartition: { mois: string; jours: number }[];
+}
+
+/** Crée ou modifie un engagement. Refuse un chevauchement de mois avec un autre engagement du même projet. */
+export async function sauverEngagement(saisie: SaisieEngagement, existants: Engagement[]): Promise<string | null> {
+  const total = saisie.repartition.reduce((s, r) => s + r.jours, 0);
+  const autre = existants.find(
+    (e) =>
+      e.projet_id === saisie.projet_id &&
+      e.id !== saisie.id &&
+      e.mois_debut <= saisie.mois_fin &&
+      saisie.mois_debut <= e.mois_fin
+  );
+  if (autre) {
+    return `Ce projet a déjà des jours à placer sur ces mois (${autre.source === "devis" ? "devis" : "saisie manuelle"}, ${autre.total_jours} j).`;
+  }
+  const supabase = createClient();
+  const valeurs = {
+    projet_id: saisie.projet_id,
+    devis_id: saisie.devis_id,
+    source: saisie.source,
+    mois_debut: saisie.mois_debut,
+    mois_fin: saisie.mois_fin,
+    total_jours: total,
+    updated_at: new Date().toISOString(),
+  };
+  let id = saisie.id;
+  if (id) {
+    const { error } = await supabase.from("calendrier_engagements").update(valeurs).eq("id", id);
+    if (error) return "Impossible de modifier cet engagement.";
+    const { error: errSuppr } = await supabase.from("calendrier_engagements_mois").delete().eq("engagement_id", id);
+    if (errSuppr) return "Impossible de mettre à jour la répartition.";
+  } else {
+    const { data, error } = await supabase.from("calendrier_engagements").insert(valeurs).select("id").single();
+    if (error || !data) return "Impossible d'enregistrer cet engagement.";
+    id = (data as { id: string }).id;
+  }
+  const { error: errMois } = await supabase.from("calendrier_engagements_mois").insert(
+    saisie.repartition.map((r) => ({ engagement_id: id, projet_id: saisie.projet_id, mois: r.mois, jours: r.jours }))
+  );
+  if (errMois) return "Impossible d'enregistrer la répartition par mois.";
+  return null;
+}
+
+export async function supprimerEngagement(id: string): Promise<string | null> {
+  const supabase = createClient();
+  const { error } = await supabase.from("calendrier_engagements").delete().eq("id", id);
+  return error ? "Impossible de supprimer cet engagement." : null;
+}

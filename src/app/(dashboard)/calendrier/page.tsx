@@ -21,14 +21,23 @@ import {
   grilleMois,
   lundiDe,
   plageDates,
+  premierDuMois,
+  resteSurMois,
+  soldeLibres,
   statsPeriode,
   type Conge,
   type Creneau,
+  type EngagementMois,
   type JourCalendrier,
 } from "@/lib/calendrier";
+import { EngagementPanel } from "./engagement-panel";
+import { JoursAPlacerPanel } from "./jours-a-placer-panel";
+import { JoursAPlacerBandeau } from "./jours-a-placer-bandeau";
 import {
+  chargerEngagements,
   chargerPeriode,
   chargerProjets,
+  type Engagement,
   etatGoogle,
   evenementsGoogle,
   synchroniserGoogle,
@@ -64,6 +73,8 @@ interface OuvertureJour {
   date?: string;
   creneau?: Creneau;
   mode?: "jour" | "conges";
+  /** Projet pré-sélectionné (clic sur une pastille « À placer »). */
+  projetDefaut?: string;
 }
 
 /** Mois précédent / suivant en gardant le jour du mois quand c'est possible. */
@@ -93,6 +104,18 @@ export default function CalendrierPage() {
   const [afficherGoogle, setAfficherGoogle] = useState(true);
   const [synchronisation, setSynchronisation] = useState(false);
   const googleConnecte = google?.connecte === true;
+
+  // Jours à placer (§2 bis) : engagements sans date, répartis par mois.
+  const [engagements, setEngagements] = useState<Engagement[]>([]);
+  const [lignes, setLignes] = useState<EngagementMois[]>([]);
+  const [listeAPlacer, setListeAPlacer] = useState(false);
+  const [engagementPanel, setEngagementPanel] = useState<{ engagement?: Engagement | null; projet?: string } | null>(null);
+  const [versionEngagement, setVersionEngagement] = useState(0);
+
+  function ouvrirEngagement(engagement: Engagement | null, projet?: string) {
+    setVersionEngagement((v) => v + 1);
+    setEngagementPanel({ engagement, projet });
+  }
 
   const [jourPanel, setJourPanel] = useState<OuvertureJour | null>(null);
   const [congesOpen, setCongesOpen] = useState(false);
@@ -152,10 +175,16 @@ export default function CalendrierPage() {
 
   const recharger = useCallback(async () => {
     try {
-      const [p, periode] = await Promise.all([chargerProjets(), chargerPeriode(debutGrille, finGrille)]);
+      const [p, periode, eng] = await Promise.all([
+        chargerProjets(),
+        chargerPeriode(debutGrille, finGrille),
+        chargerEngagements(),
+      ]);
       setProjets(p);
       setJours(periode.jours);
       setConges(periode.conges);
+      setEngagements(eng.engagements);
+      setLignes(eng.lignes);
     } catch {
       toast.error("Impossible de charger le calendrier.");
     } finally {
@@ -211,6 +240,18 @@ export default function CalendrierPage() {
     () => statsPeriode(jours, conges, debutStats, finStats, aujourdhui()),
     [jours, conges, debutStats, finStats]
   );
+
+  // Mois affichés par la vue : un mois (mois, semaine), trois (trimestre). Les cartes ne prennent que la vue mois et trimestre.
+  const moisVue = useMemo(
+    () => (vue === "trimestre" ? bornesTrimestre(ancre).mois : [premierDuMois(ancre)]),
+    [vue, ancre]
+  );
+  const resteVue = useMemo(
+    () => (vue === "semaine" ? 0 : resteSurMois(lignes, jours, moisVue, aujourdhui())),
+    [vue, lignes, jours, moisVue]
+  );
+  const libreAffiche = soldeLibres(stats.libres, resteVue);
+  const libelleBandeau = vue === "semaine" ? `${libelleMois(ancre)} · sur le mois` : libelle;
 
   const entreesDuJour = jourDetail ? joursFiltres.filter((j) => j.date === jourDetail) : [];
   const congeDuJour = jourDetail ? conges.find((c) => c.date_debut <= jourDetail && jourDetail <= c.date_fin) : undefined;
@@ -292,8 +333,11 @@ export default function CalendrierPage() {
           <Card size="sm">
             <CardHeader>
               <CardDescription>Jours consacrés</CardDescription>
-              <CardTitle className="text-2xl tabular-nums">{formatJours(stats.consacres)}</CardTitle>
-              <CardDescription>dont {formatJours(stats.consacresAVenir)} à venir</CardDescription>
+              <CardTitle className="text-2xl tabular-nums">{formatJours(stats.consacres + resteVue)}</CardTitle>
+              <CardDescription>
+                dont {formatJours(stats.consacresAVenir)} à venir
+                {resteVue > 0 && <> · {formatJours(resteVue)} à placer</>}
+              </CardDescription>
             </CardHeader>
           </Card>
           <Card size="sm">
@@ -306,14 +350,33 @@ export default function CalendrierPage() {
           <Card size="sm">
             <CardHeader>
               <CardDescription>Jours libres</CardDescription>
-              <CardTitle className="text-2xl tabular-nums">{formatJours(stats.libres)}</CardTitle>
-              <CardDescription>à partir d&apos;aujourd&apos;hui</CardDescription>
+              <CardTitle className={`text-2xl tabular-nums ${libreAffiche < 0 ? "text-destructive" : ""}`}>{formatJours(libreAffiche)}</CardTitle>
+              <CardDescription>
+                {libreAffiche < 0 ? "plus de jours à placer que de jours libres" : "à partir d'aujourd'hui"}
+                {resteVue > 0 && <> · après {formatJours(resteVue)} à placer</>}
+              </CardDescription>
             </CardHeader>
           </Card>
         </div>
 
         <Card>
           <CardContent className="p-3">
+            {!chargement && (
+              <JoursAPlacerBandeau
+                moisVue={moisVue}
+                libelle={libelleBandeau}
+                aujourdhui={aujourdhui()}
+                engagements={engagements}
+                lignes={lignes}
+                jours={jours}
+                conges={conges}
+                projets={projets}
+                indexProjet={indexProjet}
+                filtre={filtre}
+                onGerer={() => setListeAPlacer(true)}
+                onPlacer={(e, date) => ouvrirJour({ date: date ?? undefined, projetDefaut: e.projet_id })}
+              />
+            )}
             {chargement ? (
               <p className="py-12 text-center text-sm text-muted-foreground">Chargement…</p>
             ) : vue === "trimestre" ? (
@@ -498,6 +561,8 @@ export default function CalendrierPage() {
         dateDefaut={jourPanel?.date}
         creneauDefaut={jourPanel?.creneau}
         modeDefaut={jourPanel?.mode}
+        projetDefaut={jourPanel?.projetDefaut}
+        lignes={lignes}
         googleConnecte={googleConnecte}
         onSaved={() => synchroniser(false)}
       />
@@ -509,6 +574,30 @@ export default function CalendrierPage() {
         congeInitial={congeEdition}
         dateDefaut={jourDetail ?? undefined}
         onSaved={() => synchroniser(false)}
+      />
+
+      <JoursAPlacerPanel
+        open={listeAPlacer}
+        onOpenChange={setListeAPlacer}
+        projets={projets}
+        engagements={engagements}
+        lignes={lignes}
+        entrees={jours}
+        onEditer={(e) => ouvrirEngagement(e)}
+        onAjouter={() => ouvrirEngagement(null)}
+      />
+
+      <EngagementPanel
+        key={`eng-${versionEngagement}`}
+        open={engagementPanel !== null}
+        onOpenChange={(o) => { if (!o) setEngagementPanel(null); }}
+        projets={projets}
+        engagements={engagements}
+        entrees={jours}
+        lignes={lignes}
+        engagement={engagementPanel?.engagement ?? null}
+        projetDefaut={engagementPanel?.projet}
+        onSaved={recharger}
       />
 
       <PartagePanel open={partageOpen} onOpenChange={setPartageOpen} projets={projets} onSaved={recharger} />

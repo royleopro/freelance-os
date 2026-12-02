@@ -19,6 +19,9 @@ import {
   formatJours,
   planifierPlage,
   plageDates,
+  premierDuMois,
+  restesDuMois,
+  type EngagementMois,
   type Conge,
   type Creneau,
   type JourCalendrier,
@@ -71,9 +74,17 @@ interface Props {
   creneauDefaut?: Creneau;
   /** Onglet à l'ouverture, en création. */
   modeDefaut?: Mode;
+  /** Projet pré-sélectionné en création (depuis une pastille « À placer »). */
+  projetDefaut?: string;
+  /** Répartition des jours à placer, pour l'aide et le suffixe du toast. */
+  lignes?: EngagementMois[];
   /** Google Agenda connecté : affiche l'interrupteur « Bloquer dans Google Agenda ». */
   googleConnecte?: boolean;
   onSaved: () => void;
+}
+
+function libelleMoisLong(iso: string) {
+  return new Date(iso + "T12:00:00Z").toLocaleDateString("fr-FR", { month: "long", timeZone: "UTC" });
 }
 
 export function JourPanel({
@@ -86,6 +97,8 @@ export function JourPanel({
   dateDefaut,
   creneauDefaut,
   modeDefaut,
+  projetDefaut,
+  lignes = [],
   googleConnecte,
   onSaved,
 }: Props) {
@@ -96,7 +109,7 @@ export function JourPanel({
   const projetsPlanifiables = projets.filter(
     (p) => p.statut === "en_cours" || p.statut === "prospection" || p.id === entree?.projet_id
   );
-  const [projetId, setProjetId] = useState(entree?.projet_id ?? projetsPlanifiables[0]?.id ?? "");
+  const [projetId, setProjetId] = useState(entree?.projet_id ?? projetDefaut ?? projetsPlanifiables[0]?.id ?? "");
   const [creneau, setCreneau] = useState<Creneau>(entree?.creneau ?? creneauDefaut ?? "jour");
   const [lieu, setLieu] = useState<Lieu>(entree?.lieu ?? "distance");
   // En mode congés, « date » est le « Du » et « jusqua » le « Au ».
@@ -108,6 +121,31 @@ export function JourPanel({
   const [saving, setSaving] = useState(false);
 
   const enConges = mode === "conges";
+  // Jours à placer du projet pour le mois de la date (mois passés ignorés).
+  const aujourdhui = new Date().toISOString().slice(0, 10);
+  const moisDeLaDate = premierDuMois(date || aujourdhui);
+  const prevusMois = lignes
+    .filter((l) => l.projet_id === projetId && l.mois === moisDeLaDate)
+    .reduce((s, l) => s + l.jours, 0);
+  const resteMois = restesDuMois(lignes, entrees, moisDeLaDate, aujourdhui, projetId).reduce((s, r) => s + r.reste, 0);
+  const aideAPlacer =
+    !enConges && !modification && prevusMois > 0
+      ? resteMois > 0
+        ? `Il reste ${formatJours(resteMois)} à placer pour ${projets.find((p) => p.id === projetId)?.nom ?? "ce projet"} en ${libelleMoisLong(moisDeLaDate)}.`
+        : `Les ${formatJours(prevusMois)} de ${libelleMoisLong(moisDeLaDate)} sont déjà placés.`
+      : null;
+
+  /** Suffixe du toast après ajout : jours restant à placer dans le mois. */
+  function suffixeAPlacer(ajoutes: string[]): string {
+    if (prevusMois <= 0) return "";
+    const valeur = creneau === "jour" ? 1 : 0.5;
+    const ajoutesMois = ajoutes.filter((d) => premierDuMois(d) === moisDeLaDate).length * valeur;
+    const restant = Math.max(0, resteMois - ajoutesMois);
+    return restant > 0
+      ? ` · reste ${formatJours(restant)} à placer en ${libelleMoisLong(moisDeLaDate)}`
+      : ` · ${libelleMoisLong(moisDeLaDate)} complet`;
+  }
+
   const dateValide = !!date;
   const plageValide = !jusqua || jusqua >= date;
   // §5 : le présentiel bloque toujours ; la distance seulement si l'interrupteur est activé.
@@ -199,7 +237,7 @@ export function JourPanel({
       ignorees > 0 ? `${ignorees} ignoré${ignorees > 1 ? "s" : ""}, déjà pris` : "",
       bloqueConge > 0 ? `${bloqueConge} sur congé` : "",
     ].filter(Boolean);
-    toast.success(`${n} ${n > 1 ? "jours ajoutés" : "jour ajouté"} · ${nom}${details.length ? ` (${details.join(", ")})` : ""}`);
+    toast.success(`${n} ${n > 1 ? "jours ajoutés" : "jour ajouté"} · ${nom}${details.length ? ` (${details.join(", ")})` : ""}${suffixeAPlacer(ajoutables)}`);
     onOpenChange(false);
     onSaved();
   }
@@ -274,6 +312,7 @@ export function JourPanel({
                   })}
                 </SelectContent>
               </Select>
+              {aideAPlacer && <p className="text-xs text-muted-foreground">{aideAPlacer}</p>}
             </div>
 
             <div className="flex flex-col gap-1.5">
