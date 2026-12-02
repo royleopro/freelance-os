@@ -1,6 +1,6 @@
 # Spec — Calendrier (lot 10) et aperçu « Cette semaine » du Dashboard
 
-Maquettes : `maquettes/calendrier.html` (page) et `maquettes/dashboard.html` (carte « Cette semaine »). **Regarder d'abord** `maquettes/captures/calendrier-*.png` et `dashboard-desktop.png` / `dashboard-mobile.png`.
+Maquettes : `maquettes/calendrier.html` (page) et `maquettes/dashboard.html` (carte « Cette semaine »). **Regarder d'abord** `maquettes/captures/calendrier-*.png` et `dashboard-desktop.png` / `dashboard-mobile.png`. Jours à placer : `calendrier-aplacer-mois.png`, `calendrier-aplacer-mobile.png`, `calendrier-ovTp.png`, `calendrier-ovTpE.png`, `calendrier-ovPanel-aplacer.png`.
 
 > Le Calendrier **revient dans le périmètre** : il était « hors périmètre » dans les premières versions du README. La page actuelle (si elle existe encore dans `src/app/(dashboard)/`) n'est **pas** une référence fonctionnelle : on reconstruit à partir de la maquette, on n'y touche pas et on ne la supprime pas. Avant de coder, lire le code et les tables existantes liés au calendrier pour éviter les collisions de noms (voir « SQL »).
 
@@ -27,11 +27,35 @@ La page s'appelle **« Calendrier »** (menu, titre, `<title>`). Les pages clien
 ### Cartes de la page (période affichée)
 | Carte | Calcul |
 |---|---|
-| **Jours consacrés** | somme des valeurs des entrées de la période, week-ends inclus. Sous-titre : « dont X j à venir » (entrées après aujourd'hui) |
+| **Jours consacrés** | jours posés (valeurs des entrées de la période, week-ends inclus) **+ jours à placer restants** (§2 bis). Sous-titre : « dont X j à venir · Y j à placer » |
 | **Congés** | nombre de jours ouvrés (lun–ven) couverts par des congés, sur la période. « N jour(s) de congé posé(s) » |
-| **Jours libres** | jours ouvrés non en congé de la période, **à partir d'aujourd'hui**, moins la valeur des entrées. « à partir d'aujourd'hui ». Les week-ends sont exclus |
+| **Jours libres** | jours ouvrés non en congé de la période, **à partir d'aujourd'hui**, moins la valeur des entrées, **moins les jours à placer restants**. Sous-titre : « à partir d'aujourd'hui · après Y j à placer ». Peut devenir **négatif** (affiché en couleur destructive, « plus de jours à placer que de jours libres ») : c'est le signal de sur-engagement. Les week-ends sont exclus |
 
 Formats : jours en `17,5 j` (virgule, jamais de point).
+
+## 2 bis. Jours à placer (engagements sans dates)
+
+Léo sait parfois qu'il doit un nombre de jours à un client sur une période sans savoir encore quand. Exemples : **RATP, 40 j signés sur janvier–juin 2027** ; **Nexpublica, 3 j par mois**. Ces jours doivent **compter dans le décompte** et se **déduire des jours libres**, sans avoir de date.
+
+**Modèle** : un *engagement* = un projet (client) + une plage de mois + un **nombre de jours par mois, répartis à la main par Léo** (pas de lissage automatique). Source : **pré-rempli depuis un devis** (jours + plage) **ou saisi à la main**, toujours modifiable dans le calendrier. Un seul engagement par projet et par mois (sinon erreur « … a déjà des jours à placer sur ces mois »).
+
+**Calcul** pour un mois M et un engagement : `reste(M) = max(0, jours_prévus(M) − jours_posés_pour_ce_projet_dans(M))`, où « posés » = somme des valeurs (1 / 0,5) des entrées du projet datées dans M.
+- Les **mois entièrement passés** (dernier jour < aujourd'hui) sont **ignorés** : pas de reste, pas de déduction. Les jours non placés d'un mois écoulé sont considérés perdus ; Léo corrige l'engagement s'il veut les reporter.
+- Le mois en cours compte en entier (le reste doit tenir dans les jours libres restants).
+- **Vue Mois et Trimestre** : le reste de chaque mois de la période est déduit de « Jours libres » et ajouté à « Jours consacrés ».
+- **Vue Semaine** : les cartes ne tiennent **pas** compte des jours à placer (ils sont mensuels, pas hebdomadaires) ; le bandeau, lui, affiche le reste **du mois** (« janvier 2027 · sur le mois »).
+- Le filtre « Tous les clients » filtre le bandeau, **pas** les cartes (comme aujourd'hui).
+
+**Bandeau « À placer »** : en haut de la carte de la grille. Titre + portée (« novembre 2026 », « janv. 2027 – mars 2027 ») + lien **Gérer**. Une pastille par engagement concerné : pastille de couleur + nom + « **6 j** à placer · sur 8 j » + fine barre de progression ; si tout est posé : « ✓ Complet » (pastille inerte). **Clic sur une pastille** = ouvre « Ajouter un jour » avec le projet pré-rempli et la date = premier jour ouvré entièrement libre du premier mois qui a un reste (à partir d'aujourd'hui). Aucun engagement dans la période : « Rien à placer sur cette période. »
+
+**Panneau « Ajouter un jour »** : sous le champ Projet, une aide « Il reste 6 j à placer pour RATP en janvier. » (ou « … les 8 j de janvier sont déjà placés. »). Après ajout, le toast ajoute « · reste 5 j à placer en janvier » / « · janvier complet ».
+
+**Panneau « Jours à placer »** (lien Gérer ; Sheet) : une carte par engagement (nom, source « Devis … · 40 j » ou « Saisie manuelle », plage, total, « N j posés », barre) avec crayon ; bouton « Ajouter des jours à placer ».
+**Panneau « Ajouter / Modifier des jours à placer »** (Sheet empilé) : Projet*, **Devis** (liste des devis du projet, ou « Saisie manuelle » ; choisir un devis pré-remplit plage + total + répartition équitable, avec la note « Pré-rempli depuis le devis… Tu peux ajuster »), Du* / Au* (mois), **Total (jours)** + bouton « **Répartir équitablement** » (par pas de 0,5, le reste va aux premiers mois), **Répartition par mois** (un champ par mois, avec « N j déjà posés » en petit), résumé « Réparti : 40 j sur 40 j » (vert si égal, rouge sinon : « il reste X j à répartir » / « X j de trop »). Validation : jours ≥ 0 par pas de 0,5, au moins 1 jour, pas de chevauchement avec un autre engagement du même projet. Suppression par AlertDialog : « Les jours déjà posés restent en place. Seuls les jours non encore placés disparaissent du décompte. »
+
+**Ce qui n'en dépend pas** : les jours à placer n'ont pas de date, donc ils **ne créent rien dans Google Agenda**, ne bloquent rien dans cal.com, et **ne sont jamais visibles du client** (page `/dispo/[token]`). Ils ne comptent pas non plus dans la carte « Cette semaine » du Dashboard (qui montre des jours datés).
+
+**Dépendance Devis (lot 4)** : le devis doit porter une **plage optionnelle** (début / fin ou « nombre de mois ») en plus du nombre de jours. Si le lot 4 est déjà livré, ajouter ces deux champs optionnels au panneau de création/modification du devis (petit ajout, à signaler) ; sinon les inclure au lot 4. Sans plage sur un devis, l'engagement se saisit à la main.
 
 ## 3. La page (voir captures `calendrier-*`)
 
@@ -68,7 +92,7 @@ Carte pleine largeur ajoutée sous les cartes existantes (maquette `dashboard.ht
 
 ## 6. Phasage recommandé (ne pas tout faire d'un coup)
 
-- **Phase A — Calendrier autonome** (à faire en premier, aucune dépendance externe) : tables, page, panneaux, cartes, filtres, partage par lien + page client publique, carte Dashboard. Le champ `bloque_agenda` est stocké mais sans effet externe ; l'interrupteur « Événements Google » est masqué tant que Google n'est pas connecté.
+- **Phase A — Calendrier autonome** (à faire en premier, aucune dépendance externe) : tables, page, panneaux, cartes, filtres, **jours à placer (§2 bis)**, partage par lien + page client publique, carte Dashboard. Le champ `bloque_agenda` est stocké mais sans effet externe ; l'interrupteur « Événements Google » est masqué tant que Google n'est pas connecté.
 - **Phase B — Google Agenda** : connexion OAuth (onglet « Intégrations » de Paramètres, **non maquetté** : Claude Code propose une carte cohérente avec l'onglet Qonto et la soumet à Léo avant de la coder), lecture des événements de la période affichée (affichage informatif), écriture/suppression des événements « occupé » selon §5, ignorer les événements créés par l'app.
 - **Phase C — cal.com** : à traiter dans un lot séparé après validation de Léo. Pistes et **points non vérifiés** dans `PROMPT-CALENDRIER.md` (section « cal.com »). Ne rien coder sans accord.
 

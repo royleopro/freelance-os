@@ -614,6 +614,28 @@ button.dc:hover .band.e{border-color:color-mix(in oklab, var(--primary) 55%, tra
 .pvh{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 .pvh b{font-weight:500;font-size: 16px}
 .ctr{font-size: 14px;color:var(--muted-foreground)}
+.tpb{display:flex;flex-direction:column;gap:10px;padding-bottom:14px;border-bottom:1px solid var(--border);margin-bottom:2px}
+.tph{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.tph b{font-weight:500;font-size: 16px}.tph small{display:block;color:var(--muted-foreground);font-size: 14px}
+.tpc{display:flex;flex-wrap:wrap;gap:10px}
+.tp{position:relative;overflow:hidden;font:inherit;text-align:left;color:var(--foreground);background:color-mix(in srgb,var(--c) 14%,var(--card));border:1px solid color-mix(in srgb,var(--c) 35%,var(--border));border-radius: var(--radius-lg);padding:10px 14px 14px;min-width:200px;display:flex;flex-direction:column;gap:4px;cursor:pointer}
+.tp:hover:not(:disabled){background:color-mix(in srgb,var(--c) 22%,var(--card))}
+.tp:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.tp:disabled{cursor:default;opacity:.75}
+.tpn{display:flex;align-items:center;gap:8px;font-size: 16px}.tpn i{width:10px;height:10px;border-radius: var(--radius-sm);background:var(--c);flex:none}.tpn b{font-weight:500}
+.tpv{font-size: 14px;color:var(--muted-foreground)}.tpv em{font-style:normal;color:var(--foreground);font-weight:500;font-size: 16px}.tpv small{margin-left:6px;font-size: 13px}
+.tpb2{position:absolute;left:0;right:0;bottom:0;height:4px;background:color-mix(in srgb,var(--c) 20%,transparent)}.tpb2::after{content:"";position:absolute;inset:0 auto 0 0;width:var(--pct);background:var(--c)}
+.tpe{margin:0;color:var(--muted-foreground);font-size: 14px}
+.tpg{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}
+.tpr{display:flex;align-items:center;justify-content:space-between;gap:8px;border:1px solid var(--border);border-radius: var(--radius-lg);padding:6px 6px 6px 12px;font-size: 14px}
+.tpr small{display:block;color:var(--muted-foreground);font-size: 12px}
+.tpr .fld{width:76px;padding:6px 8px;font-size: 16px;text-align:right}
+.tsum{margin-top:8px;font-size: 14px;color:var(--muted-foreground)}.tsum.ok{color:var(--primary)}.tsum.bad{color:var(--destructive)}
+.tpbar{height:6px;border-radius: var(--radius-full);background:var(--secondary);overflow:hidden}.tpbar i{display:block;height:100%;width:var(--pct);background:var(--c)}
+.tpm{font-size: 14px;color:var(--muted-foreground);display:flex;flex-direction:column;gap:8px}
+.kcard .kvv.neg{color:var(--destructive)}
+.hn{font-size: 14px;color:var(--muted-foreground);margin-top:6px}
+
 @container pg (max-width: 900px){ main .cal-main, main .cal-side{grid-column:span 12} }
 @container pg (max-width: 640px){ main .kcard.s4{grid-column:span 4;padding:14px 12px}.kcard.s4 .kvv{font-size: 24px}.kcard.s4 .kn{font-size: 14px}.kcard.s4 .ks{display:none} }
 @media (max-width:640px){
@@ -855,7 +877,7 @@ select:not([multiple]):focus-visible { outline: 2px solid var(--primary); outlin
 <div class="ov side" id="ovPanel" aria-hidden="true"><aside class="panel" role="dialog" aria-modal="true" aria-labelledby="pnT">
   <div class="dhead"><div><h2 id="pnT">Ajouter un jour</h2><p class="cs" id="pnS">Temps consacré à un client</p></div><button class="x" data-close aria-label="Fermer"><svg class="ic" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
   <form class="pform" id="form" novalidate>
-    <div><label class="lb" for="fP">Projet *</label><select class="fld" id="fP"></select></div>
+    <div><label class="lb" for="fP">Projet *</label><select class="fld" id="fP"></select><div class="hn" id="fTp" hidden></div></div>
     <div><span class="lb" id="fDurL">Durée *</span><div class="seg w" role="group" aria-labelledby="fDurL" id="fDur"><button type="button" data-s="day" aria-pressed="true">Journée</button><button type="button" data-s="am" aria-pressed="false">Matin · AM</button><button type="button" data-s="pm" aria-pressed="false">Après-midi · PM</button></div></div>
     <div><span class="lb" id="fMoL">Lieu *</span><div class="seg w" role="group" aria-labelledby="fMoL" id="fMo"><button type="button" data-m="remote" aria-pressed="true"><svg class="ic" viewBox="0 0 24 24" style="width:15px;height:15px;vertical-align:-3px;margin-right:6px"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M2 20h20"/></svg>À distance</button><button type="button" data-m="site" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" style="width:15px;height:15px;vertical-align:-3px;margin-right:6px"><path d="M3 21h18M5 21V7l8-4v18M19 21V11l-6-4M9 9v.01M9 12v.01M9 15v.01M9 18v.01"/></svg>Présentiel</button></div></div>
     <div class="opt"><div id="fBt">Bloquer dans Google Agenda<small id="fBs"></small></div><button type="button" class="sw" role="switch" id="fBk" aria-checked="false" aria-labelledby="fBt"></button></div>
@@ -876,6 +898,21 @@ select:not([multiple]):focus-visible { outline: 2px solid var(--primary); outlin
 <div class="ov side" id="ovShare" aria-hidden="true"><aside class="panel" role="dialog" aria-modal="true" aria-labelledby="shT" style="max-width:520px">
   <div class="dhead"><div><h2 id="shT">Partager mes disponibilités</h2><p class="cs">Un lien par client. Il voit ses jours dédiés, et le reste apparaît comme « Indisponible », sans nom ni détail.</p></div><button class="x" data-close aria-label="Fermer"><svg class="ic" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
   <div class="pform" id="shB"></div></aside></div>
+<div class="ov side" id="ovTp" aria-hidden="true"><aside class="panel" role="dialog" aria-modal="true" aria-labelledby="tpT" style="max-width:520px">
+  <div class="dhead"><div><h2 id="tpT">Jours à placer</h2><p class="cs">Jours réservés pour un client dont tu n'as pas encore choisi les dates. Ils se déduisent de tes jours libres.</p></div><button class="x" data-close aria-label="Fermer"><svg class="ic" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+  <div class="pform" id="tpL"></div>
+  <div class="dfoot" style="margin-top:auto"><button type="button" class="btn" data-close>Fermer</button><button type="button" class="btn-p" id="tpAdd">Ajouter des jours à placer</button></div></aside></div>
+<div class="ov side" id="ovTpE" aria-hidden="true"><aside class="panel" role="dialog" aria-modal="true" aria-labelledby="teT">
+  <div class="dhead"><div><h2 id="teT">Ajouter des jours à placer</h2><p class="cs">Jours à faire pour un client, dates encore inconnues.</p></div><button class="x" data-close aria-label="Fermer"><svg class="ic" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+  <form class="pform" id="teF" novalidate>
+    <div><label class="lb" for="tP">Projet *</label><select class="fld" id="tP"></select></div>
+    <div><label class="lb" for="tDv">Devis</label><select class="fld" id="tDv"></select><div class="hn" id="tDn" hidden></div></div>
+    <div class="two"><div><label class="lb" for="tFr">Du *</label><select class="fld" id="tFr"></select></div><div><label class="lb" for="tTo">Au *</label><select class="fld" id="tTo"></select></div></div>
+    <div><label class="lb" for="tTot">Total (jours)</label><div class="urlr"><input class="fld" id="tTot" inputmode="decimal" autocomplete="off" placeholder="ex. 40" style="font-size: 18px"><button type="button" class="btn" id="tEq">Répartir équitablement</button></div></div>
+    <div><span class="lb">Répartition par mois</span><div class="tpg" id="tPg"></div><div class="tsum" id="tSum"></div></div>
+    <div class="err" id="tErr" hidden></div>
+    <div class="dfoot" style="margin-top:auto;justify-content:space-between"><button type="button" class="btn" id="tDel" style="color:var(--destructive)" hidden>Supprimer</button><span style="display:flex;gap:8px;margin-left:auto"><button type="button" class="btn" data-close>Annuler</button><button type="submit" class="btn-p" id="tOk">Ajouter</button></span></div>
+  </form></aside></div>
 <div class="ov center" id="ovDet" aria-hidden="true"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dtT" id="dtD" style="max-width:520px">
   <div class="dhead"><div><h2 id="dtT"></h2><p class="cs" id="dtS"></p></div><button class="x" data-close aria-label="Fermer"><svg class="ic" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
   <div class="dtl" id="dtB"></div></div></div>
@@ -892,7 +929,7 @@ const I={plus:'<path d="M12 5v14M5 12h14"/>',edit:'<path d="M12 20h9"/><path d="
 /* ===== données : jours consacrés par projet (journée entière ou demi-journée), congés, fériés ===== */
 const TODAY="2026-11-26";
 /* projet : [nom, client, couleur, partageable] */
-const PR={gid:["Get It Done","Get It Done","var(--chart-2)",true],streetnav:["StreetNav","StreetNav","var(--chart-4)",true],suriia:["Suriia","Suriia","var(--chart-3)",true],com:["Com freelance","Interne","var(--muted-foreground)",false]};
+const PR={gid:["Get It Done","Get It Done","var(--chart-2)",true],streetnav:["StreetNav","StreetNav","var(--chart-4)",true],suriia:["Suriia","Suriia","var(--chart-3)",true],ratp:["RATP","RATP","var(--teal-400)",true],nexp:["Nexpublica","Nexpublica","var(--chart-5)",true],com:["Com freelance","Interne","var(--muted-foreground)",false]};
 const SL={day:"Journée",am:"Matin",pm:"Après-midi"};
 let E=[],nid=1;
 [["gid","day","2026-11-02","2026-11-03","2026-11-04"],["gid","am","2026-11-05"],["streetnav","pm","2026-11-05"],["streetnav","day","2026-11-06","2026-11-09","2026-11-10"],["suriia","day","2026-11-12","2026-11-13"],["com","am","2026-11-17"],["gid","pm","2026-11-17"],["gid","day","2026-11-18","2026-11-19"],["suriia","day","2026-11-23","2026-11-24"],["streetnav","am","2026-11-25"],["suriia","pm","2026-11-25"],["gid","day","2026-11-26"],["streetnav","day","2026-11-27"],["gid","am","2026-11-30"],["gid","day","2026-12-01"],["suriia","day","2026-12-02","2026-12-03"],["streetnav","am","2026-12-04"],["gid","day","2026-12-07","2026-12-08"],["suriia","am","2026-12-09"],["com","pm","2026-12-09"],["streetnav","day","2026-12-10","2026-12-11","2026-12-14"],["gid","day","2026-12-15","2026-12-16","2026-12-17"],["suriia","day","2026-12-18"]].forEach(r=>r.slice(2).forEach(d=>E.push({id:"e"+nid++,d,slot:r[1],p:r[0],note:""})));
@@ -907,7 +944,7 @@ let L=[{id:"l1",from:"2026-11-20",to:"2026-11-20",type:"Congés",label:"Rendez-v
 const FER={};
 /* liens de partage : un par client */
 const tok=()=>{const a="abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";let s="";for(let i=0;i<12;i++){s+=a[Math.floor(Math.random()*a.length)];if(i%4===3&&i<11)s+="-";}return s;};
-let S={gid:{on:true,token:"k7Qx-3nPd-Wm9a",seen:"Dernière visite il y a 2 jours"},streetnav:{on:true,token:"Rt2m-9vLc-Hd4e",seen:"Dernière visite hier"},suriia:{on:false,token:"",seen:""}};
+let S={gid:{on:true,token:"k7Qx-3nPd-Wm9a",seen:"Dernière visite il y a 2 jours"},streetnav:{on:true,token:"Rt2m-9vLc-Hd4e",seen:"Dernière visite hier"},suriia:{on:false,token:"",seen:""},ratp:{on:false,token:"",seen:""},nexp:{on:false,token:"",seen:""}};
 const url=p=>"https://app.freelanceos.fr/c/"+S[p].token;
 /* ===== utilitaires dates ===== */
 const pad=n=>String(n).padStart(2,"0");
@@ -987,18 +1024,86 @@ document.querySelectorAll(".ov").forEach(o=>o.addEventListener("click",e=>{if(e.
 function toast(t){const e=$("toast");e.textContent=t;e.classList.add("on");clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove("on"),2800);}
 let alOk=null;$("alOk").onclick=()=>{const f=alOk;closeOv();if(f)f();};
 function confirmA(t,s,lab,fn,danger){$("alT").textContent=t;$("alS").textContent=s;const b=$("alOk");b.textContent=lab;b.className=danger===false?"btn-p":"btn-d";alOk=fn;openOv($("ovAlert"),"#alOk");}
+/* ===== jours à placer : engagements (devis + plage), répartis à la main par mois ===== */
+[["nexp","day","2026-11-11"],["nexp","day","2026-11-16"],["nexp","pm","2026-12-04"],["ratp","day","2027-01-05","2027-01-06"]].forEach(r=>r.slice(2).forEach(d=>E.push({id:"e"+nid++,d,slot:r[1],p:r[0],note:"",mode:d==="2027-01-05"?"site":"remote",blk:false})));
+const DEV=[{id:"d1",p:"ratp",label:"Devis RATP 2027",j:40,from:"2027-01",to:"2027-06"},{id:"d2",p:"nexp",label:"Devis Nexpublica · 3 j/mois",j:41,from:"2026-11",to:"2027-12"}];
+const MSH=["janv.","févr.","mars","avr.","mai","juin","juil.","août","sept.","oct.","nov.","déc."];
+const mList=(f,t)=>{const o=[];let y=+f.slice(0,4),m=+f.slice(5)-1;const ty=+t.slice(0,4),tm=+t.slice(5)-1;while(y<ty||(y===ty&&m<=tm)){o.push(y+"-"+pad(m+1));m++;if(m>11){m=0;y++;}}return o;};
+const mLast=m=>iso(new Date(+m.slice(0,4),+m.slice(5),0));
+const mLbl=m=>MON[+m.slice(5)-1]+" "+m.slice(0,4),mSh=m=>MSH[+m.slice(5)-1]+" "+m.slice(0,4);
+let Q=[{id:"q1",p:"ratp",dev:"d1",plan:{"2027-01":8,"2027-02":8,"2027-03":7,"2027-04":7,"2027-05":5,"2027-06":5}},{id:"q2",p:"nexp",dev:"d2",plan:{}},{id:"q3",p:"suriia",dev:null,plan:{"2026-11":5}}],qid=4;
+mList("2026-11","2027-12").forEach(m=>Q[1].plan[m]=m==="2026-11"?2:3);
+/* ===== jours à placer : calculs ===== */
+const placedM=(p,m)=>{let s=0;E.forEach(e=>{if(e.p===p&&e.d.startsWith(m))s+=val(e);});return s;};
+function tpRows(a,b,pf){const ms=mList(a.slice(0,7),b.slice(0,7)),rows=[];
+  Q.forEach(q=>{if(pf&&q.p!==pf)return;let plan=0,pl=0,left=0,first=null;
+    ms.forEach(m=>{const n=q.plan[m];if(!n||mLast(m)<TODAY)return;const x=placedM(q.p,m);plan+=n;pl+=Math.min(x,n);const r=Math.max(0,n-x);left+=r;if(r&&!first)first=m;});
+    if(plan)rows.push({q,plan,pl,left,first});});
+  return rows;}
+function tpBar(a,b){const rows=tpRows(a,b,fp),ms=mList(a.slice(0,7),b.slice(0,7));
+  const scope=ms.length===1?mLbl(ms[0]):mSh(ms[0])+" – "+mSh(ms[ms.length-1]);
+  const chk=icn('<path d="M20 6 9 17l-5-5"/>',"width:14px;height:14px;margin-right:4px;vertical-align:-2px");
+  const chips=rows.map(r=>{const ok=r.left===0,pct=Math.round(100*r.pl/r.plan),nm=esc(PR[r.q.p][0]);
+    return `<button type="button" class="tp${ok?" ok":""}" data-p="${r.q.p}" data-m="${r.first||""}" style="--c:${PR[r.q.p][2]};--pct:${pct}%" ${ok?"disabled":""} aria-label="${nm} : ${ok?"complet":jl(r.left)+" à placer sur "+jl(r.plan)}"><span class="tpn"><i></i><b>${nm}</b></span><span class="tpv">${ok?chk+"Complet":`<em>${jl(r.left)}</em> à placer`}<small>sur ${jl(r.plan)}</small></span><span class="tpb2"></span></button>`;}).join("");
+  return `<div class="tpb"><div class="tph"><div><b>À placer</b><small>${scope}${P.u==="week"?" · sur le mois":""}</small></div><button type="button" class="lnk" id="tpMg">Gérer</button></div>${chips?`<div class="tpc">${chips}</div>`:`<p class="tpe">Rien à placer sur cette période.</p>`}</div>`;}
+function firstFree(m){let d=m<=TODAY.slice(0,7)?TODAY:m+"-01";for(let i=0;i<62;i++){const t=info(d);if(!t.we&&!blocked(t)&&!free(d,"day"))return d;d=addD(d,1);}return m+"-01";}
+function tpMsg(p,d){const m=d.slice(0,7),q=Q.find(x=>x.p===p&&x.plan[m]);if(!q)return"";const r=Math.max(0,q.plan[m]-placedM(p,m));return r?" · reste "+jl(r)+" à placer en "+MON[+m.slice(5)-1]:" · "+MON[+m.slice(5)-1]+" complet";}
+function updTp(){const p=$("fP").value,d=$("fD").value,el=$("fTp");if(!d){el.hidden=true;return;}const m=d.slice(0,7),q=Q.find(x=>x.p===p&&x.plan[m]);if(!q){el.hidden=true;return;}const n=q.plan[m],r=Math.max(0,n-placedM(p,m)),mo=MON[+m.slice(5)-1];el.textContent=r?`Il reste ${jl(r)} à placer pour ${PR[p][0]} en ${mo}.`:`${PR[p][0]} : les ${jl(n)} de ${mo} sont déjà placés.`;el.hidden=false;}
+/* ===== panneau : liste des engagements ===== */
+function openTpList(){drawTpList();openOv($("ovTp"),".x");}
+function drawTpList(){const L2=Q.slice().sort((a,b)=>Object.keys(a.plan)[0]<Object.keys(b.plan)[0]?-1:1);
+  $("tpL").innerHTML=L2.length?L2.map(q=>{const ms=Object.keys(q.plan).filter(m=>q.plan[m]>0),tot=ms.reduce((s,m)=>s+q.plan[m],0),pl=ms.reduce((s,m)=>s+Math.min(placedM(q.p,m),q.plan[m]),0),dv=DEV.find(d=>d.id===q.dev),pct=Math.round(100*pl/tot);
+    return `<div class="shc" data-q="${q.id}"><div class="shh"><i style="--c:${PR[q.p][2]}"></i><div class="nm"><b>${esc(PR[q.p][0])}</b><small>${dv?esc(dv.label)+" · "+jl(dv.j):"Saisie manuelle"}</small></div><button type="button" class="iconbtn" data-ed aria-label="Modifier les jours à placer de ${esc(PR[q.p][0])}">${icn(I.edit)}</button></div>
+      <div class="tpm"><span>${mSh(ms[0])}${ms.length>1?" – "+mSh(ms[ms.length-1]):""} · ${jl(tot)} · <b style="color:var(--foreground);font-weight:500">${jl(pl)} posés</b></span><div class="tpbar" style="--c:${PR[q.p][2]};--pct:${pct}%"><i></i></div></div></div>`;}).join("")
+   :`<p class="tpe">Aucun jour à placer pour l'instant. Ajoute par exemple « 40 jours signés sur janvier – juin ».</p>`;
+  $("tpL").querySelectorAll("[data-ed]").forEach(b=>b.onclick=()=>openTpE(Q.find(x=>x.id===b.closest("[data-q]").dataset.q)));}
+$("tpAdd").onclick=()=>openTpE();
+/* ===== panneau : ajouter / modifier un engagement ===== */
+let edQ=null;const MALL=mList("2026-11","2028-12");
+const parseN=s=>{const n=parseFloat(String(s).replace(",",".").replace(/\s/g,""));return isNaN(n)?NaN:n;};
+function eqSplit(tot,n){const base=Math.floor(tot/n*2)/2;let rem=Math.round((tot-base*n)*2)/2;return Array.from({length:n},()=>{const x=base+(rem>=.5?.5:0);if(rem>=.5)rem-=.5;return x;});}
+function tGrid(keep){const f=$("tFr").value,t=$("tTo").value,p=$("tP").value;if(!f||!t||t<f){$("tPg").innerHTML="";sumT();return;}
+  $("tPg").innerHTML=mList(f,t).map(m=>{const v=keep&&keep[m]!=null?keep[m]:0,x=placedM(p,m);return `<label class="tpr"><span>${mSh(m)}${x?`<small>${jl(x)} déjà posés</small>`:""}</span><input class="fld" inputmode="decimal" autocomplete="off" data-m="${m}" value="${v?fn(v):""}" placeholder="0" aria-label="Jours en ${mLbl(m)}"></label>`;}).join("");
+  $("tPg").querySelectorAll("input").forEach(i=>i.oninput=sumT);sumT();}
+function readGrid(){const o={};$("tPg").querySelectorAll("input").forEach(i=>{const v=i.value.trim()===""?0:parseN(i.value);o[i.dataset.m]=v;});return o;}
+function sumT(){const g=readGrid(),s=Object.values(g).reduce((a,b)=>a+(isNaN(b)?0:b),0),tot=parseN($("tTot").value),el=$("tSum");
+  if(!isNaN(tot)&&tot>0){const d=Math.round((tot-s)*2)/2;el.className="tsum "+(d===0?"ok":"bad");el.textContent=d===0?`Réparti : ${jl(s)} sur ${jl(tot)}`:d>0?`Réparti : ${jl(s)} sur ${jl(tot)} · il reste ${jl(d)} à répartir`:`Réparti : ${jl(s)} sur ${jl(tot)} · ${jl(-d)} de trop`;}
+  else{el.className="tsum";el.textContent=s?`Total réparti : ${jl(s)}`:"Entre un total puis répartis-le, ou saisis chaque mois.";}}
+function tDevs(){const p=$("tP").value;$("tDv").innerHTML='<option value="">Saisie manuelle</option>'+DEV.filter(d=>d.p===p).map(d=>`<option value="${d.id}">${esc(d.label)} · ${jl(d.j)} · ${mSh(d.from)} – ${mSh(d.to)}</option>`).join("");}
+function applyDev(){const d=DEV.find(x=>x.id===$("tDv").value),n=$("tDn");if(!d){n.hidden=true;return;}$("tFr").value=d.from;$("tTo").value=d.to;$("tTot").value=fn(d.j);const ms=mList(d.from,d.to),sp=eqSplit(d.j,ms.length),k={};ms.forEach((m,i)=>k[m]=sp[i]);tGrid(k);n.textContent="Pré-rempli depuis le devis : "+jl(d.j)+", "+mSh(d.from)+" – "+mSh(d.to)+". Tu peux ajuster la répartition.";n.hidden=false;}
+function openTpE(q){edQ=q||null;$("teT").textContent=q?"Modifier les jours à placer":"Ajouter des jours à placer";$("tOk").textContent=q?"Enregistrer":"Ajouter";$("tDel").hidden=!q;$("tErr").hidden=true;$("tDn").hidden=true;
+  $("tP").innerHTML=Object.entries(PR).filter(([k,v])=>v[3]).map(([k,v])=>`<option value="${k}">${esc(v[0])}</option>`).join("");
+  const opts=MALL.map(m=>`<option value="${m}">${mSh(m)}</option>`).join("");$("tFr").innerHTML=opts;$("tTo").innerHTML=opts;
+  if(q){$("tP").value=q.p;tDevs();$("tDv").value=q.dev||"";const ms=Object.keys(q.plan).filter(m=>q.plan[m]>0).sort();$("tFr").value=ms[0];$("tTo").value=ms[ms.length-1];$("tTot").value=(DEV.find(d=>d.id===q.dev)||{}).j?fn(DEV.find(d=>d.id===q.dev).j):"";tGrid(q.plan);}
+  else{$("tP").value=fp&&PR[fp]&&PR[fp][3]?fp:"ratp";tDevs();$("tDv").value="";$("tFr").value=cur.y+"-"+pad(cur.m+1)>MALL[0]?cur.y+"-"+pad(cur.m+1):MALL[0];$("tTo").value=$("tFr").value;$("tTot").value="";tGrid(null);}
+  openOv($("ovTpE"),"#tP");}
+$("tP").onchange=()=>{tDevs();$("tDn").hidden=true;tGrid(readGrid());};
+$("tDv").onchange=applyDev;
+$("tFr").onchange=()=>{if($("tTo").value<$("tFr").value)$("tTo").value=$("tFr").value;tGrid(readGrid());};
+$("tTo").onchange=()=>{if($("tTo").value<$("tFr").value)$("tFr").value=$("tTo").value;tGrid(readGrid());};
+$("tTot").oninput=sumT;
+$("tEq").onclick=()=>{const tot=parseN($("tTot").value),ms=mList($("tFr").value,$("tTo").value),err=$("tErr");err.hidden=true;if(isNaN(tot)||tot<=0){err.textContent="Entre d'abord un total de jours.";err.hidden=false;return;}const sp=eqSplit(tot,ms.length),k={};ms.forEach((m,i)=>k[m]=sp[i]);tGrid(k);};
+$("teF").onsubmit=ev=>{ev.preventDefault();const err=$("tErr");err.hidden=true;const p=$("tP").value,f=$("tFr").value,t=$("tTo").value;
+  if(t<f){err.textContent="Le dernier mois précède le premier.";err.hidden=false;return;}
+  const g=readGrid(),plan={};let bad=false,sum=0;Object.entries(g).forEach(([m,v])=>{if(isNaN(v)||v<0||Math.round(v*2)!==v*2)bad=true;else if(v>0){plan[m]=v;sum+=v;}});
+  if(bad){err.textContent="Entre des nombres de jours positifs, par pas de 0,5.";err.hidden=false;return;}
+  if(!sum){err.textContent="Répartis au moins un jour sur un mois.";err.hidden=false;return;}
+  const clash=Q.find(x=>x!==edQ&&x.p===p&&Object.keys(plan).some(m=>x.plan[m]>0));if(clash){err.textContent=PR[p][0]+" a déjà des jours à placer sur ces mois. Modifie l'engagement existant plutôt que d'en créer un second.";err.hidden=false;return;}
+  const dev=$("tDv").value||null;if(edQ)Object.assign(edQ,{p,dev,plan});else Q.push({id:"q"+qid++,p,dev,plan});
+  closeOv();drawTpList();render();toast("Jours à placer enregistrés · "+PR[p][0]+" · "+jl(sum));};
+$("tDel").onclick=()=>confirmA("Supprimer ces jours à placer ?","Les jours déjà posés dans le calendrier restent en place. Seuls les jours non encore placés disparaissent du décompte.","Supprimer",()=>{Q=Q.filter(x=>x!==edQ);closeOv();drawTpList();render();toast("Jours à placer supprimés");});
 /* ===== rendu page ===== */
 const shEl=$("sh");function onSc(){shEl.classList.toggle("stuck",window.scrollY>4);}window.addEventListener("scroll",onSc,{passive:true});onSc();
 let keepPop=false,PY=2026;
-function render(){const[ra,rb]=rangeP(),st=stats(ra,rb),isCur=TODAY>=ra&&TODAY<=rb,q=P.u==="quarter";
+function render(){const[ra,rb]=rangeP(),st=stats(ra,rb),isCur=TODAY>=ra&&TODAY<=rb,q=P.u==="quarter",tp=P.u==="week"?0:tpRows(ra,rb,"").reduce((s,r)=>s+r.left,0),fr=(isCur?st.freeUp:st.free)-tp;
   shEl.innerHTML=`<div class="head"><h1>Calendrier</h1><div class="right rrev"><button class="btn-p" id="addD">${icn(I.plus,"width:16px;height:16px;margin-right:2px")}Ajouter un jour</button><button class="btn exb" id="addL" type="button">${icn(I.sun)}Ajouter des congés</button><button class="btn exb" id="shBtn" type="button">${icn(I.share)}Partager</button></div></div>`;
   $("addD").onclick=()=>openDay({});$("addL").onclick=()=>openLeave();$("shBtn").onclick=openShare;
   $("view").innerHTML=`<div class="layout">
    <div class="s12 fbar2"><div class="pnav"><button class="nvb" id="pv" aria-label="Période précédente">${icn(I.l)}</button>${rngH()}<button class="nvb" id="nx" aria-label="Période suivante">${icn(I.r)}</button></div><button class="btn" id="td" type="button" ${isCur?"disabled":""}>Aujourd'hui</button><select class="select" id="fpr" aria-label="Filtrer par client"><option value="">Tous les clients</option>${Object.entries(PR).map(([k,v])=>`<option value="${k}" ${fp===k?"selected":""}>${esc(v[0])}</option>`).join("")}</select><label class="evt">Événements Google<button type="button" class="sw" role="switch" id="evT" aria-checked="${showEv}" aria-label="Afficher les événements Google Agenda"></button></label></div>
-   <section class="card kcard s4"><div class="kt"><p class="kn">Jours consacrés</p></div><p class="kvv">${fn(st.done+st.up)} <small>j</small></p><p class="ks">dont ${jl(st.up)} à venir</p></section>
+   <section class="card kcard s4"><div class="kt"><p class="kn">Jours consacrés</p></div><p class="kvv">${fn(st.done+st.up+tp)} <small>j</small></p><p class="ks">dont ${jl(st.up)} à venir${tp?" · "+jl(tp)+" à placer":""}</p></section>
    <section class="card kcard s4"><div class="kt"><p class="kn">Congés</p></div><p class="kvv">${st.lv} <small>j</small></p><p class="ks">${st.lv} jour${st.lv>1?"s":""} de congé posé${st.lv>1?"s":""}</p></section>
-   <section class="card kcard s4"><div class="kt"><p class="kn">Jours libres</p></div><p class="kvv">${fn(isCur?st.freeUp:st.free)} <small>j</small></p><p class="ks">${isCur?"à partir d'aujourd'hui":"sur "+st.ouv+" jours ouvrés"}</p></section>
-   <section class="card s12">${gridP()}
+   <section class="card kcard s4"><div class="kt"><p class="kn">Jours libres</p></div><p class="kvv${fr<0?" neg":""}">${fn(fr)} <small>j</small></p><p class="ks">${fr<0?"plus de jours à placer que de jours libres":(isCur?"à partir d'aujourd'hui":"sur "+st.ouv+" jours ouvrés")+(tp?" · après "+jl(tp)+" à placer":"")}</p></section>
+   <section class="card s12">${tpBar(ra,rb)}${gridP()}
   </section></div>`;
   $("rBtn").onclick=e=>{e.stopPropagation();const o=$("rPop").hidden;if(o)PY=pd(P.d).getFullYear();$("rPop").hidden=!o;$("rBtn").setAttribute("aria-expanded",String(o));updateRng();};
   $("rPop").querySelectorAll("[data-u]").forEach(b=>b.onclick=e=>{e.stopPropagation();P.u=b.dataset.u;keepPop=true;sync();render();});
@@ -1006,6 +1111,7 @@ function render(){const[ra,rb]=rangeP(),st=stats(ra,rb),isCur=TODAY>=ra&&TODAY<=
   $("yPv").onclick=e=>{e.stopPropagation();PY--;updateRng();};$("yNx").onclick=e=>{e.stopPropagation();PY++;updateRng();};
   $("pv").onclick=()=>mv(-1);$("nx").onclick=()=>mv(1);$("td").onclick=()=>{P.d=TODAY;sync();render();};
   $("fpr").onchange=e=>{fp=e.target.value;render();};
+  $("tpMg").onclick=openTpList;document.querySelectorAll(".tp[data-m]").forEach(b=>b.onclick=()=>{const m=b.dataset.m;if(m)openDay({date:firstFree(m),slot:"day",p:b.dataset.p});});
   $("evT").onclick=()=>{showEv=!showEv;render();};
   document.querySelectorAll("#view .dc[data-d]").forEach(b=>b.onclick=e=>{const ds=b.dataset.d,t=info(ds),bd=e.target.closest(".band.e"),sl=bd?bd.dataset.s:null;if(e.target.closest(".evs,.evn"))openDayDlg(ds);else if(sl&&sl!=="day")openDay({date:ds,slot:sl});else if(t.es.length||t.fe||t.lv)openDayDlg(ds);else openDay({date:ds,slot:"day"});});
   document.querySelectorAll("[data-qm]").forEach(b=>b.onclick=()=>{P.u="month";P.d=b.dataset.qm+"-01";sync();render();});
@@ -1038,7 +1144,7 @@ document.querySelectorAll("#fDur button").forEach(b=>b.onclick=()=>setSlot(b.dat
 function setV(id,v){const i=$(id);i.value=v;i.dispatchEvent(new Event("input",{bubbles:true}));i.dispatchEvent(new Event("change",{bubbles:true}));}
 function openDay(o){ed=o.e||null;$("fP").innerHTML=Object.entries(PR).map(([k,v])=>`<option value="${k}">${esc(v[0])}${v[1]==="Interne"?" (interne)":""}</option>`).join("");
   $("pnT").textContent=ed?"Modifier le jour":"Ajouter un jour";$("dOk").textContent=ed?"Enregistrer":"Ajouter";$("dDel").hidden=!ed;$("fEw").hidden=!!ed;
-  $("fP").value=ed?ed.p:(fp||"gid");setSlot(ed?ed.slot:(o.slot||"day"));blkV=ed&&ed.mode==="remote"?!!ed.blk:false;setMode(ed?ed.mode:"remote");setV("fD",ed?ed.d:(o.date||(cur.y===2026&&cur.m===10?TODAY:iso(new Date(cur.y,cur.m,1)))));setV("fE","");$("fN").value=ed?ed.note:"";$("eD").hidden=true;openOv($("ovPanel"),"#fP");}
+  $("fP").value=ed?ed.p:(o.p||fp||"gid");setSlot(ed?ed.slot:(o.slot||"day"));blkV=ed&&ed.mode==="remote"?!!ed.blk:false;setMode(ed?ed.mode:"remote");setV("fD",ed?ed.d:(o.date||(cur.y===2026&&cur.m===10?TODAY:iso(new Date(cur.y,cur.m,1)))));setV("fE","");$("fN").value=ed?ed.note:"";$("eD").hidden=true;updTp();openOv($("ovPanel"),"#fP");}
 function free(ds,s,self){const t=info(ds);if(blocked(t))return"Ce jour n'est pas travaillé ("+(t.we?"week-end":t.fe?"férié":"congés")+").";
   const ex=t.es.filter(e=>e!==self);const c=ex.find(e=>s==="day"||e.slot==="day"||e.slot===s);return c?"Ce créneau est déjà pris par "+PR[c.p][0]+".":"";}
 $("form").onsubmit=ev=>{ev.preventDefault();const p=$("fP").value,d=$("fD").value,u=$("fE").value,err=$("eD");err.hidden=true;
@@ -1049,7 +1155,8 @@ $("form").onsubmit=ev=>{ev.preventDefault();const p=$("fP").value,d=$("fD").valu
   if(days.length===1){const m=free(d,slot,null);if(m){err.textContent=m;err.hidden=false;return;}}
   let n=0,skip=0;days.forEach(ds=>{if(days.length>1&&info(ds).we)return;if(free(ds,slot,null)){if(days.length>1)skip++;return;}E.push({id:"e"+nid++,d:ds,slot,p,mode:dmode,blk:dmode==="remote"&&blkV,note:$("fN").value.trim()});n+=slot==="day"?1:.5;});
   if(!n){err.textContent="Aucun jour disponible sur cette période.";err.hidden=false;return;}
-  closeAll();goTo(d);toast(fn(n)+(n>1?" jours ajoutés":" jour ajouté")+" · "+PR[p][0]+(skip?" ("+skip+" ignoré"+(skip>1?"s":"")+", déjà pris)":"")+(dmode==="site"||blkV?" · bloqué dans Google Agenda":""));};
+  closeAll();goTo(d);toast(fn(n)+(n>1?" jours ajoutés":" jour ajouté")+" · "+PR[p][0]+(skip?" ("+skip+" ignoré"+(skip>1?"s":"")+", déjà pris)":"")+(dmode==="site"||blkV?" · bloqué dans Google Agenda":"")+tpMsg(p,d));};
+$("fP").addEventListener("change",updTp);$("fD").addEventListener("change",updTp);$("fD").addEventListener("input",updTp);
 $("dDel").onclick=()=>confirmA("Supprimer ce jour ?",`${slot==="day"?"La journée":slot==="am"?"La matinée":"L'après-midi"} du ${dlong(ed.d)} pour ${PR[ed.p][0]} sera retirée du calendrier.`,"Supprimer",()=>{E=E.filter(x=>x!==ed);closeAll();render();toast("Jour supprimé");});
 function goTo(ds){P.d=ds;sync();render();}
 /* ===== panneau : congés ===== */

@@ -9,6 +9,20 @@ Rappel : changements additifs, rétrocompatibles, idempotents. La base est parta
 | 9 | `supabase/20261127-regime-impot-par-annee.sql` | ⏸️ reporté par Léo (non exécuté, à reprendre plus tard) |
 | fiche projet | `supabase/20261202-statut-previsionnel.sql` | ⏳ à exécuter (statut `previsionnel` dans la contrainte) |
 | 10 | `supabase/20261202-calendrier.sql` puis `supabase/20261203-calendrier-acces.sql` | ⏳ à exécuter dans cet ordre |
+| 10c | `supabase/20261202-jours-a-placer.sql` (brouillon, non relu) | ⏳ à valider avant exécution |
+
+## Entrée — jours à placer (lot 10c, §2 bis)
+
+Pourquoi : engagements de jours sans date (ex. RATP 40 j sur janv.–juin 2027), répartis par mois à la main.
+⚠️ À exécuter manuellement dans Supabase SQL Editor (après validation de Léo)
+Fichier : `supabase/20261202-jours-a-placer.sql`
+Retour arrière : en commentaire en tête du fichier.
+Code qui en dépend : bandeau « À placer », panneaux « Jours à placer », décompte des cartes (vues mois et trimestre).
+
+Points de décision :
+- Un seul engagement par projet et par mois, imposé par la base (unique `projet_id, mois`).
+- Les colonnes `devis.date_debut` / `date_fin` sont déjà écrites par l'application ; le fichier les ajoute en no-op si elles existent. Vérifie qu'elles existent bien en base.
+- Accès : même schéma que les autres tables du calendrier (RLS + utilisateur connecté).
 
 ## Changement prévu : régime d'impôt par année (lot 9)
 
