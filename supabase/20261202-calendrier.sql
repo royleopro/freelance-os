@@ -22,6 +22,10 @@ create table if not exists calendrier_jours (
 );
 create index if not exists idx_calendrier_jours_date on calendrier_jours (date);
 
+-- RLS activée sans politique : clés anon et authenticated sans accès.
+-- L'app y accède uniquement côté serveur (clé service, qui contourne la RLS).
+alter table calendrier_jours enable row level security;
+
 -- 3. Congés et indisponibilités (propres au freelance, pas rattachés à un projet)
 create table if not exists calendrier_conges (
   id uuid default gen_random_uuid() primary key,
@@ -32,6 +36,8 @@ create table if not exists calendrier_conges (
   created_at timestamptz default now()
 );
 create index if not exists idx_calendrier_conges_dates on calendrier_conges (date_debut, date_fin);
+
+alter table calendrier_conges enable row level security;
 
 -- Retour arrière :
 -- drop table if exists calendrier_conges;
