@@ -4,12 +4,22 @@ Objectif : refaire l'interface de toute l'app à partir des maquettes validées,
 
 ## Source de vérité
 
-- **Maquettes** : `docs/refonte/maquettes/*.html`. Ce sont des pages HTML autonomes, à ouvrir dans un navigateur. Elles font foi pour la structure, les interactions et les textes.
+- **Maquettes** : `docs/refonte/maquettes/*.html`. Ce sont des pages HTML autonomes, à ouvrir dans un navigateur. Elles font foi pour la structure, les interactions et les textes. **Lire `maquettes/captures/` pour voir le rendu** (voir « Comment lire les maquettes »).
   - Elles utilisent des **données d'exemple** et **simulent** certaines actions (synchro Qonto, sauvegarde, import CSV, export PDF, connexion). Le vrai comportement vient de l'app actuelle : on le garde et on le branche.
   - Ne pas recopier leur CSS. Reproduire le rendu avec Tailwind + shadcn + les tokens de `globals.css` (voir lot 1).
 - **Logique métier existante** : `src/lib/*` (heures par devis, récurrence, privacy…). On la réutilise, on ne la réécrit pas, sauf si le lot le demande.
 - **Découpage** : `docs/refonte/LOTS.md`.
+- **Calendrier** : spec dédiée `docs/refonte/CALENDRIER.md` et prompts `docs/refonte/PROMPT-CALENDRIER.md` (lot 10).
 - **Journal SQL** : `docs/refonte/SQL-A-FAIRE.md`.
+
+## Comment lire les maquettes (important)
+
+Les graphiques, tableaux et listes des maquettes sont **dessinés par du JavaScript à partir de données d'exemple** : le HTML source contient peu de texte visible. Lire le code seul ne donne donc pas le rendu.
+
+1. **Référence visuelle** : `maquettes/captures/`, une image par page en desktop (`<page>-desktop.png`) et en mobile 390 px (`<page>-mobile.png`), plus une image par panneau ou dialog (`<page>-<id>.png`, par exemple `dashboard-ovHours.png`). **Regarder ces images en premier.**
+2. **Pour inspecter un détail** (interaction, état, survol) : ouvrir la maquette dans un navigateur (Playwright) plutôt que lire la source, puis cliquer.
+3. **Les données d'exemple ne sont pas des données de référence** : un graphique vide dans l'app réelle = état vide (`etats.html`), pas un bug. Les chiffres réels viennent de Supabase via `src/lib/*`.
+4. Un graphique de la maquette = un composant à construire avec les vraies données ; reprendre sa **forme** (type, légende, couleurs par token, interactions), pas ses valeurs.
 
 ## Règles d'interaction (valables partout)
 
@@ -35,7 +45,7 @@ Les maquettes contiennent la version mobile de chaque page (ouvrir à 390 px de 
 
 | Élément | Comportement mobile |
 |---|---|
-| **Navigation** | Barre du bas : Dashboard, Projets, Heures, Trésorerie, **Plus**. « Plus » ouvre le menu complet (Paramètres, profil) en **plein écran** ; la barre reste visible, « Plus » est allumé et un second appui referme. **Pas de bouton menu dans le header** sur mobile. |
+| **Navigation** | Barre du bas : Dashboard, Projets, Heures, Trésorerie, **Plus**. « Plus » ouvre le menu complet (Calendrier, Devis, Statistiques, Objectifs, Paramètres, profil) en **plein écran** ; la barre reste visible, « Plus » est allumé et un second appui referme. **Pas de bouton menu dans le header** sur mobile. |
 | **Header** | Collant, **1 ligne** : titre · bouton **Filtres** (affiche la valeur courante, ex. « Novembre 2026 ») · œil (masquer les montants). Pas de boutons d'action dans le header. |
 | **Filtres globaux** (année, période) | Déplacés dans une **feuille du bas « Filtres »** (bouton « Terminé »). Même composant que sur desktop, simplement déplacé. |
 | **Actions rapides** | **Bouton + flottant** en bas à droite, au-dessus de la barre du bas. 1 action : l'exécute directement ; plusieurs : feuille « Actions rapides ». Masqué quand un panneau, une feuille ou le tiroir est ouvert. Absent des pages sans action. |
@@ -46,7 +56,7 @@ Les maquettes contiennent la version mobile de chaque page (ouvrir à 390 px de 
 Règles : cible tactile ≥ 40 px, marge latérale 16 px, `env(safe-area-inset-*)` respecté, aucun scroll horizontal de la page.
 - **Dark par défaut.**
 - **Tokens uniquement** : aucune couleur (`#hex`, `rgb()`, `rgba()`), aucun rayon, aucune ombre, aucune taille de police en dur. Tout passe par les tokens de `globals.css` / Tailwind (`bg-card`, `text-muted-foreground`, `rounded-xl`, `shadow-lg`, `text-sm`…). Les voiles et fonds translucides se font avec `color-mix()` ou l'opacité Tailwind sur un token (ex. `bg-background/70`). Les espacements suivent l'échelle Tailwind. Si un besoin n'a pas de token, Claude Code **le signale et propose un nouveau token** dans `globals.css` au lieu de coder une valeur en dur. Ne jamais recopier le CSS d'une maquette.
-- **Hors périmètre** (ne pas reconstruire, ne pas supprimer : on les retire seulement de la navigation) : Tâches, Calendrier, LinkedIn, YouTube, page Simulateur (remplacée par le dialog « Simuler mon URSSAF » du Dashboard), page Rapport (remplacée par Statistiques + export), synchro Notion.
+- **Hors périmètre** (ne pas reconstruire, ne pas supprimer : on les retire seulement de la navigation) : Tâches, LinkedIn, YouTube, page Simulateur (remplacée par le dialog « Simuler mon URSSAF » du Dashboard), page Rapport (remplacée par Statistiques + export), synchro Notion. **Le Calendrier n'est plus hors périmètre** : il est reconstruit au lot 10 (voir `CALENDRIER.md`).
 
 ## Stratégie git
 
@@ -85,4 +95,4 @@ La base Supabase est **partagée** entre l'ancienne version et la refonte. Donc 
 
 ## Lancer un lot (prompt à copier dans Claude Code)
 
-> Lis `docs/refonte/README.md` et `docs/refonte/LOTS.md`. Fais le **lot N**. Crée la branche `refonte/lot-N-<nom>` depuis `refonte`. Avant de coder : résume ce que tu comptes faire et dis-moi s'il y a un changement SQL à prévoir. Suis le protocole SQL du README. À la fin, ouvre la PR vers `refonte`.
+> Lis `docs/refonte/README.md` et `docs/refonte/LOTS.md`. Fais le **lot N**. Regarde les captures de `docs/refonte/maquettes/captures/` pour ce lot (desktop, mobile, panneaux) et ouvre la maquette HTML dans un navigateur pour les interactions. Crée la branche `refonte/lot-N-<nom>` depuis `refonte`. Avant de coder : résume ce que tu comptes faire et dis-moi s'il y a un changement SQL à prévoir. Suis le protocole SQL du README. À la fin, ouvre la PR vers `refonte`.
