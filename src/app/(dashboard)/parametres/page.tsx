@@ -147,6 +147,7 @@ export default function ParametresPage() {
         <TabsList>
           <TabsTrigger value="fiscalite">Fiscalité</TabsTrigger>
           <TabsTrigger value="qonto">Qonto</TabsTrigger>
+          <TabsTrigger value="integrations">Intégrations</TabsTrigger>
           <TabsTrigger value="donnees">Données</TabsTrigger>
         </TabsList>
 
@@ -197,6 +198,22 @@ export default function ParametresPage() {
 
         <TabsContent value="qonto" className="mt-4 flex flex-col gap-4">
           <QontoPage embedded />
+        </TabsContent>
+
+        <TabsContent value="integrations" className="mt-4 flex flex-col gap-4">
+          <Card>
+            <CardHeader>
+              <CardTitle>Google Agenda</CardTitle>
+              <CardDescription>
+                Phase B du calendrier : lecture des événements (informatif) et blocage des jours en présentiel.
+                La connexion sera ajoutée après validation de la méthode.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="flex items-center justify-between gap-3">
+              <span className="text-sm text-muted-foreground">Non connecté</span>
+              <Button disabled>Connecter Google Agenda</Button>
+            </CardContent>
+          </Card>
         </TabsContent>
 
         <TabsContent value="donnees" className="mt-4 flex flex-col gap-4">
