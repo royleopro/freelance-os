@@ -6,7 +6,7 @@ import { SidePanel } from "@/components/side-panel";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { DatePicker } from "@/components/date-picker";
+import { MoisPicker } from "@/components/mois-picker";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { createClient } from "@/lib/supabase/client";
@@ -214,11 +214,11 @@ export function EngagementPanel({ open, onOpenChange, projets, engagements, entr
           <div className="grid grid-cols-2 gap-3">
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="eng-debut">Du (mois) *</Label>
-              <DatePicker id="eng-debut" value={debut} onChange={(v) => setDebut(v ? premierDuMois(v) : "")} />
+              <MoisPicker id="eng-debut" value={debut} onChange={setDebut} />
             </div>
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="eng-fin">Au (mois) *</Label>
-              <DatePicker id="eng-fin" value={fin} onChange={(v) => setFin(v ? premierDuMois(v) : "")} min={debut} invalid={!!debut && !!fin && fin < debut} />
+              <MoisPicker id="eng-fin" value={fin} onChange={setFin} invalid={!!debut && !!fin && fin < debut} />
             </div>
           </div>
 
