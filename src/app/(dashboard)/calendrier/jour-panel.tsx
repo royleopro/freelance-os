@@ -10,6 +10,7 @@ import { DatePicker } from "@/components/date-picker";
 import { Segmented } from "@/components/segmented";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { createClient } from "@/lib/supabase/client";
 import {
   conflitCreneau,
@@ -213,14 +214,13 @@ export function JourPanel({
     onSaved();
   }
 
-  const titre = modification ? "Modifier le jour" : enConges ? "Ajouter des congés" : "Ajouter un jour";
+  const titre = modification ? "Modifier le jour" : "Ajouter un évènement";
 
   return (
     <SidePanel
       open={open}
       onOpenChange={onOpenChange}
       title={titre}
-      description={enConges ? "Indisponibilité du freelance. Jamais montrée aux clients." : "Temps consacré à un projet."}
       footer={
         <>
           {modification && (
@@ -241,7 +241,13 @@ export function JourPanel({
     >
       <form id="form-jour" onSubmit={enregistrer} className="flex flex-col gap-4">
         {!modification && (
-          <Segmented label="Type de saisie" value={mode} onChange={setMode} options={ONGLETS} fill />
+          <Tabs value={mode} onValueChange={(v) => setMode(v as Mode)}>
+            <TabsList className="grid w-full grid-cols-2">
+              {ONGLETS.map((o) => (
+                <TabsTrigger key={o.value} value={o.value}>{o.label}</TabsTrigger>
+              ))}
+            </TabsList>
+          </Tabs>
         )}
 
         {enConges ? (
