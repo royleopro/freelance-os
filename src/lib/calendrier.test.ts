@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import {
   ajouterJours,
   bornesMois,
+  bornesTrimestre,
   grilleMois,
   lundiDe,
   conflitCreneau,
@@ -130,4 +131,13 @@ test("grille du mois : semaines complètes lun→dim contenant tout le mois", ()
   assert.equal(grille[grille.length - 1][6], "2027-01-03"); // dimanche
   const tous = grille.flat();
   assert.ok(tous.includes("2026-12-01") && tous.includes("2026-12-31"));
+});
+
+test("trimestre : mois, bornes et libellé", () => {
+  const t = bornesTrimestre("2026-12-15");
+  assert.deepEqual(t.mois, ["2026-10-01", "2026-11-01", "2026-12-01"]);
+  assert.equal(t.debut, "2026-10-01");
+  assert.equal(t.fin, "2026-12-31");
+  assert.equal(t.libelle, "T4 2026");
+  assert.equal(bornesTrimestre("2026-02-03").libelle, "T1 2026");
 });

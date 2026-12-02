@@ -13,6 +13,7 @@ import { CongeBande, CreneauBande, couleurProjet } from "@/components/calendrier
 import {
   ajouterJours,
   bornesMois,
+  bornesTrimestre,
   estWeekend,
   formatJours,
   grilleMois,
@@ -27,8 +28,9 @@ import { chargerPeriode, chargerProjets, type ProjetCalendrier } from "@/lib/cal
 import { JourPanel } from "./jour-panel";
 import { CongesPanel } from "./conges-panel";
 import { PartagePanel } from "./partage-panel";
+import { TrimestreVue } from "./trimestre-vue";
 
-type Vue = "semaine" | "mois";
+type Vue = "semaine" | "mois" | "trimestre";
 
 const JOURS_SEMAINE = ["lun.", "mar.", "mer.", "jeu.", "ven.", "sam.", "dim."];
 
@@ -46,9 +48,9 @@ function libelleSemaine(lundi: string): string {
 }
 
 /** Mois précédent / suivant en gardant le jour du mois quand c'est possible. */
-function moisDecale(iso: string, sens: -1 | 1): string {
+function moisDecale(iso: string, nbMois: number): string {
   const [y, m, d] = iso.split("-").map(Number);
-  const cible = new Date(Date.UTC(y, m - 1 + sens, 1));
+  const cible = new Date(Date.UTC(y, m - 1 + nbMois, 1));
   const dernier = new Date(Date.UTC(cible.getUTCFullYear(), cible.getUTCMonth() + 1, 0)).getUTCDate();
   return `${cible.getUTCFullYear()}-${String(cible.getUTCMonth() + 1).padStart(2, "0")}-${String(Math.min(d, dernier)).padStart(2, "0")}`;
 }
@@ -89,6 +91,16 @@ export default function CalendrierPage() {
     if (vue === "mois") {
       const b = bornesMois(ancre);
       return { grille: grilleMois(ancre), debutStats: b.debut, finStats: b.fin, libelle: libelleMois(ancre) };
+    }
+    if (vue === "trimestre") {
+      const t = bornesTrimestre(ancre);
+      // Les grilles des trois mois, pour charger toute la période en une fois.
+      return {
+        grille: t.mois.flatMap((m) => grilleMois(m)),
+        debutStats: t.debut,
+        finStats: t.fin,
+        libelle: t.libelle,
+      };
     }
     const lundi = lundiDe(ancre);
     return {
@@ -136,7 +148,11 @@ export default function CalendrierPage() {
   const congeDuJour = jourDetail ? conges.find((c) => c.date_debut <= jourDetail && jourDetail <= c.date_fin) : undefined;
 
   function decaler(sens: -1 | 1) {
-    setAncre((a) => (vue === "mois" ? moisDecale(a, sens) : ajouterJours(a, 7 * sens)));
+    setAncre((a) => {
+      if (vue === "mois") return moisDecale(a, sens);
+      if (vue === "trimestre") return moisDecale(a, 3 * sens);
+      return ajouterJours(a, 7 * sens);
+    });
   }
 
   return (
@@ -172,7 +188,16 @@ export default function CalendrierPage() {
             </SelectContent>
           </Select>
           <div className="ml-auto">
-            <Segmented label="Vue" value={vue} onChange={setVue} options={[{ value: "semaine", label: "Semaine" }, { value: "mois", label: "Mois" }]} />
+            <Segmented
+              label="Vue"
+              value={vue}
+              onChange={setVue}
+              options={[
+                { value: "semaine", label: "Semaine" },
+                { value: "mois", label: "Mois" },
+                { value: "trimestre", label: "Trimestre" },
+              ]}
+            />
           </div>
         </div>
 
@@ -204,6 +229,14 @@ export default function CalendrierPage() {
           <CardContent className="p-3">
             {chargement ? (
               <p className="py-12 text-center text-sm text-muted-foreground">Chargement…</p>
+            ) : vue === "trimestre" ? (
+              <TrimestreVue
+                ancre={ancre}
+                jours={joursFiltres}
+                conges={conges}
+                indexProjet={indexProjet}
+                onChoisirMois={(m) => { setAncre(m); setVue("mois"); }}
+              />
             ) : (
               <>
                 {vue === "mois" && (

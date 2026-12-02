@@ -174,3 +174,16 @@ export function grilleMois(iso: string): string[][] {
   for (let i = 0; i < dates.length; i += 7) semaines.push(dates.slice(i, i + 7));
   return semaines;
 }
+
+/** Trimestre civil contenant la date : ses trois mois, sa première et sa dernière date, et son libellé (T4 2026). */
+export function bornesTrimestre(iso: string): { debut: string; fin: string; mois: string[]; libelle: string } {
+  const [y, m] = iso.split("-").map(Number);
+  const premierMois = Math.floor((m - 1) / 3) * 3 + 1;
+  const mois = [0, 1, 2].map((k) => `${y}-${String(premierMois + k).padStart(2, "0")}-01`);
+  return {
+    debut: mois[0],
+    fin: bornesMois(mois[2]).fin,
+    mois,
+    libelle: `T${Math.floor((m - 1) / 3) + 1} ${y}`,
+  };
+}
