@@ -210,3 +210,46 @@ export function CongeBande({
     </div>
   );
 }
+
+/**
+ * Deux petits blocs AM (haut) et PM (bas) sous le numéro du jour : colorés par projet si réservés, discrets sinon.
+ * Survol : détail de la moitié (réservations et événements Google). Ne réserve ni ne modifie rien.
+ */
+export function DemiJournees({
+  date,
+  entrees,
+  evenements,
+  nomProjet,
+  indexProjet,
+  weekend,
+}: {
+  date: string;
+  entrees: JourCalendrier[];
+  evenements: EvenementAffiche[];
+  nomProjet: (id: string) => string;
+  indexProjet: Map<string, number>;
+  weekend: boolean;
+}) {
+  if (weekend && entrees.length === 0 && evenements.length === 0) return null;
+  const jourComplet = entrees.find((e) => e.creneau === "jour");
+  const matin = jourComplet ?? entrees.find((e) => e.creneau === "matin");
+  const apres = jourComplet ?? entrees.find((e) => e.creneau === "apres_midi");
+  const bloc = (entree: JourCalendrier | undefined, moitie: "AM" | "PM") => (
+    <InfoBulle
+      key={moitie}
+      className="flex-1"
+      contenu={<DetailJour date={date} entrees={entrees} evenements={evenements} nomProjet={nomProjet} moitie={moitie} />}
+    >
+      <span
+        className={cn("min-h-2 w-full flex-1 rounded-sm", entree ? teinteProjet(indexProjet.get(entree.projet_id) ?? 0) : "bg-secondary/50")}
+        aria-label={`${moitie === "AM" ? "Matin" : "Après-midi"} ${entree ? "réservé" : "libre"}`}
+      />
+    </InfoBulle>
+  );
+  return (
+    <div className="flex min-h-6 flex-1 flex-col gap-0.5">
+      {bloc(matin, "AM")}
+      {bloc(apres, "PM")}
+    </div>
+  );
+}

@@ -12,7 +12,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { CongeBande, CreneauBande, couleurProjet, DetailConge, DetailJour, InfoBulle } from "@/components/calendrier-bandes";
+import { CongeBande, CreneauBande, couleurProjet, DemiJournees, DetailConge, DetailJour, InfoBulle } from "@/components/calendrier-bandes";
 import {
   ajouterJours,
   bornesMois,
@@ -446,10 +446,20 @@ export default function CalendrierPage() {
                                 />
                               </InfoBulle>
                             )}
-                            {!conge && entrees.length === 0 && !weekend && (
+                            {!conge && (
+                              <DemiJournees
+                                date={date}
+                                entrees={entrees}
+                                evenements={evtsG}
+                                nomProjet={nomProjet}
+                                indexProjet={indexProjet}
+                                weekend={weekend}
+                              />
+                            )}
+                            {!conge && vue === "semaine" && entrees.length === 0 && !weekend && (
                               <div className="flex-1 rounded-md border border-dashed border-border/60" />
                             )}
-                            {!conge && entrees.map((e) => (
+                            {!conge && vue === "semaine" && entrees.map((e) => (
                               <InfoBulle
                                 key={e.id}
                                 contenu={
@@ -468,7 +478,7 @@ export default function CalendrierPage() {
                                   projet={nomProjet(e.projet_id)}
                                   couleur={couleurProjet(indexProjet.get(e.projet_id) ?? 0)}
                                   note={e.note}
-                                  compact={vue === "mois"}
+                                  compact={false}
                                   onClick={(ev) => { ev.stopPropagation(); ouvrirJour({ entree: e }); }}
                                 />
                               </InfoBulle>
