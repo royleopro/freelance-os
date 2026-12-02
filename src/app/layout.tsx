@@ -1,4 +1,5 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
+import { PWA_COULEURS } from "@/lib/pwa-icon";
 import { Geist_Mono, Work_Sans } from "next/font/google";
 import "./globals.css";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -19,6 +20,16 @@ const workSans = Work_Sans({
 export const metadata: Metadata = {
   title: "Freelance OS",
   description: "Outil de gestion freelance personnel",
+  applicationName: "Freelance OS",
+  appleWebApp: {
+    capable: true,
+    title: "Freelance OS",
+    statusBarStyle: "black-translucent",
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: PWA_COULEURS.fond,
 };
 
 export default function RootLayout({

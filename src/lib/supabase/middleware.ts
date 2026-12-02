@@ -42,7 +42,13 @@ export async function updateSession(request: NextRequest) {
     !user &&
     !request.nextUrl.pathname.startsWith('/login') &&
     !request.nextUrl.pathname.startsWith('/api/auth') &&
-    !request.nextUrl.pathname.startsWith('/dispo/')
+    !request.nextUrl.pathname.startsWith('/dispo/') &&
+    // Fichiers PWA : doivent être lisibles sans connexion (installation, icônes).
+    request.nextUrl.pathname !== '/manifest.webmanifest' &&
+    !request.nextUrl.pathname.startsWith('/manifest') &&
+    request.nextUrl.pathname !== '/icon' &&
+    request.nextUrl.pathname !== '/apple-icon' &&
+    !request.nextUrl.pathname.startsWith('/pwa-icon/')
   ) {
     const url = request.nextUrl.clone()
     url.pathname = '/login'
