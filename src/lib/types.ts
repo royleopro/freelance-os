@@ -85,7 +85,7 @@ export interface SessionHeureAvecProjet extends SessionHeure {
   projets: { nom: string; type?: string } | null;
 }
 
-export type TransactionStatut = "paye" | "signe" | "en_attente";
+export type TransactionStatut = "paye" | "signe" | "en_attente" | "previsionnel";
 
 export interface TransactionCA {
   id: string;
@@ -169,4 +169,25 @@ export interface SousTache {
   terminee: boolean;
   ordre: number;
   created_at: string;
+}
+
+export type PublicationStatut = "brouillon" | "planifie" | "publie" | "archive";
+
+export interface PublicationLinkedIn {
+  id: string;
+  titre: string;
+  contenu: string;
+  lien_figma: string | null;
+  theme: string;
+  statut: PublicationStatut;
+  date_planifiee: string | null;
+  date_publication: string | null;
+  lien_linkedin: string | null;
+  projet_id: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PublicationLinkedInAvecProjet extends PublicationLinkedIn {
+  projets: { nom: string } | null;
 }

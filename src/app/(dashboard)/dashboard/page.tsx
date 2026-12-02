@@ -1,1376 +1,937 @@
 "use client";
 
 import { useEffect, useState, useCallback, useMemo } from "react";
-import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import type {
-  Projet,
-  Devis,
-  TransactionCA,
-  SessionHeureAvecProjet,
-  Parametre,
-  Objectif,
-  Provision,
-} from "@/lib/types";
-import { getEtiquette } from "@/lib/etiquettes";
-import { computeHeuresParDevis, devisCapacityHeures } from "@/lib/heures-par-devis";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  CardDescription,
-  CardAction,
-} from "@/components/ui/card";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { Badge } from "@/components/ui/badge";
-import { Skeleton } from "@/components/ui/skeleton";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
-  Euro,
-  Target,
-  Landmark,
-  Clock,
-  AlertCircle,
-  FileText,
-  Info,
-  TrendingUp,
-  TrendingDown,
-} from "lucide-react";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
-import { CaMensuelChart } from "./ca-mensuel-chart";
-import { RepartitionCAChart } from "./repartition-ca-chart";
-import { RepartitionHeuresChart } from "./repartition-heures-chart";
-import { TasksToday } from "@/components/tasks-today";
-import { EvolutionHeuresChart } from "./evolution-heures-chart";
-import { SemaineChart } from "./semaine-chart";
-import { toast } from "sonner";
+import type { Projet, Devis, TransactionCA, SessionHeureAvecProjet, Parametre, Objectif, Provision } from "@/lib/types";
+import { SemaineCalendrierCard } from "./semaine-calendrier-card";
+import { formatEuro, formatHeures } from "@/lib/format";
 import { Amount } from "@/components/amount";
-import { usePrivacyMode } from "@/lib/privacy-context";
+import { Button } from "@/components/ui/button";
+import { Card, CardAction, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Segmented } from "@/components/segmented";
+import { PageHeader } from "@/components/layout/page-header";
+import { LoadingState, ErrorState } from "@/components/states";
+import { SidePanel } from "@/components/side-panel";
+import { DetailDialog } from "@/components/detail-dialog";
+import { AddHeuresForm } from "@/components/forms/add-heures-form";
+import { CreateDevisForm } from "@/components/forms/create-devis-form";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { toast } from "sonner";
+import { Bar, BarChart, CartesianGrid, Cell, LabelList, Pie, PieChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Calculator, ChevronLeft, ChevronRight, Clock, Download, Eye, ExternalLink, FileText, RefreshCw } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 const CURRENT_YEAR = new Date().getFullYear();
-const FIRST_YEAR = 2024;
-// De FIRST_YEAR à l'année prochaine incluse (ex. 2027 visible dès nov. 2026)
-const YEAR_OPTIONS = [
-  "all",
-  ...Array.from({ length: CURRENT_YEAR + 1 - FIRST_YEAR + 1 }, (_, i) => String(FIRST_YEAR + i)),
-];
-const MOIS_NOMS = [
-  "jan", "fev", "mar", "avr", "mai", "juin",
-  "juil", "aout", "sep", "oct", "nov", "dec",
-];
+/** Années proposées : de 2024 jusqu'à l'année N+1 incluse. */
+const YEARS = Array.from({ length: CURRENT_YEAR + 1 - 2024 + 1 }, (_, i) => 2024 + i);
+const MOIS = ["Janvier", "Février", "Mars", "Avril", "Mai", "Juin", "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre"];
+const MOIS_COURT = ["Jan", "Fév", "Mar", "Avr", "Mai", "Juin", "Juil", "Août", "Sep", "Oct", "Nov", "Déc"];
+const JOURS = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
+
+type Level = "annee" | "mois" | "semaine" | "jour";
+
+function iso(d: Date) {
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+function lundiDe(d: Date) {
+  const x = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  const diff = (x.getDay() + 6) % 7;
+  x.setDate(x.getDate() - diff);
+  return x;
+}
+function numeroSemaine(d: Date): number {
+  const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  const jour = t.getUTCDay() || 7;
+  t.setUTCDate(t.getUTCDate() + 4 - jour);
+  const debutAnnee = new Date(Date.UTC(t.getUTCFullYear(), 0, 1));
+  return Math.ceil(((t.getTime() - debutAnnee.getTime()) / 86400000 + 1) / 7);
+}
 
 function getParam(params: Parametre[], cle: string, fallback: number): number {
-  const p = params.find((p) => p.cle === cle);
+  const p = params.find((x) => x.cle === cle);
   return p ? parseFloat(p.valeur) || fallback : fallback;
 }
 
-function todayStr(): string {
-  return new Date().toISOString().split("T")[0];
-}
-
-function startOfWeek(): string {
-  const d = new Date();
-  const day = d.getDay();
-  const diff = d.getDate() - day + (day === 0 ? -6 : 1);
-  const monday = new Date(d.setDate(diff));
-  return monday.toISOString().split("T")[0];
-}
-
-function startOfMonth(): string {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-01`;
-}
-
-const MOIS_LABELS = [
-  "Jan", "Fev", "Mar", "Avr", "Mai", "Juin",
-  "Juil", "Aout", "Sep", "Oct", "Nov", "Dec",
-];
-
-const PERIOD_LABELS: Record<string, string> = {
-  today: "Aujourd'hui",
-  week: "Cette semaine",
-  month: "Ce mois",
-};
-
-
 export default function DashboardPage() {
-  const { isHidden } = usePrivacyMode();
+  const router = useRouter();
   const [projets, setProjets] = useState<Projet[]>([]);
-  const [allTransactions, setAllTransactions] = useState<TransactionCA[]>([]);
+  const [transactions, setTransactions] = useState<TransactionCA[]>([]);
   const [sessions, setSessions] = useState<SessionHeureAvecProjet[]>([]);
   const [parametres, setParametres] = useState<Parametre[]>([]);
   const [objectifs, setObjectifs] = useState<Objectif[]>([]);
-  const [allDevis, setAllDevis] = useState<Devis[]>([]);
+  const [devis, setDevis] = useState<Devis[]>([]);
   const [provisions, setProvisions] = useState<Provision[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [selectedYear, setSelectedYear] = useState<string>(String(CURRENT_YEAR));
 
-  // Section 1 — period filter
-  const [sessionPeriod, setSessionPeriod] = useState<string>("today");
-
-  // Section 4 — Donut dropdowns
-  const [donutCAYear, setDonutCAYear] = useState<string>(String(CURRENT_YEAR));
-  const [donutHeuresYear, setDonutHeuresYear] = useState<string>(String(CURRENT_YEAR));
-
-  // Section 5 — Evolution granularity
-  const [evoGranularity, setEvoGranularity] = useState<string>("month");
+  const [year, setYear] = useState<number>(CURRENT_YEAR);
+  const [caSeg, setCaSeg] = useState<"mois" | "annee">("annee");
+  const [level, setLevel] = useState<Level>("semaine");
+  const [hMonth, setHMonth] = useState(new Date().getMonth());
+  const [hWeek, setHWeek] = useState(() => iso(lundiDe(new Date())));
+  const [hDay, setHDay] = useState(() => iso(new Date()));
+  const [panel, setPanel] = useState<null | "heures" | "devis">(null);
+  const [dialog, setDialog] = useState<null | "urssaf" | "salaire" | "solde" | "ca">(null);
+  const [salaireTab, setSalaireTab] = useState<"actuel" | "previsionnel">("actuel");
+  const [syncing, setSyncing] = useState(false);
+  const [montantUrssaf, setMontantUrssaf] = useState("");
 
   const fetchData = useCallback(async () => {
     try {
       const supabase = createClient();
-
       async function fetchAllSessions() {
         const all: SessionHeureAvecProjet[] = [];
-        const PAGE_SIZE = 1000;
+        const PAGE = 1000;
         let from = 0;
-        let hasMore = true;
-        while (hasMore) {
+        for (;;) {
           const { data, error } = await supabase
             .from("sessions_heures")
             .select("*, projets(nom, type)")
             .order("date", { ascending: false })
-            .range(from, from + PAGE_SIZE - 1);
+            .range(from, from + PAGE - 1);
           if (error) return { data: null, error };
           all.push(...((data as SessionHeureAvecProjet[]) ?? []));
-          hasMore = (data?.length ?? 0) === PAGE_SIZE;
-          from += PAGE_SIZE;
+          if ((data?.length ?? 0) < PAGE) break;
+          from += PAGE;
         }
         return { data: all, error: null };
       }
-
-      const [projetsRes, transactionsRes, sessionsRes, paramsRes, objectifsRes, devisRes, provisionsRes] =
-        await Promise.all([
-          supabase.from("projets_with_ca").select("*"),
-          supabase
-            .from("transactions_ca")
-            .select("*")
-            .order("date", { ascending: false }),
-          fetchAllSessions(),
-          supabase.from("parametres").select("*"),
-          supabase
-            .from("objectifs")
-            .select("*")
-            .order("annee", { ascending: true })
-            .order("mois", { ascending: true }),
-          supabase
-            .from("devis")
-            .select("*")
-            .eq("statut", "signe"),
-          supabase.from("provisions").select("*"),
-        ]);
-
-      const firstError =
-        projetsRes.error || transactionsRes.error || sessionsRes.error || paramsRes.error || objectifsRes.error;
+      const [pr, tx, se, pa, ob, de, pv] = await Promise.all([
+        supabase.from("projets_with_ca").select("*"),
+        supabase.from("transactions_ca").select("*").order("date", { ascending: false }),
+        fetchAllSessions(),
+        supabase.from("parametres").select("*"),
+        supabase.from("objectifs").select("*"),
+        supabase.from("devis").select("*").eq("statut", "signe"),
+        supabase.from("provisions").select("*"),
+      ]);
+      const firstError = pr.error || tx.error || se.error || pa.error || ob.error;
       if (firstError) {
-        setError("Impossible de charger les donnees du dashboard.");
+        setError("Impossible de charger les données du dashboard.");
         toast.error("Erreur de chargement", { description: firstError.message });
         return;
       }
-
-      setProjets((projetsRes.data as Projet[]) ?? []);
-      setAllTransactions((transactionsRes.data as TransactionCA[]) ?? []);
-      setSessions(sessionsRes.data ?? []);
-      setParametres((paramsRes.data as Parametre[]) ?? []);
-      setObjectifs((objectifsRes.data as Objectif[]) ?? []);
-      setAllDevis((devisRes.data as Devis[]) ?? []);
-      setProvisions((provisionsRes.data as Provision[]) ?? []);
+      setProjets((pr.data as Projet[]) ?? []);
+      setTransactions((tx.data as TransactionCA[]) ?? []);
+      setSessions(se.data ?? []);
+      setParametres((pa.data as Parametre[]) ?? []);
+      setObjectifs((ob.data as Objectif[]) ?? []);
+      setDevis((de.data as Devis[]) ?? []);
+      setProvisions((pv.data as Provision[]) ?? []);
       setError(null);
     } catch {
-      setError("Impossible de charger les donnees du dashboard.");
-      toast.error("Erreur reseau", { description: "Verifiez votre connexion internet." });
+      setError("Impossible de charger les données du dashboard.");
     } finally {
       setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    fetchData();
+    let active = true;
+    queueMicrotask(() => {
+      if (active) fetchData();
+    });
+    return () => {
+      active = false;
+    };
   }, [fetchData]);
 
-  // ───── Section 1: Sessions by period ─────
-  const filteredSessions = useMemo(() => {
-    let minDate: string;
-    if (sessionPeriod === "week") minDate = startOfWeek();
-    else if (sessionPeriod === "month") minDate = startOfMonth();
-    else minDate = todayStr();
-
-    return sessions.filter((s) => s.date >= minDate);
-  }, [sessions, sessionPeriod]);
-
-  const totalHeuresPeriod = useMemo(
-    () => filteredSessions.reduce((sum, s) => sum + s.duree, 0),
-    [filteredSessions]
-  );
-
-  // TJM par projet = montant_total / jours_signes du dernier devis signé
-  const tjmParProjet = useMemo(() => {
-    const map = new Map<string, number>();
-    // allDevis trié par date_signature desc — on prend le premier signé par projet
-    const sorted = [...allDevis]
-      .filter((d) => d.statut === "signe" && d.jours_signes > 0)
-      .sort((a, b) => {
-        const da = a.date_signature ?? a.created_at;
-        const db = b.date_signature ?? b.created_at;
-        return db.localeCompare(da);
-      });
-    for (const d of sorted) {
-      if (d.projet_id && !map.has(d.projet_id)) {
-        map.set(d.projet_id, d.montant_total / d.jours_signes);
-      }
-    }
-    return map;
-  }, [allDevis]);
-
-  const valeurTempsBreakdown = useMemo(() => {
-    const byProjet = new Map<string, { nom: string; valeur: number }>();
-    for (const s of filteredSessions) {
-      if (!s.facturable) continue;
-      const tjm = tjmParProjet.get(s.projet_id) || 0;
-      if (tjm <= 0) continue;
-      const val = s.duree * (tjm / 8);
-      const existing = byProjet.get(s.projet_id);
-      if (existing) existing.valeur += val;
-      else
-        byProjet.set(s.projet_id, {
-          nom: s.projets?.nom ?? "Inconnu",
-          valeur: val,
-        });
-    }
-    const list = [...byProjet.values()].sort((a, b) => b.valeur - a.valeur);
-    const total = list.reduce((sum, p) => sum + p.valeur, 0);
-    return { list, total };
-  }, [filteredSessions, tjmParProjet]);
-
-  const valeurTempsFacturable = valeurTempsBreakdown.total;
-
-  // ───── Shared: client project IDs ─────
-  const clientProjetIds = useMemo(
-    () => new Set(projets.filter((p) => p.type === "client").map((p) => p.id)),
-    [projets]
-  );
-
-  // ───── Filter transactions by selected year (for CA chart + KPI CA) ─────
-  const transactions = useMemo(() => {
-    if (selectedYear === "all") return allTransactions;
-    const year = parseInt(selectedYear);
-    return allTransactions.filter((t) => new Date(t.date).getFullYear() === year);
-  }, [allTransactions, selectedYear]);
-
-  const isCurrentYear = selectedYear === String(CURRENT_YEAR);
-
-  // ───── Section 2 KPI: Objectif annuel pour l'année sélectionnée ─────
-  const objectifAnnuel = useMemo(() => {
-    if (selectedYear === "all") return 0;
-    const year = parseInt(selectedYear);
-    // Somme des objectifs mensuels (mois != 0) pour l'année sélectionnée
-    return objectifs
-      .filter((o) => o.annee === year && o.mois !== 0)
-      .reduce((sum, o) => sum + o.ca_cible, 0);
-  }, [objectifs, selectedYear]);
-
-  const soldeComptePro = getParam(parametres, "solde_compte_pro", 0);
+  // ───── Données (calculs) ─────
+  const clientIds = useMemo(() => new Set(projets.filter((p) => p.type === "client").map((p) => p.id)), [projets]);
+  const tauxUrssaf = getParam(parametres, "taux_urssaf", 0.256);
+  const tauxImpots = getParam(parametres, "taux_impots", 0.02);
   const fraisMensuels = getParam(parametres, "frais_mensuels_fixes", 131.67);
+  const soldeCompte = getParam(parametres, "solde_compte_pro", 0);
   const soldeUpdatedAt = parametres.find((p) => p.cle === "solde_compte_pro")?.updated_at ?? null;
+  const isCurrentYear = year === CURRENT_YEAR;
+  const isFutureYear = year > CURRENT_YEAR;
 
-  const tauxUrssafParam = parametres.find((p) => p.cle === "taux_urssaf");
-  const tauxImpotsParam = parametres.find((p) => p.cle === "taux_impots");
-  const hasTaux = tauxUrssafParam != null && tauxImpotsParam != null;
-  const tauxUrssaf = hasTaux ? parseFloat(tauxUrssafParam.valeur) : 0;
-  const tauxImpots = hasTaux ? parseFloat(tauxImpotsParam.valeur) : 0;
+  /** Changement d'année : la navigation repart de la vue de base de l'année choisie. */
+  function changerAnnee(y: number) {
+    const aujourdhui = new Date();
+    setYear(y);
+    setLevel(y === CURRENT_YEAR ? "semaine" : "annee");
+    setHMonth(aujourdhui.getMonth());
+    setHWeek(iso(lundiDe(aujourdhui)));
+    setHDay(iso(aujourdhui));
+  }
 
-  // ───── KPI: CA ─────
-  const caEncaisse = useMemo(
+  // Transactions clients, datées par paiement (ou par date)
+  const txClient = useMemo(
     () =>
       transactions
-        .filter((t) => t.statut === "paye" && clientProjetIds.has(t.projet_id))
-        .reduce((sum, t) => sum + t.montant, 0),
-    [transactions, clientProjetIds]
+        .filter((t) => clientIds.has(t.projet_id))
+        .map((t) => ({ ...t, dp: t.date_paiement ?? t.date })),
+    [transactions, clientIds]
   );
 
-  const caEnAttente = useMemo(
+  const txPeriode = useMemo(
     () =>
-      transactions
-        .filter((t) => t.statut === "en_attente" && clientProjetIds.has(t.projet_id))
-        .reduce((sum, t) => sum + t.montant, 0),
-    [transactions, clientProjetIds]
+      txClient.filter((t) => {
+        const d = new Date(t.dp);
+        if (d.getFullYear() !== year) return false;
+        return caSeg === "annee" || d.getMonth() === caMonthIdx();
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [txClient, year, caSeg]
   );
 
-  const caDevise = useMemo(
-    () =>
-      transactions
-        .filter((t) => t.statut === "signe" && clientProjetIds.has(t.projet_id))
-        .reduce((sum, t) => sum + t.montant, 0),
-    [transactions, clientProjetIds]
-  );
+  function caMonthIdx() {
+    return isCurrentYear ? new Date().getMonth() : 11;
+  }
 
-  // ───── KPI: Net mensuel — réel + à venir ─────
-  const coefNet = 1 - tauxUrssaf - tauxImpots;
+  const caPaye = txPeriode.filter((t) => t.statut === "paye").reduce((s, t) => s + t.montant, 0);
+  const caAttente = txPeriode.filter((t) => t.statut === "en_attente").reduce((s, t) => s + t.montant, 0);
+  const caSigne = txPeriode.filter((t) => t.statut === "signe").reduce((s, t) => s + t.montant, 0);
+  const caHorsPrev = caPaye + caAttente + caSigne;
 
-  // Période utilisée par les moyennes de salaire net, pilotée par le selecteur d'année.
-  // "all" → depuis novembre 2024 (premier mois d'activité traqué).
-  const netPeriod = useMemo(() => {
-    const now = new Date();
-    const firstOfCurrentMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-    // Dernier jour du mois précédent (= fin des mois pleinement écoulés).
-    const lastPastDay = new Date(firstOfCurrentMonth.getTime() - 86_400_000);
-    const lastPastDayStr = lastPastDay.toISOString().split("T")[0];
-    const lastPastMonthIdx = lastPastDay.getMonth();
-    const lastPastYear = lastPastDay.getFullYear();
-
-    if (selectedYear === "all") {
-      const start = new Date(2024, 9, 1); // Oct 1 2024
-      const moisEcoules =
-        (firstOfCurrentMonth.getFullYear() - start.getFullYear()) * 12 +
-        (firstOfCurrentMonth.getMonth() - start.getMonth());
-      const rangeLabel =
-        moisEcoules > 0
-          ? `oct. 2024 → ${MOIS_NOMS[lastPastMonthIdx]} ${lastPastYear}`
-          : "—";
-      return {
-        startStr: "2024-10-01",
-        endFullStr: now.toISOString().split("T")[0],
-        endPastStr: lastPastDayStr,
-        moisEcoules,
-        label: "depuis oct. 2024",
-        rangeLabel,
-        isCurrent: false,
-      };
+  const objectifPeriode = useMemo(() => {
+    if (caSeg === "mois") {
+      return objectifs.find((o) => o.annee === year && o.mois === caMonthIdx() + 1)?.ca_cible ?? 0;
     }
-    const year = parseInt(selectedYear);
-    const isFuture = year > now.getFullYear();
-    const isPast = year < now.getFullYear();
-    const isCurrent = year === now.getFullYear();
+    return objectifs.filter((o) => o.annee === year && o.mois !== 0).reduce((s, o) => s + o.ca_cible, 0);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [objectifs, year, caSeg, isCurrentYear]);
 
-    let moisEcoules: number;
-    let endPastStr: string;
-    let rangeLabel: string;
-    if (isFuture) {
-      moisEcoules = 0;
-      endPastStr = `${year}-01-01`;
-      rangeLabel = "—";
-    } else if (isPast) {
-      moisEcoules = 12;
-      endPastStr = `${year}-12-31`;
-      rangeLabel = `janv. → dec. ${year}`;
-    } else {
-      moisEcoules = now.getMonth();
-      endPastStr = moisEcoules === 0 ? `${year}-01-01` : lastPastDayStr;
-      rangeLabel =
-        moisEcoules === 0
-          ? "—"
-          : moisEcoules === 1
-          ? `janv. ${year}`
-          : `janv. → ${MOIS_NOMS[lastPastMonthIdx]} ${year}`;
-    }
-    return {
-      startStr: `${year}-01-01`,
-      endFullStr: `${year}-12-31`,
-      endPastStr,
-      moisEcoules,
-      label: String(year),
-      rangeLabel,
-      isCurrent,
-    };
-  }, [selectedYear]);
+  const pctObjectif = objectifPeriode > 0 ? Math.round((caHorsPrev / objectifPeriode) * 100) : null;
+  const caTotalEchelle = Math.max(caHorsPrev, objectifPeriode, 1);
 
-  const netReel = useMemo(() => {
-    if (!hasTaux) return null;
-    if (netPeriod.moisEcoules === 0) return null;
+  // Salaire net : CA annuel → net mensuel (URSSAF, impôts, frais fixes)
+  const coef = 1 - tauxUrssaf - tauxImpots;
+  const netMensuel = (ca: number) => (ca * coef - fraisMensuels * 12) / 12;
+  const caAnnee = useMemo(
+    () =>
+      txClient
+        .filter((t) => new Date(t.dp).getFullYear() === year)
+        .reduce((s, t) => s + (t.statut === "paye" || t.statut === "en_attente" || t.statut === "signe" ? t.montant : 0), 0),
+    [txClient, year]
+  );
+  const caAnneeSeule = useMemo(
+    () => txClient.filter((t) => new Date(t.dp).getFullYear() === year && t.statut === "paye").reduce((s, t) => s + t.montant, 0),
+    [txClient, year]
+  );
+  const prevu = txClient
+    .filter((t) => new Date(t.dp).getFullYear() === year && (t.statut as string) === "previsionnel")
+    .reduce((s, t) => s + t.montant, 0);
+  // Salaire net de la période affichée (mois ou année, comme la carte CA) et son objectif
+  const netDe = (ca: number) => (caSeg === "mois" ? ca * coef - fraisMensuels : netMensuel(ca));
+  const prevuPeriode = txPeriode.filter((t) => t.statut === "previsionnel").reduce((s, t) => s + t.montant, 0);
+  const netPeriode = netDe(caHorsPrev);
+  const netAvecPrev = netDe(caHorsPrev + prevuPeriode);
+  // Objectif net = objectif de CA de la période, converti avec la même formule ; null si aucun objectif défini
+  const netObjectif: number | null = objectifPeriode > 0 ? netDe(objectifPeriode) : null;
+  const netHorsPrev = netPeriode;
+  // Onglet choisi : « Prévisionnel » ajoute les paiements prévisionnels de la période
+  const netAffiche = salaireTab === "previsionnel" ? netAvecPrev : netPeriode;
 
-    // Borne haute = dernier jour des mois pleinement écoulés
-    // (ex: en avril, on compte janvier → mars uniquement).
-    const caPayeAnnee = allTransactions
-      .filter((t) => {
-        if (t.statut !== "paye" && t.statut !== "en_attente") return false;
-        const dp = t.date_paiement ?? t.date;
-        return dp >= netPeriod.startStr && dp <= netPeriod.endPastStr && clientProjetIds.has(t.projet_id);
-      })
-      .reduce((sum, t) => sum + t.montant, 0);
+  // Solde : provisions non échues
+  const todayStr = iso(new Date());
+  const totalProvisions = provisions
+    .filter((p) => !p.date_prevue || p.date_prevue >= todayStr)
+    .reduce((s, p) => s + p.montant, 0);
+  const soldeDisponible = soldeCompte - totalProvisions;
 
-    return {
-      montant: (caPayeAnnee / netPeriod.moisEcoules) * coefNet,
-      mois: netPeriod.moisEcoules,
-    };
-  }, [allTransactions, clientProjetIds, hasTaux, coefNet, netPeriod]);
+  // Heures : sessions de l'année, avec drill-down année → mois → semaine → jour
+  const sessionsAnnee = useMemo(() => sessions.filter((s) => new Date(s.date).getFullYear() === year), [sessions, year]);
 
-  const netAVenir = useMemo(() => {
-    if (!hasTaux) return null;
-    if (!netPeriod.isCurrent) return null;
+  const hoursByMonth = useMemo(() => {
+    const arr = Array.from({ length: 12 }, () => 0);
+    for (const s of sessionsAnnee) arr[new Date(s.date).getMonth()] += s.duree;
+    return arr;
+  }, [sessionsAnnee]);
 
-    const txNonPayees = allTransactions.filter((t) => {
-      if (t.statut === "paye") return false;
-      const dp = t.date_paiement ?? t.date;
-      return dp >= netPeriod.startStr && dp <= netPeriod.endFullStr && clientProjetIds.has(t.projet_id);
+  const weeksOfMonth = useMemo(() => {
+    const first = new Date(year, hMonth, 1);
+    const last = new Date(year, hMonth + 1, 0);
+    const keys: string[] = [];
+    for (let d = lundiDe(first); d <= last; d.setDate(d.getDate() + 7)) keys.push(iso(d));
+    return keys.map((key) => {
+      const start = new Date(key + "T00:00:00");
+      const days = Array.from({ length: 7 }, (_, i) => {
+        const d = new Date(start);
+        d.setDate(start.getDate() + i);
+        return iso(d);
+      });
+      const total = sessionsAnnee.filter((s) => days.includes(s.date)).reduce((sum, s) => sum + s.duree, 0);
+      return { key, days, total };
     });
+  }, [sessionsAnnee, year, hMonth]);
 
-    if (txNonPayees.length === 0) return null;
-
-    // Dernier mois parmi les non-payées
-    let dernierMois = 0;
-    for (const t of txNonPayees) {
-      const dp = t.date_paiement ?? t.date;
-      const m = new Date(dp).getMonth();
-      if (m > dernierMois) dernierMois = m;
-    }
-
-    const nbMois = dernierMois + 1;
-    const caTotal = allTransactions
-      .filter((t) => {
-        const dp = t.date_paiement ?? t.date;
-        return dp >= netPeriod.startStr && dp <= netPeriod.endFullStr && clientProjetIds.has(t.projet_id);
-      })
-      .reduce((sum, t) => sum + t.montant, 0);
-
-    return {
-      montant: (caTotal / nbMois) * coefNet,
-      mois: nbMois,
-      dernierMoisLabel: MOIS_NOMS[dernierMois],
-    };
-  }, [allTransactions, clientProjetIds, hasTaux, coefNet, netPeriod]);
-
-  const netAnneeComplete = useMemo(() => {
-    if (!hasTaux) return null;
-    if (selectedYear === "all") return null;
-
-    const caTotalAnnee = allTransactions
-      .filter((t) => {
-        const dp = t.date_paiement ?? t.date;
-        return dp >= netPeriod.startStr && dp <= netPeriod.endFullStr && clientProjetIds.has(t.projet_id);
-      })
-      .reduce((sum, t) => sum + t.montant, 0);
-
-    if (caTotalAnnee === 0) return null;
-
-    return (caTotalAnnee * coefNet) / 12;
-  }, [allTransactions, clientProjetIds, hasTaux, coefNet, netPeriod, selectedYear]);
-
-  // ───── KPI: Jours signes (current year) ─────
-  const devisSignesAnnee = useMemo(() => {
-    const year = CURRENT_YEAR;
-    return allDevis.filter((d) => {
-      if (!d.projet_id || !clientProjetIds.has(d.projet_id)) return false;
-      const sigDate = d.date_signature ?? d.created_at;
-      return new Date(sigDate).getFullYear() === year;
+  const weekDays = useMemo(() => {
+    const start = new Date(hWeek + "T00:00:00");
+    return Array.from({ length: 7 }, (_, i) => {
+      const d = new Date(start);
+      d.setDate(start.getDate() + i);
+      const key = iso(d);
+      const total = sessionsAnnee.filter((s) => s.date === key).reduce((sum, s) => sum + s.duree, 0);
+      return { key, label: `${JOURS[i]} ${d.getDate()}`, total };
     });
-  }, [allDevis, clientProjetIds]);
+  }, [sessionsAnnee, hWeek]);
 
-  const joursSignes = useMemo(
-    () => devisSignesAnnee.reduce((sum, d) => sum + (d.jours_signes ?? 0), 0),
-    [devisSignesAnnee]
-  );
-
-  const tjmMoyenPondere = useMemo(() => {
-    const totalJours = devisSignesAnnee.reduce((sum, d) => sum + (d.jours_signes ?? 0), 0);
-    if (totalJours === 0) return null;
-    const totalMontant = devisSignesAnnee.reduce((sum, d) => sum + (d.montant_total ?? 0), 0);
-    return { valeur: Math.round(totalMontant / totalJours), nbDevis: devisSignesAnnee.length };
-  }, [devisSignesAnnee]);
-
-  // ───── KPI: Jours restants à travailler (devis signés non clôturés) ─────
-  const joursRestantsInfo = useMemo(() => {
-    const byProjet = new Map<string, Devis[]>();
-    for (const d of allDevis) {
-      if (!d.projet_id) continue;
-      const arr = byProjet.get(d.projet_id) ?? [];
-      arr.push(d);
-      byProjet.set(d.projet_id, arr);
-    }
-
-    const sessionsInput = sessions.map((s) => ({
-      date: s.date,
-      duree: s.duree,
-      facturable: s.facturable,
-      projet_id: s.projet_id,
-    }));
-
-    let totalJours = 0;
-    let totalHeures = 0;
-    let nbDevisEnCours = 0;
-
-    for (const [projetId, devisDuProjet] of byProjet) {
-      const heuresAttribuees = computeHeuresParDevis(devisDuProjet, sessionsInput, projetId);
-      for (const d of devisDuProjet) {
-        if (d.statut_heures !== "en_cours") continue;
-        nbDevisEnCours++;
-        const capacity = devisCapacityHeures(d);
-        const attribuees = heuresAttribuees[d.id] ?? 0;
-        const heuresRestantes = Math.max(0, capacity - attribuees);
-        const base = d.base_journee ?? 7;
-        if (base > 0) totalJours += heuresRestantes / base;
-        totalHeures += heuresRestantes;
-      }
-    }
-
-    return { jours: totalJours, heures: totalHeures, nbDevisEnCours };
-  }, [allDevis, sessions]);
-
-  // ───── KPI: % de l'année écoulée (pour comparer au % d'objectif rempli) ─────
-  const pctAnneeEcoulee = useMemo(() => {
-    if (selectedYear === "all") return 0;
-    const year = parseInt(selectedYear);
-    const now = new Date();
-    if (year < now.getFullYear()) return 100;
-    if (year > now.getFullYear()) return 0;
-    const start = new Date(year, 0, 1);
-    const diff = (now.getTime() - start.getTime()) / 86_400_000;
-    return Math.min(100, (diff / 365) * 100);
-  }, [selectedYear]);
-
-  // ───── KPI: Tresorerie ─────
-  const todayDate = new Date().toISOString().split("T")[0];
-  const totalProvisions = useMemo(
-    () =>
-      provisions
-        .filter((p) => !p.date_prevue || p.date_prevue >= todayDate)
-        .reduce((sum, p) => sum + p.montant, 0),
-    [provisions, todayDate]
-  );
-  const soldeDisponible = soldeComptePro - totalProvisions;
-  const salaireVersable6m = (soldeDisponible - fraisMensuels * 6) / 6;
-
-  // ───── Section 3: Chart data ─────
-  const chartData = useMemo(() => {
-    // All-time : série mensuelle d'octobre 2024 au mois en cours (label "Mois AA").
-    if (selectedYear === "all") {
-      const start = new Date(2024, 9, 1); // Oct 1 2024
-      const now = new Date();
-      const points: {
-        mois: string;
-        objectif: number;
-        paye: number;
-        en_attente: number;
-        urssaf: number;
-      }[] = [];
-      const cursor = new Date(start);
-      while (
-        cursor.getFullYear() < now.getFullYear() ||
-        (cursor.getFullYear() === now.getFullYear() &&
-          cursor.getMonth() <= now.getMonth())
-      ) {
-        points.push({
-          mois: `${MOIS_LABELS[cursor.getMonth()]} ${String(cursor.getFullYear()).slice(2)}`,
-          objectif: 0,
-          paye: 0,
-          en_attente: 0,
-          urssaf: 0,
-        });
-        cursor.setMonth(cursor.getMonth() + 1);
-      }
-
-      for (const t of transactions) {
-        if (!clientProjetIds.has(t.projet_id)) continue;
-        const d = new Date(t.date);
-        const idx =
-          (d.getFullYear() - start.getFullYear()) * 12 +
-          (d.getMonth() - start.getMonth());
-        if (idx < 0 || idx >= points.length) continue;
-        if (t.statut === "paye") points[idx].paye += t.montant;
-        else if (t.statut === "signe" || t.statut === "en_attente")
-          points[idx].en_attente += t.montant;
-      }
-
-      return points.map((p) => ({
-        ...p,
-        paye: Math.round(p.paye),
-        en_attente: Math.round(p.en_attente),
-        urssaf: hasTaux ? Math.round(p.paye * tauxUrssaf) : 0,
-      }));
-    }
-
-    const objectifMensuel = objectifAnnuel > 0 ? objectifAnnuel / 12 : 0;
-    const payeParMois = new Array(12).fill(0);
-    const attenteParMois = new Array(12).fill(0);
-
-    for (const t of transactions) {
-      if (!clientProjetIds.has(t.projet_id)) continue;
-      const mois = new Date(t.date).getMonth();
-      if (t.statut === "paye") payeParMois[mois] += t.montant;
-      else if (t.statut === "signe" || t.statut === "en_attente") attenteParMois[mois] += t.montant;
-    }
-
-    return MOIS_LABELS.map((label, i) => ({
-      mois: label,
-      objectif: Math.round(objectifMensuel),
-      paye: Math.round(payeParMois[i]),
-      en_attente: Math.round(attenteParMois[i]),
-      urssaf: hasTaux ? Math.round(payeParMois[i] * tauxUrssaf) : 0,
-    }));
-  }, [transactions, objectifAnnuel, clientProjetIds, selectedYear, hasTaux, tauxUrssaf]);
-
-  // ───── Section 4a: Donut CA par projet ─────
-  const donutCAData = useMemo(() => {
-    const projetMap = new Map<string, { nom: string; montant: number }>();
-    const filteredTx =
-      donutCAYear === "all"
-        ? allTransactions
-        : allTransactions.filter((t) => new Date(t.date).getFullYear() === parseInt(donutCAYear));
-
-    for (const t of filteredTx) {
-      if (t.statut !== "paye" || !clientProjetIds.has(t.projet_id)) continue;
-      const proj = projets.find((p) => p.id === t.projet_id);
-      const nom = proj?.nom ?? "Inconnu";
-      const existing = projetMap.get(t.projet_id);
-      if (existing) existing.montant += t.montant;
-      else projetMap.set(t.projet_id, { nom, montant: t.montant });
-    }
-
-    return [...projetMap.values()];
-  }, [allTransactions, clientProjetIds, projets, donutCAYear]);
-
-  // ───── Section 4b: Donut heures par projet ─────
-  const donutHeuresData = useMemo(() => {
-    const projetMap = new Map<string, { nom: string; heures: number }>();
-    const filteredSes =
-      donutHeuresYear === "all"
-        ? sessions
-        : sessions.filter((s) => new Date(s.date).getFullYear() === parseInt(donutHeuresYear));
-
-    for (const s of filteredSes) {
+  const dayByProject = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const s of sessionsAnnee.filter((x) => x.date === hDay)) {
       const nom = s.projets?.nom ?? "Inconnu";
-      const existing = projetMap.get(s.projet_id);
-      if (existing) existing.heures += s.duree;
-      else projetMap.set(s.projet_id, { nom, heures: s.duree });
+      map.set(nom, (map.get(nom) ?? 0) + s.duree);
     }
+    return [...map.entries()].map(([name, value]) => ({ name, value }));
+  }, [sessionsAnnee, hDay]);
 
-    return [...projetMap.values()];
-  }, [sessions, donutHeuresYear]);
+  const heuresAffichees = useMemo(() => {
+    if (level === "annee") return hoursByMonth.reduce((a, b) => a + b, 0);
+    if (level === "mois") return weeksOfMonth.reduce((a, w) => a + w.total, 0);
+    if (level === "semaine") return weekDays.reduce((a, d) => a + d.total, 0);
+    return dayByProject.reduce((a, d) => a + d.value, 0);
+  }, [level, hoursByMonth, weekDays, dayByProject]);
 
-  // ───── Section 5: Evolution heures ─────
-  const evolutionData = useMemo(() => {
-    // Start from Oct 2024
-    const startDate = new Date(2024, 9, 1); // Oct 2024
-    const now = new Date();
 
-    if (evoGranularity === "month") {
-      const points: { label: string; heures: number }[] = [];
-      const cursor = new Date(startDate);
-
-      while (cursor <= now) {
-        const y = cursor.getFullYear();
-        const m = cursor.getMonth();
-        const key = `${MOIS_LABELS[m]} ${y.toString().slice(2)}`;
-        const total = sessions
-          .filter((s) => {
-            const d = new Date(s.date);
-            return d.getFullYear() === y && d.getMonth() === m;
-          })
-          .reduce((sum, s) => sum + s.duree, 0);
-        points.push({ label: key, heures: Math.round(total * 10) / 10 });
-        cursor.setMonth(cursor.getMonth() + 1);
+  // Heures : barres empilées par projet (un segment par projet)
+  const projetsAnnee = useMemo(() => [...new Set(sessionsAnnee.map((s) => s.projets?.nom ?? "Inconnu"))], [sessionsAnnee]);
+  const heuresRows = useMemo(() => {
+    const todayKey = iso(new Date());
+    const make = (label: string, key: string, today: boolean, pred: (s: SessionHeureAvecProjet) => boolean) => {
+      const row: Record<string, string | number | boolean> = { label, key, today, total: 0 };
+      for (const nom of projetsAnnee) row[nom] = 0;
+      let total = 0;
+      for (const s of sessionsAnnee) {
+        if (!pred(s)) continue;
+        const nom = s.projets?.nom ?? "Inconnu";
+        row[nom] = (row[nom] as number) + s.duree;
+        total += s.duree;
       }
-      return points;
+      row.total = total;
+      return row;
+    };
+    if (level === "annee") return MOIS.map((_, i) => make(MOIS_COURT[i], String(i), i === new Date().getMonth(), (s) => new Date(s.date).getMonth() === i));
+    if (level === "mois") return weeksOfMonth.map((w, i) => make(`S${i + 1}`, w.key, w.days.includes(todayKey), (s) => w.days.includes(s.date)));
+    if (level === "semaine") return weekDays.map((d) => make(d.label, d.key, d.key === todayKey, (s) => s.date === d.key));
+    return [];
+  }, [level, sessionsAnnee, projetsAnnee, weeksOfMonth, weekDays]);
+  const legendeHeures = projetsAnnee.filter((nom) => heuresRows.some((r) => Number(r[nom]) > 0));
+  // Échelle ronde : paliers 2, 5, 10, 20, 40, 50, 100 h (règle de la maquette)
+  const echelleHeures = (() => {
+    const mx = Math.max(1, ...heuresRows.map((r) => Number(r.total)));
+    const pas = [2, 5, 10, 20, 40, 50, 100].find((x) => mx / x <= 4) ?? 200;
+    const max = Math.max(pas, Math.ceil((mx * 1.05) / pas) * pas);
+    return { pas, max, graduations: Array.from({ length: max / pas + 1 }, (_, i) => i * pas) };
+  })();
+  const couleurProjet = (nom: string) => `var(--chart-${(legendeHeures.indexOf(nom) % 5) + 1})`;
+
+  // Navigation ‹ › : bornes de l'année (janvier → aujourd'hui pour l'année en cours, sinon décembre)
+  const premierJour = new Date(year, 0, 1);
+  const dernierJour = isCurrentYear ? new Date() : new Date(year, 11, 31);
+  const maxMois = isCurrentYear ? new Date().getMonth() : 11;
+  /** Action de décalage d'une période au niveau affiché, ou null si on sort des bornes. */
+  function cibleDecalage(sens: -1 | 1): (() => void) | null {
+    if (level === "mois") {
+      const m = hMonth + sens;
+      return m < 0 || m > maxMois ? null : () => setHMonth(m);
     }
-
-    // Weekly
-    const points: { label: string; heures: number }[] = [];
-    const cursor = new Date(startDate);
-    // Align to Monday
-    const day = cursor.getDay();
-    cursor.setDate(cursor.getDate() - day + (day === 0 ? -6 : 1));
-
-    while (cursor <= now) {
-      const weekEnd = new Date(cursor);
-      weekEnd.setDate(weekEnd.getDate() + 6);
-      const startStr = cursor.toISOString().split("T")[0];
-      const endStr = weekEnd.toISOString().split("T")[0];
-
-      const total = sessions
-        .filter((s) => s.date >= startStr && s.date <= endStr)
-        .reduce((sum, s) => sum + s.duree, 0);
-
-      const label = `${cursor.getDate()}/${cursor.getMonth() + 1}`;
-      points.push({ label, heures: Math.round(total * 10) / 10 });
-      cursor.setDate(cursor.getDate() + 7);
+    if (level === "semaine") {
+      const d = new Date(hWeek + "T00:00:00");
+      d.setDate(d.getDate() + 7 * sens);
+      const cle = iso(d);
+      return cle < iso(lundiDe(premierJour)) || cle > iso(lundiDe(dernierJour)) ? null : () => setHWeek(cle);
     }
-    return points;
-  }, [sessions, evoGranularity]);
+    if (level === "jour") {
+      const d = new Date(hDay + "T00:00:00");
+      d.setDate(d.getDate() + sens);
+      const cle = iso(d);
+      return cle < iso(premierJour) || cle > iso(dernierJour) ? null : () => { setHDay(cle); setHWeek(iso(lundiDe(d))); };
+    }
+    return null;
+  }
+  const avant = cibleDecalage(-1);
+  const apres = cibleDecalage(1);
 
-  // ───── Loading ─────
+  const jourAffiche = new Date(hDay + "T00:00:00");
+  const jourEstAujourdhui = hDay === iso(new Date());
+  const dateJourTexte = (() => {
+    const t = jourAffiche.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+    return t.charAt(0).toUpperCase() + t.slice(1);
+  })();
+  const lundiAffiche = new Date(hWeek + "T00:00:00");
+  const libellePeriode = (() => {
+    if (level === "mois") return `${MOIS[hMonth]} ${year}, par semaine`;
+    if (level === "semaine") {
+      const fin = new Date(lundiAffiche);
+      fin.setDate(lundiAffiche.getDate() + 6);
+      return `Semaine ${numeroSemaine(lundiAffiche)} · ${lundiAffiche.getDate()} – ${fin.getDate()} ${MOIS[fin.getMonth()].toLowerCase()}`;
+    }
+    if (level === "jour") return jourEstAujourdhui ? `Aujourd'hui · ${dateJourTexte}` : dateJourTexte;
+    return `Par mois en ${year}`;
+  })();
+
+  // Fil d'Ariane : année › mois › semaine › jour (chaque élément sauf le dernier remonte)
+  const moisAffiche = level === "mois" ? hMonth : level === "jour" ? jourAffiche.getMonth() : lundiAffiche.getMonth();
+  const filAriane: { label: string; aller?: () => void }[] = [];
+  if (level !== "annee") {
+    filAriane.push({ label: String(year), aller: () => setLevel(isCurrentYear ? "mois" : "annee") });
+    filAriane.push({
+      label: MOIS[moisAffiche],
+      aller: level === "mois" ? undefined : () => { setHMonth(moisAffiche); setLevel("mois"); },
+    });
+    if (level === "semaine" || level === "jour") {
+      filAriane.push({ label: `Sem. ${numeroSemaine(lundiAffiche)}`, aller: level === "jour" ? () => setLevel("semaine") : undefined });
+    }
+    if (level === "jour") {
+      filAriane.push({ label: `${JOURS[(jourAffiche.getDay() + 6) % 7]} ${jourAffiche.toLocaleDateString("fr-FR", { day: "numeric", month: "short" })}` });
+    }
+  }
+
+  const moisAvecHeures = hoursByMonth.filter((h) => h > 0).length;
+  const moyenneMensuelle = moisAvecHeures > 0 ? hoursByMonth.reduce((a, b) => a + b, 0) / moisAvecHeures : 0;
+
+  function naviguer(sens: -1 | 1) {
+    const action = sens === -1 ? avant : apres;
+    action?.();
+  }
+
+  const caFixe = caHorsPrev;
+  // Détail par projet pour chaque segment (même période que les totaux)
+  const txDeLaPeriode = txClient.filter((t) => {
+    const d = new Date(t.dp);
+    return d.getFullYear() === year && (caSeg === "annee" || d.getMonth() === caMonthIdx());
+  });
+  const detailParProjet = (statut: string) => {
+    const map = new Map<string, number>();
+    for (const t of txDeLaPeriode) {
+      if ((t.statut as string) !== statut) continue;
+      map.set(t.projet_id, (map.get(t.projet_id) ?? 0) + t.montant);
+    }
+    return [...map.entries()]
+      .map(([id, montant]) => ({ nom: projets.find((p) => p.id === id)?.nom ?? "Projet", montant }))
+      .sort((a, b) => b.montant - a.montant);
+  };
+  const caPrevu = detailParProjet("previsionnel").reduce((s, d) => s + d.montant, 0);
+  const previsionnel = caPrevu;
+  // Échelle : l'objectif occupe ~80 % de la piste, le CA peut la dépasser
+  const pct = (v: number) => `${(v / Math.max(caFixe + previsionnel, objectifPeriode, 1)) * 100}%`;
+
+  // CA vs objectif (maquette) : 100 % = objectif ; au-delà, la barre continue après le repère, en ambre
+  const caTotal = caHorsPrev + caPrevu;
+  const caDepasse = objectifPeriode > 0 && caTotal > objectifPeriode;
+  const echelleCA = objectifPeriode > 0 ? (caDepasse ? caTotal : objectifPeriode) : Math.max(caTotal, 1);
+  const pctCA = (v: number) => `${(v / echelleCA) * 100}%`;
+  const segmentsCA = (() => {
+    const base = [
+      { label: "CA payé", value: caPaye, className: "bg-chart-1", detail: detailParProjet("paye") },
+      { label: "Facturé en attente", value: caAttente, className: "bg-chart-2", detail: detailParProjet("en_attente") },
+      { label: "Signé", value: caSigne, className: "bg-chart-4", detail: detailParProjet("signe") },
+      { label: "Prévisionnel", value: caPrevu, className: "", detail: detailParProjet("previsionnel") },
+    ];
+    // Au-delà de l'objectif : les segments sont coupés à l'objectif
+    let reste = caDepasse ? objectifPeriode : Infinity;
+    return base.map((seg) => {
+      const affiche = Math.min(seg.value, reste);
+      reste -= affiche;
+      return { ...seg, affiche };
+    });
+  })();
+  const maintenantCA = new Date();
+  const moisCourantCA = maintenantCA.getMonth();
+  const periodePassee = caSeg === "annee" ? year < CURRENT_YEAR : year < CURRENT_YEAR || (year === CURRENT_YEAR && caMonthIdx() < moisCourantCA);
+  const periodeFuture = caSeg === "annee" ? year > CURRENT_YEAR : year > CURRENT_YEAR || (year === CURRENT_YEAR && caMonthIdx() > moisCourantCA);
+  // Avancement de la période en cours (repère « à ce rythme »)
+  const avancementCA = (() => {
+    if (periodePassee || periodeFuture) return null;
+    if (caSeg === "mois") return maintenantCA.getDate() / new Date(year, caMonthIdx() + 1, 0).getDate();
+    const debut = new Date(year, 0, 1).getTime();
+    const jours = (new Date(year + 1, 0, 1).getTime() - debut) / 864e5;
+    return (maintenantCA.getTime() - debut) / 864e5 / jours;
+  })();
+  // Repère : objectif (dépassement ou période à venir), sinon avancement de la période en cours
+  const repereCA = objectifPeriode <= 0
+    ? null
+    : caDepasse || periodeFuture
+      ? objectifPeriode
+      : avancementCA !== null ? avancementCA * objectifPeriode : null;
+  const pourcentObjectif = (v: number) => `${Math.round((v / objectifPeriode) * 100)} %`;
+  const badgeCA = objectifPeriode <= 0
+    ? null
+    : caDepasse
+      ? { depasse: true, texte: `+${formatEuro(caTotal - objectifPeriode)} au-dessus de l'objectif (${pourcentObjectif(caTotal - objectifPeriode)})` }
+      : periodePassee
+        ? { depasse: false, texte: `Il manquait ${formatEuro(objectifPeriode - caTotal)} (${pourcentObjectif(objectifPeriode - caTotal)} de l'objectif)` }
+        : null;
+
   if (loading) {
     return (
-      <div className="space-y-6">
-        <div>
-          <Skeleton className="h-8 w-40" />
-          <Skeleton className="mt-2 h-4 w-72" />
-        </div>
-        <Card>
-          <CardHeader><Skeleton className="h-5 w-36" /></CardHeader>
-          <CardContent><Skeleton className="h-20 w-full" /></CardContent>
-        </Card>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {Array.from({ length: 4 }).map((_, i) => (
-            <Card size="sm" key={i}>
-              <CardHeader>
-                <Skeleton className="h-4 w-24" />
-                <Skeleton className="h-6 w-20" />
-              </CardHeader>
-              <CardContent><Skeleton className="h-3 w-32" /></CardContent>
-            </Card>
-          ))}
-        </div>
-        <Card>
-          <CardContent><Skeleton className="h-64 w-full" /></CardContent>
-        </Card>
-      </div>
+      <>
+        <PageHeader title="Dashboard" />
+        <LoadingState kpis={0} rows={3} />
+      </>
     );
   }
 
   if (error) {
     return (
-      <div className="flex flex-col items-center justify-center gap-4 py-20">
-        <AlertCircle className="size-10 text-destructive" />
-        <p className="text-muted-foreground">{error}</p>
-        <button
-          onClick={() => { setLoading(true); fetchData(); }}
-          className="text-sm font-medium text-primary hover:underline"
-        >
-          Reessayer
-        </button>
-      </div>
+      <>
+        <PageHeader title="Dashboard" />
+        <ErrorState description={error} onRetry={() => { setLoading(true); fetchData(); }} />
+      </>
     );
   }
 
+  const yearFilter = (
+    <Select value={String(year)} items={YEARS.map((y) => ({ value: String(y), label: String(y) }))} onValueChange={(v) => v && changerAnnee(Number(v))}>
+      <SelectTrigger aria-label="Année" className="w-32"><SelectValue /></SelectTrigger>
+      <SelectContent>
+        {YEARS.map((y) => <SelectItem key={y} value={String(y)}>{y}</SelectItem>)}
+      </SelectContent>
+    </Select>
+  );
+
+  const actions = [
+    { label: "Ajouter des heures", icon: Clock, onSelect: () => setPanel("heures") },
+    { label: "Nouveau devis", icon: FileText, onSelect: () => setPanel("devis") },
+    { label: "Exporter un rapport", icon: Download, onSelect: () => router.push("/statistiques") },
+    { label: "Simuler mon URSSAF", icon: Calculator, onSelect: () => setDialog("urssaf") },
+  ];
+
+  const projetOptions = projets.map((p) => ({ id: p.id, nom: p.nom }));
+  const mm = (n: number) => formatEuro(n, { decimales: true });
+  const montantSimule = parseFloat(montantUrssaf) || 0;
+
   return (
-    <div className="space-y-6">
-      {/* Header + Year selector */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold font-heading">Dashboard</h1>
-          <p className="text-[#767676]">
-            Vue d&apos;ensemble de votre activite freelance.
-          </p>
-        </div>
-        <Select value={selectedYear} onValueChange={(v) => { if (v) setSelectedYear(v); }}>
-          <SelectTrigger className="w-36">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {YEAR_OPTIONS.map((y) => (
-              <SelectItem key={y} value={y}>
-                {y === "all" ? "All time" : y}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
+    <>
+      <PageHeader title="Dashboard" filters={yearFilter} filtersSummary={String(year)} actions={actions} />
 
-      {/* ══════════ Section 1 — Aujourd'hui + Semaine ══════════ */}
-      <div className="grid gap-4 lg:grid-cols-2">
-        {/* Aujourd'hui — sessions list */}
-        <Card>
+      <div className="grid grid-cols-1 gap-4 desk:grid-cols-12">
+        {/* Heures de travail */}
+        <Card className="desk:col-span-7" onKeyDown={(e) => {
+          const cible = e.target as HTMLElement;
+          if (isFutureYear || level === "annee" || cible.closest("[role=group]") || cible.closest("input, textarea, select")) return;
+          if (e.key === "ArrowLeft") { e.preventDefault(); naviguer(-1); }
+          if (e.key === "ArrowRight") { e.preventDefault(); naviguer(1); }
+        }}>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Clock className="size-4" />
-              {PERIOD_LABELS[sessionPeriod]}
-            </CardTitle>
-            <CardAction>
-              <Select value={sessionPeriod} onValueChange={(v) => { if (v) setSessionPeriod(v); }}>
-                <SelectTrigger className="w-40" size="sm">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="today">Aujourd&apos;hui</SelectItem>
-                  <SelectItem value="week">Cette semaine</SelectItem>
-                  <SelectItem value="month">Ce mois</SelectItem>
-                </SelectContent>
-              </Select>
-            </CardAction>
-          </CardHeader>
-          <CardContent>
-            {filteredSessions.length === 0 ? (
-              <p className="text-sm text-[#767676]">
-                Aucune heure loguee {sessionPeriod === "today" ? "aujourd'hui" : sessionPeriod === "week" ? "cette semaine" : "ce mois"}
-              </p>
-            ) : (
-              <div className="space-y-3">
-                <p className="text-2xl font-bold">{totalHeuresPeriod}h</p>
-                {valeurTempsFacturable > 0 && (
-                  <div className="flex items-center gap-1.5">
-                    <p className="text-sm" style={{ color: "#0ACF83" }}>
-                      Valeur temps facturable : <Amount value={Math.round(valeurTempsFacturable)} />
-                    </p>
-                    <Tooltip>
-                      <TooltipTrigger
-                        render={
-                          <button className="text-[#767676] hover:text-[#0ACF83] transition">
-                            <Info className="size-3.5" />
-                          </button>
-                        }
-                      />
-                      <TooltipContent
-                        side="right"
-                        className="max-w-xs !bg-[#1A1A1A] !text-white border border-[#2A2A2A] !px-3 !py-2"
-                      >
-                        <div className="space-y-1 min-w-[180px]">
-                          <p className="text-[11px] font-medium text-[#767676] mb-1.5">
-                            Détail par projet
-                          </p>
-                          {valeurTempsBreakdown.list.map((p) => (
-                            <div
-                              key={p.nom}
-                              className="flex items-center justify-between gap-3 text-xs"
-                            >
-                              <span className="text-white">{p.nom}</span>
-                              <Amount
-                                value={Math.round(p.valeur)}
-                                className="font-medium"
-                                style={{ color: "#0ACF83" }}
-                              />
-                            </div>
-                          ))}
-                        </div>
-                      </TooltipContent>
-                    </Tooltip>
-                  </div>
-                )}
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Projet</TableHead>
-                      <TableHead className="text-right">Duree</TableHead>
-                      <TableHead>Etiquette</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {filteredSessions.slice(0, 15).map((s) => {
-                      const cfg = getEtiquette(s.etiquette);
-                      return (
-                        <TableRow key={s.id}>
-                          <TableCell className="font-medium">
-                            {s.projets?.nom ?? "—"}
-                          </TableCell>
-                          <TableCell className="text-right">{s.duree}h</TableCell>
-                          <TableCell>
-                            <Badge variant="outline" className={cfg.className}>
-                              {cfg.label}
-                            </Badge>
-                          </TableCell>
-                        </TableRow>
-                      );
-                    })}
-                  </TableBody>
-                </Table>
-                {filteredSessions.length > 15 && (
-                  <p className="text-xs text-[#767676] text-center">
-                    +{filteredSessions.length - 15} autres sessions
-                  </p>
-                )}
-              </div>
-            )}
-          </CardContent>
-        </Card>
-
-        {/* Semaine en cours — stacked bar chart */}
-        <SemaineChart />
-      </div>
-
-      {/* ══════════ Section 1.5 — Tâches du jour ══════════ */}
-      <TasksToday />
-
-      {/* ══════════ Section 2 — 4 KPI Cards ══════════ */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {/* CA paye + barre */}
-        <Card size="sm">
-          <CardHeader>
-            <CardDescription className="flex items-center gap-1.5">
-              <Target className="size-3.5" />
-              CA {selectedYear === "all" ? "all time" : selectedYear}
-            </CardDescription>
-            <CardTitle className="text-xl">
-              <Amount value={caEncaisse + caEnAttente + caDevise} />
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            {selectedYear !== "all" && objectifAnnuel > 0 ? (
-              (() => {
-                const totalCA = caEncaisse + caEnAttente + caDevise;
-                const estDepasse = totalCA > objectifAnnuel;
-                if (estDepasse) {
-                  const depassement = totalCA - objectifAnnuel;
-                  const pctReel = (depassement / objectifAnnuel) * 100;
-                  const greenPct = (objectifAnnuel / totalCA) * 100;
-                  const amberPct = 100 - greenPct;
-                  return (
-                    <div className="space-y-1.5">
-                      <div className="relative h-2.5 w-full rounded-full bg-[#0F0F0F] overflow-hidden flex">
-                        {/* Segment vert — objectif atteint */}
-                        <div
-                          className="h-full bg-[#0ACF83]"
-                          style={{ width: `${greenPct}%` }}
-                        />
-                        {/* Segment amber — dépassement */}
-                        <div
-                          className="h-full bg-[#EF9F27]"
-                          style={{ width: `${amberPct}%` }}
-                        />
-                        {/* Encoche blanche à la limite de l'objectif */}
-                        <div
-                          className="absolute bg-white"
-                          style={{
-                            left: `${greenPct}%`,
-                            top: "50%",
-                            width: "2px",
-                            height: "16px",
-                            opacity: 0.5,
-                            transform: "translate(-50%, -50%)",
-                            borderRadius: "1px",
-                          }}
-                        />
-                      </div>
-                      <p className="text-xs text-[#767676]">
-                        <span className="text-brand-accent"><Amount value={caEncaisse} /> payés</span>
-                        {caEnAttente > 0 && (
-                          <>
-                            {" + "}
-                            <span className="text-brand-accent/70"><Amount value={caEnAttente} /> en attente</span>
-                          </>
-                        )}
-                        {" / Objectif "}
-                        <Amount value={objectifAnnuel} /> dépassé
-                      </p>
-                      <div
-                        className="inline-flex rounded px-1.5 py-0.5 text-[11px] font-medium"
-                        style={{ backgroundColor: "#EF9F2720", color: "#EF9F27" }}
-                      >
-                        +<Amount value={depassement} /> au-dessus de l&apos;objectif ({Math.round(pctReel)}%)
-                      </div>
-                    </div>
-                  );
-                }
-                const pctPaye = Math.min((caEncaisse / objectifAnnuel) * 100, 100);
-                const pctAttente = Math.min(
-                  (caEnAttente / objectifAnnuel) * 100,
-                  Math.max(100 - pctPaye, 0)
-                );
-                const pctSigne = Math.min(
-                  (caDevise / objectifAnnuel) * 100,
-                  Math.max(100 - pctPaye - pctAttente, 0)
-                );
-                return (
-                  <div className="space-y-1.5">
-                    <div className="relative">
-                      <div className="h-2.5 w-full rounded-full bg-[#0F0F0F] overflow-hidden flex">
-                        <div
-                          className="h-full bg-brand-accent transition-all"
-                          style={{ width: `${pctPaye}%` }}
-                        />
-                        <div
-                          className="h-full bg-brand-accent/60 transition-all"
-                          style={{ width: `${pctAttente}%` }}
-                        />
-                        <div
-                          className="h-full bg-brand-accent/30 transition-all"
-                          style={{ width: `${pctSigne}%` }}
-                        />
-                      </div>
-                      <Tooltip>
-                        <TooltipTrigger
-                          render={
-                            <div
-                              className="absolute bg-white cursor-default"
-                              style={{
-                                left: `${pctAnneeEcoulee}%`,
-                                top: "50%",
-                                width: "2px",
-                                height: "14px",
-                                opacity: 0.7,
-                                transform: "translate(-50%, -50%)",
-                                borderRadius: "1px",
-                              }}
-                            />
-                          }
-                        />
-                        <TooltipContent>
-                          Annee ecoulee : {Math.round(pctAnneeEcoulee)}%
-                        </TooltipContent>
-                      </Tooltip>
-                    </div>
-                    <p className="text-xs text-[#767676]">
-                      <span className="text-brand-accent"><Amount value={caEncaisse} /> payés</span>
-                      {caEnAttente > 0 && (
-                        <>
-                          {" + "}
-                          <span className="text-brand-accent/70"><Amount value={caEnAttente} /> en attente</span>
-                        </>
-                      )}
-                      {" + "}
-                      <span className="text-brand-accent/50"><Amount value={caDevise} /> signés</span>
-                      {" / "}
-                      <Amount value={objectifAnnuel} /> objectif
-                    </p>
-                    {(() => {
-                      const pctPaye = (caEncaisse / objectifAnnuel) * 100;
-                      const pctAvecSigne = ((caEncaisse + caDevise) / objectifAnnuel) * 100;
-                      const ecart = pctPaye - pctAnneeEcoulee;
-                      let rythmeLabel: string;
-                      let RythmeIcon: typeof TrendingUp | null;
-                      let rythmeColor: string;
-                      if (ecart > 5) {
-                        rythmeLabel = "En avance";
-                        RythmeIcon = TrendingUp;
-                        rythmeColor = "#0ACF83";
-                      } else if (ecart < -5) {
-                        rythmeLabel = "En retard";
-                        RythmeIcon = TrendingDown;
-                        rythmeColor = "#EF9F27";
-                      } else {
-                        rythmeLabel = "Dans les temps";
-                        RythmeIcon = null;
-                        rythmeColor = "#767676";
-                      }
-                      return (
-                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-[#767676]">
-                          <span className="inline-flex items-center gap-1">
-                            <Clock className="size-3" />
-                            <span className="text-white font-medium">{Math.round(pctAnneeEcoulee)}%</span>
-                            temps
-                          </span>
-                          <span className="opacity-30">→</span>
-                          <span className="inline-flex items-center gap-1">
-                            <Euro className="size-3" />
-                            <span className="text-white font-medium">{Math.round(pctPaye)}%</span>
-                            paye
-                            <span className="opacity-40">·</span>
-                            <span className="text-white font-medium">{Math.round(pctAvecSigne)}%</span>
-                            + signe
-                          </span>
-                          <Tooltip>
-                            <TooltipTrigger
-                              render={
-                                <span
-                                  className="inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 font-medium cursor-default"
-                                  style={{ backgroundColor: `${rythmeColor}20`, color: rythmeColor }}
-                                >
-                                  {RythmeIcon && <RythmeIcon className="size-3" />}
-                                  {rythmeLabel}
-                                </span>
-                              }
-                            />
-                            <TooltipContent>
-                              CA paye ({Math.round(pctPaye)}%) vs annee ecoulee ({Math.round(pctAnneeEcoulee)}%)
-                            </TooltipContent>
-                          </Tooltip>
-                        </div>
-                      );
-                    })()}
-                  </div>
-                );
-              })()
-            ) : selectedYear !== "all" ? (
-              (() => {
-                const total = caEncaisse + caEnAttente + caDevise;
-                const pctPaye = total > 0 ? (caEncaisse / total) * 100 : 0;
-                const pctAttente = total > 0 ? (caEnAttente / total) * 100 : 0;
-                const pctSigne = total > 0 ? (caDevise / total) * 100 : 0;
-                return (
-                  <div className="space-y-1.5">
-                    <div className="h-2.5 w-full rounded-full bg-[#0F0F0F] overflow-hidden flex">
-                      <div
-                        className="h-full bg-brand-accent transition-all"
-                        style={{ width: `${pctPaye}%` }}
-                      />
-                      <div
-                        className="h-full bg-brand-accent/60 transition-all"
-                        style={{ width: `${pctAttente}%` }}
-                      />
-                      <div
-                        className="h-full bg-brand-accent/30 transition-all"
-                        style={{ width: `${pctSigne}%` }}
-                      />
-                    </div>
-                    <p className="text-xs text-[#767676]">
-                      <span className="text-brand-accent"><Amount value={caEncaisse} /> payés</span>
-                      {caEnAttente > 0 && (
-                        <>
-                          {" + "}
-                          <span className="text-brand-accent/70"><Amount value={caEnAttente} /> en attente</span>
-                        </>
-                      )}
-                      {" + "}
-                      <span className="text-brand-accent/50"><Amount value={caDevise} /> signés</span>
-                    </p>
-                    <Link
-                      href="/objectifs"
-                      className="text-xs text-[#767676] hover:text-brand-accent transition underline-offset-2 hover:underline"
-                    >
-                      Aucun objectif défini
-                    </Link>
-                  </div>
-                );
-              })()
-            ) : (
-              <p className="text-xs text-[#767676]">
-                <span className="text-brand-accent"><Amount value={caEncaisse} /> payés</span>
-                {caEnAttente > 0 && (
-                  <>
-                    {" + "}
-                    <span className="text-brand-accent/70"><Amount value={caEnAttente} /> en attente</span>
-                  </>
-                )}
-                {" + "}
-                <span className="text-brand-accent/50"><Amount value={caDevise} /> signés</span>
-              </p>
-            )}
-          </CardContent>
-        </Card>
-
-        {/* Net mensuel moyen — réel + à venir */}
-        <Card size="sm">
-          <CardHeader>
-            <CardDescription className="flex items-center gap-1.5">
-              <Euro className="size-3.5" />
-              Net mensuel moyen {netPeriod.label}
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            {!hasTaux ? (
-              <Link href="/parametres" className="text-xs text-brand-accent/50 hover:underline">
-                Configurer les taux
-              </Link>
-            ) : (
-              <div className="space-y-3">
-                {/* Net réel */}
-                <div>
-                  <p className="text-xl font-bold text-white">
-                    {netReel ? <Amount value={netReel.montant} /> : "—"}
-                  </p>
-                  <p className="text-xs text-[#767676] mt-0.5">
-                    {netPeriod.rangeLabel} · {netReel?.mois ?? 0} mois (paye + en attente)
-                  </p>
-                </div>
-
-                {/* Divider + Net à venir */}
-                {netAVenir && (
-                  <>
-                    <div className="h-px bg-[rgba(255,255,255,0.06)]" />
-                    <div>
-                      <p className="text-lg font-bold text-brand-accent">
-                        <Amount value={netAVenir.montant} />
-                      </p>
-                      <p className="text-xs text-[#767676] mt-0.5">
-                        Moyenne jan → {netAVenir.dernierMoisLabel} (paye + signe)
-                      </p>
-                    </div>
-                  </>
-                )}
-
-                {/* Divider + Net année complète (CA net / 12) */}
-                {netAnneeComplete !== null && (
-                  <>
-                    <div className="h-px bg-[rgba(255,255,255,0.06)]" />
-                    <div>
-                      <p className="text-lg font-bold text-brand-accent/70">
-                        <Amount value={netAnneeComplete} />
-                      </p>
-                      <p className="text-xs text-[#767676] mt-0.5">
-                        Moyenne sur 12 mois (CA net / 12)
-                      </p>
-                    </div>
-                  </>
-                )}
-              </div>
-            )}
-          </CardContent>
-        </Card>
-
-        {/* Tresorerie */}
-        <Card size="sm">
-          <CardHeader>
-            <CardDescription className="flex items-center gap-1.5">
-              <Landmark className="size-3.5" />
-              Tresorerie Qonto
-            </CardDescription>
-            <CardTitle className="text-xl">
-              <Amount value={soldeComptePro} />
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-0.5 text-xs text-[#767676]">
-              {totalProvisions > 0 && (
-                <p>
-                  Provisions : <span className="text-red-400">-<Amount value={totalProvisions} /></span>
-                </p>
-              )}
-              <p>
-                Solde disponible :{" "}
-                <Amount value={soldeDisponible} style={{ color: "#0ACF83" }} />
-              </p>
-              <p>
-                Salaire versable /6m :{" "}
-                <Amount
-                  value={salaireVersable6m}
-                  className={salaireVersable6m >= 0 ? "text-brand-accent" : "text-red-400"}
-                />
-              </p>
-              <p>Frais mensuels : <Amount value={fraisMensuels} /></p>
-              {soldeUpdatedAt && (
-                <p className="mt-1">
-                  MAJ : {new Date(soldeUpdatedAt).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}
-                </p>
-              )}
-              <p className="mt-0.5" style={{ fontSize: "11px", color: "#767676" }}>
-                Synchronise via Qonto
-              </p>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Jours signes */}
-        <Card size="sm">
-          <CardHeader>
-            <CardDescription className="flex items-center gap-1.5">
-              <FileText className="size-3.5" />
-              Jours signes {CURRENT_YEAR}
-            </CardDescription>
-            <CardTitle className="text-xl">
-              {joursSignes}j
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-xs text-[#767676]">
-              {(joursSignes * 8).toFixed(0)}h equivalentes
-            </p>
-            {tjmMoyenPondere && (
-              <Tooltip>
-                <TooltipTrigger
-                  render={
-                    <p className="mt-1 text-xs font-medium cursor-default" style={{ color: "#0ACF83" }}>
-                      TJM moyen : <span className={isHidden ? "blur-sm select-none" : ""}>{tjmMoyenPondere.valeur} €/j</span>
-                    </p>
-                  }
-                />
-                <TooltipContent>
-                  Calcule sur {tjmMoyenPondere.nbDevis} devis signe{tjmMoyenPondere.nbDevis > 1 ? "s" : ""} — pondere par le nombre de jours
-                </TooltipContent>
-              </Tooltip>
-            )}
-            {joursRestantsInfo.nbDevisEnCours > 0 && (
-              joursRestantsInfo.jours < 0.05 ? (
-                <p className="mt-1 text-xs font-medium" style={{ color: "#0ACF83" }}>
-                  Tout est realise ✓
-                </p>
+            <div>
+              <CardTitle className="font-heading text-xl font-medium">Heures de travail</CardTitle>
+              {isFutureYear ? (
+                <CardDescription>Année à venir</CardDescription>
+              ) : level === "annee" ? (
+                <CardDescription>Par mois en {year}</CardDescription>
               ) : (
-                <>
-                  <p className="mt-1 text-xs font-medium" style={{ color: "#0ACF83" }}>
-                    Jours restants : {joursRestantsInfo.jours.toFixed(1)} j
-                  </p>
-                  <p className="text-[11px] text-[#767676]">
-                    soit {joursRestantsInfo.heures.toFixed(0)}h a facturer
-                  </p>
-                </>
-              )
+                <div className="flex flex-col gap-1">
+                  <div className="flex items-center gap-2">
+                    <Button variant="ghost" size="icon" className="size-8" aria-label="Période précédente" disabled={!avant} onClick={() => naviguer(-1)}>
+                      <ChevronLeft />
+                    </Button>
+                    <span aria-live="polite" className="min-w-0 text-sm text-muted-foreground">{libellePeriode}</span>
+                    <Button variant="ghost" size="icon" className="size-8" aria-label="Période suivante" disabled={!apres} onClick={() => naviguer(1)}>
+                      <ChevronRight />
+                    </Button>
+                  </div>
+                  <nav aria-label="Fil d'Ariane" className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
+                    {filAriane.map((c, i) => (
+                      <span key={`${c.label}-${i}`} className="flex items-center gap-1">
+                        {i > 0 && <span aria-hidden>›</span>}
+                        {c.aller ? (
+                          <button type="button" onClick={c.aller} className="rounded px-1 outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50">{c.label}</button>
+                        ) : (
+                          <span aria-current="page" className="px-1 text-foreground">{c.label}</span>
+                        )}
+                      </span>
+                    ))}
+                  </nav>
+                </div>
+              )}
+            </div>
+            {isCurrentYear && (
+              <CardAction>
+                <Segmented
+                  label="Vue des heures"
+                  value={level === "annee" || level === "mois" ? "mois" : level}
+                  onChange={(v) => {
+                    const aujourdhui = new Date();
+                    if (v === "jour") { setHDay(iso(aujourdhui)); setHWeek(iso(lundiDe(aujourdhui))); setLevel("jour"); }
+                    else if (v === "semaine") { setHWeek(iso(lundiDe(aujourdhui))); setLevel("semaine"); }
+                    else { setHMonth(aujourdhui.getMonth()); setLevel("mois"); }
+                  }}
+                  options={[
+                    { value: "jour", label: "Jour" },
+                    { value: "semaine", label: "Semaine" },
+                    { value: "mois", label: "Mois" },
+                  ]}
+                />
+              </CardAction>
             )}
+          </CardHeader>
+          <CardContent className="flex flex-col gap-4">
+            {isFutureYear ? (
+              <p className="text-sm text-muted-foreground">Pas encore d&apos;heures saisies : l&apos;année {year} n&apos;a pas commencé.</p>
+            ) : (<>
+            <p className="font-mono text-3xl font-medium tabular-nums">
+              {formatHeures(heuresAffichees)}
+              <small className="ml-2 font-sans text-base text-muted-foreground">
+                {level === "jour" ? "sur la journée" : level === "semaine" ? "sur la semaine" : level === "mois" ? "sur le mois" : `sur ${year}`}
+              </small>
+            </p>
+            {level === "annee" && moyenneMensuelle > 0 && (
+              <p className="-mt-2 text-sm text-muted-foreground">Moyenne {formatHeures(moyenneMensuelle)} par mois</p>
+            )}
+
+            <div className="h-72">
+              {level === "jour" ? (
+                dayByProject.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">Aucune heure ce jour-là.</p>
+                ) : (
+                  <ResponsiveContainer width="100%" height="100%">
+                    <PieChart>
+                      <Pie data={dayByProject} dataKey="value" nameKey="name" innerRadius="55%" outerRadius="90%" stroke="none">
+                        {dayByProject.map((d, i) => <Cell key={d.name} fill={`var(--chart-${(i % 5) + 1})`} />)}
+                      </Pie>
+                      <Tooltip formatter={(v) => formatHeures(Number(v))} contentStyle={{ background: "var(--popover)", border: "1px solid var(--border)", borderRadius: 8 }} />
+                    </PieChart>
+                  </ResponsiveContainer>
+                )
+              ) : (
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={heuresRows}>
+                    <CartesianGrid vertical={false} stroke="var(--border)" />
+                    <XAxis
+                      dataKey="label"
+                      axisLine={false}
+                      tickLine={false}
+                      tick={(p: unknown) => {
+                        const t = p as { x: number; y: number; index: number; payload: { value: string } };
+                        const ligne = heuresRows[t.index];
+                        const aujourd = Boolean(ligne?.today);
+                        const vide = !(Number(ligne?.total) > 0);
+                        return (
+                          <text x={t.x} y={t.y + 12} textAnchor="middle" fontSize={12} fontWeight={aujourd ? 700 : 400} opacity={vide ? 0.45 : 1} fill={aujourd ? "var(--foreground)" : "var(--muted-foreground)"}>
+                            {t.payload.value}
+                          </text>
+                        );
+                      }}
+                    />
+                    <YAxis domain={[0, echelleHeures.max]} ticks={echelleHeures.graduations} tickFormatter={(v) => `${v}h`} tick={{ fill: "var(--muted-foreground)", fontSize: 12 }} axisLine={false} tickLine={false} />
+                    <Tooltip shared={false} cursor={{ fill: "var(--secondary)" }} content={(props: unknown) => <TooltipHeures {...(props as TooltipHeuresProps)} />} />
+                    {level === "annee" && moyenneMensuelle > 0 && (
+                      <ReferenceLine
+                        y={moyenneMensuelle}
+                        stroke="var(--foreground)"
+                        strokeOpacity={0.35}
+                        strokeDasharray="4 4"
+                        label={{ value: `moy. ${formatHeures(moyenneMensuelle)}`, position: "insideTopRight", fill: "var(--foreground)", fontSize: 12 }}
+                      />
+                    )}
+                    {legendeHeures.map((nom, i) => (
+                      <Bar
+                        key={nom}
+                        dataKey={nom}
+                        stackId="heures"
+                        fill={couleurProjet(nom)}
+                        radius={i === legendeHeures.length - 1 ? 3 : 0}
+                        onClick={(d: unknown) => {
+                          const ligne = (d as { payload?: { key?: string; total?: number } }).payload;
+                          const key = ligne?.key;
+                          if (!key) return;
+                          if (level === "annee" && !(Number(ligne?.total) > 0)) return; // mois sans heures non cliquable
+                          if (level === "annee") { setHMonth(Number(key)); setLevel("mois"); }
+                          else if (level === "mois") { setHWeek(key); setLevel("semaine"); }
+                          else if (level === "semaine") { setHDay(key); setLevel("jour"); }
+                        }}
+                      >
+                        {i === legendeHeures.length - 1 && (
+                          <LabelList
+                            position="top"
+                            content={(props: unknown) => {
+                              const p = props as { x?: number; y?: number; width?: number; index?: number };
+                              const row = heuresRows[p.index ?? -1];
+                              if (!row || Number(row.total) <= 0) return null;
+                              return (
+                                <text x={(p.x ?? 0) + (p.width ?? 0) / 2} y={(p.y ?? 0) - 6} textAnchor="middle" fill="var(--foreground)" fontSize={12}>
+                                  {formatHeures(Number(row.total))}
+                                </text>
+                              );
+                            }}
+                          />
+                        )}
+                      </Bar>
+                    ))}
+                  </BarChart>
+                </ResponsiveContainer>
+              )}
+            </div>
+
+            <p className="text-center text-sm text-muted-foreground">
+              {level === "annee" && "Clique sur un mois pour voir le détail par semaine."}
+              {level === "mois" && "Clique sur une semaine pour voir le détail par jour."}
+              {level === "semaine" && "Clique sur un jour pour voir sa répartition."}
+              {level === "jour" && "Répartition par projet pour ce jour."}
+            </p>
+            {level !== "jour" && legendeHeures.length > 0 && (
+              <ul className="flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                {legendeHeures.map((nom) => (
+                  <li key={nom} className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm" style={{ background: couleurProjet(nom) }} aria-hidden />{nom}</li>
+                ))}
+              </ul>
+            )}
+</>)}
           </CardContent>
         </Card>
+
+        <div className="grid grid-cols-1 gap-4 desk:col-span-5 desk:grid-cols-2">
+          {/* Chiffre d'affaires vs objectif */}
+          <Card className="desk:col-span-2">
+            <CardHeader>
+              <div>
+                <CardTitle className="font-heading text-xl font-medium">Chiffre d&apos;affaire VS objectif</CardTitle>
+                <CardDescription>
+                  {caSeg === "annee"
+                    ? `Cumul annuel${year !== CURRENT_YEAR ? ` · ${year}` : ""}`
+                    : `${MOIS[caMonthIdx()]}${year !== CURRENT_YEAR ? ` ${year}` : ""}`}
+                </CardDescription>
+              </div>
+              <CardAction className="flex items-center gap-2">
+                <Segmented label="Échelle du CA" value={caSeg} onChange={setCaSeg} options={[{ value: "mois", label: "Mois" }, { value: "annee", label: "Année" }]} />
+                <Button variant="ghost" size="icon" aria-label="Voir le détail du chiffre d'affaire" onClick={() => setDialog("ca")}><Eye /></Button>
+              </CardAction>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-4">
+              <p className="font-mono text-3xl font-medium tabular-nums">{formatEuro(caTotal)}</p>
+              <div className="flex flex-col gap-2">
+                <div className="relative h-[26px]">
+                  <div className="flex h-full rounded-sm bg-background ring-1 ring-border">
+                    {segmentsCA.map((seg) =>
+                      seg.affiche > 0 ? (
+                        <div
+                          key={seg.label}
+                          className={cn("group/seg relative h-full first:rounded-l-sm last:rounded-r-sm", seg.className)}
+                          style={{ width: pctCA(seg.affiche), ...(seg.className === "" ? { background: "color-mix(in oklab, var(--chart-3) 45%, var(--card))" } : {}) }}
+                        >
+                          <div className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-2 hidden min-w-48 -translate-x-1/2 rounded-lg border border-border bg-popover px-3 py-2 text-xs text-popover-foreground shadow-md group-hover/seg:block">
+                            <div className="flex items-center justify-between gap-4 border-b border-border pb-1.5">
+                              <span className="text-muted-foreground">{seg.label}</span>
+                              <span className="font-mono tabular-nums">{formatEuro(seg.value, { decimales: true })}</span>
+                            </div>
+                            <ul className="mt-1.5 flex flex-col gap-1">
+                              {seg.detail.map((d) => (
+                                <li key={d.nom} className="flex items-center justify-between gap-4">
+                                  <span className="truncate">{d.nom}</span>
+                                  <span className="font-mono tabular-nums">{formatEuro(d.montant, { decimales: true })}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        </div>
+                      ) : null
+                    )}
+                    {caDepasse && <div className="h-full rounded-r-sm bg-warning" style={{ width: pctCA(caTotal - objectifPeriode) }} aria-hidden />}
+                  </div>
+                  {repereCA !== null && (
+                    <div
+                      className="absolute -inset-y-1 w-1 -translate-x-1/2 rounded-sm bg-foreground"
+                      style={{ left: pctCA(repereCA) }}
+                      role="img"
+                      aria-label={`Repère ${formatEuro(repereCA)}`}
+                    />
+                  )}
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                  <span className="text-muted-foreground">{objectifPeriode > 0 ? `Objectif ${formatEuro(objectifPeriode)}` : "Objectif non défini"}</span>
+                  {badgeCA && (
+                    <span className={cn("rounded-full px-3 py-1 text-xs font-medium", badgeCA.depasse ? "bg-warning/15 text-warning" : "bg-secondary text-foreground")}>
+                      {badgeCA.texte}
+                    </span>
+                  )}
+                </div>
+              </div>
+              <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                {segmentsCA.map((seg) => (
+                  <li key={seg.label} className="flex items-center gap-1.5">
+                    <span className={cn("size-2.5 rounded-sm", seg.className)} style={seg.className === "" ? { background: "color-mix(in oklab, var(--chart-3) 45%, var(--card))" } : undefined} aria-hidden />
+                    {seg.label}
+                  </li>
+                ))}
+                {caDepasse && (
+                  <li className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-warning" aria-hidden />Au-delà de l&apos;objectif</li>
+                )}
+              </ul>
+            </CardContent>
+          </Card>
+
+          {/* Solde Qonto : année en cours seulement */}
+          {isCurrentYear && (
+            <Card>
+              <CardHeader className="flex-row items-start justify-between gap-3">
+                <div>
+                  <CardTitle className="font-heading text-xl font-medium">Solde Qonto</CardTitle>
+                  <CardDescription>{soldeUpdatedAt ? `Mis à jour à ${new Date(soldeUpdatedAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}` : "Non synchronisé"}</CardDescription>
+                </div>
+                <div className="flex items-center gap-1">
+                  <Button variant="ghost" size="icon" aria-label="Voir le détail du solde" onClick={() => setDialog("solde")}><Eye /></Button>
+                  <Button variant="ghost" size="icon" aria-label="Synchroniser Qonto" disabled={syncing} onClick={async () => {
+                    setSyncing(true);
+                    try {
+                      const res = await fetch("/api/qonto/sync", { method: "POST" });
+                      const data = await res.json();
+                      if (!res.ok || !data.success) toast.error("Synchronisation impossible", { description: data?.error ?? "Erreur" });
+                      else { toast.success("Solde mis à jour"); fetchData(); }
+                    } catch { toast.error("Erreur réseau"); }
+                    finally { setSyncing(false); }
+                  }}><RefreshCw className={cn(syncing && "animate-spin")} /></Button>
+                  <Button variant="ghost" size="icon" aria-label="Ouvrir Qonto" onClick={() => router.push("/parametres/qonto")}><ExternalLink /></Button>
+                </div>
+              </CardHeader>
+              <CardContent>
+                <p className="font-mono text-3xl font-medium tabular-nums">{formatEuro(soldeCompte, { decimales: true })}</p>
+              </CardContent>
+            </Card>
+          )}
+
+        {/* Salaire mensuel net */}
+          <Card className={cn(!isCurrentYear && "desk:col-span-2")}>
+            <CardHeader>
+              <div>
+                <CardTitle className="font-heading text-xl font-medium">Salaire mensuel net</CardTitle>
+                <CardDescription>
+                  {caSeg === "mois"
+                    ? `${MOIS[caMonthIdx()]} ${year} · net du mois`
+                    : isCurrentYear ? `Projection ${year} · 12 mois` : `Moyenne sur l'année ${year}, définitive`}
+                </CardDescription>
+              </div>
+              <CardAction className="flex items-center gap-2">
+                <Segmented
+                  label="Salaire net : actuel ou prévisionnel"
+                  value={salaireTab}
+                  onChange={(v) => setSalaireTab(v)}
+                  options={[
+                    { value: "actuel", label: "Actuel" },
+                    { value: "previsionnel", label: "Prévisionnel" },
+                  ]}
+                />
+                <Button variant="ghost" size="icon" aria-label="Voir le détail du salaire" onClick={() => setDialog("salaire")}>
+                  <Eye />
+                </Button>
+              </CardAction>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-4">
+              <p className="font-mono text-3xl font-medium tabular-nums">
+                <Amount value={netAffiche} />
+                <small className="ml-2 font-sans text-base text-muted-foreground">/ mois</small>
+              </p>
+              <dl className="grid grid-cols-2 gap-4 border-t border-border pt-3 text-sm">
+                <div><dt className="text-muted-foreground">Écart vs objectif</dt><dd className={cn("font-mono tabular-nums", netObjectif !== null && netAffiche - netObjectif < 0 && "text-warning")}>{netObjectif === null ? "—" : `${formatEuro(netAffiche - netObjectif)} / mois`}</dd></div>
+                <div><dt className="text-muted-foreground">Objectif</dt><dd className="font-mono tabular-nums">{netObjectif === null ? "non défini" : <Amount value={netObjectif} />}</dd></div>
+              </dl>
+            </CardContent>
+          </Card>
+        </div>
       </div>
 
-      {/* ══════════ Section 3 — Graphique CA mensuel ══════════ */}
-      <Card>
-        <CardHeader>
-          <CardTitle>
-            CA mensuel {selectedYear === "all" ? "— All time" : selectedYear}
-          </CardTitle>
-          <CardDescription>
-            {isCurrentYear
-              ? "Objectif vs CA reellement paye par mois"
-              : "CA paye par mois"}
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <CaMensuelChart data={chartData} />
-        </CardContent>
-      </Card>
+      <SemaineCalendrierCard />
 
-      {/* ══════════ Section 4 — Donuts côte à côte ══════════ */}
-      <div className="grid gap-6 lg:grid-cols-2">
-        {/* Donut CA */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Repartition CA par projet</CardTitle>
-            <CardAction>
-              <Select value={donutCAYear} onValueChange={(v) => { if (v) setDonutCAYear(v); }}>
-                <SelectTrigger size="sm" className="w-28">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {YEAR_OPTIONS.map((y) => (
-                    <SelectItem key={y} value={y}>
-                      {y === "all" ? "All time" : y}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </CardAction>
-          </CardHeader>
-          <CardContent>
-            <RepartitionCAChart data={donutCAData} />
-          </CardContent>
-        </Card>
+      <SidePanel open={panel === "heures"} onOpenChange={(o) => setPanel(o ? "heures" : null)} title="Ajouter des heures" description="Une session de travail sur un projet.">
+        <AddHeuresForm projets={projetOptions} onSaved={() => { setPanel(null); fetchData(); }} />
+      </SidePanel>
 
-        {/* Donut heures */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Repartition heures par projet</CardTitle>
-            <CardAction>
-              <Select value={donutHeuresYear} onValueChange={(v) => { if (v) setDonutHeuresYear(v); }}>
-                <SelectTrigger size="sm" className="w-28">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {YEAR_OPTIONS.map((y) => (
-                    <SelectItem key={y} value={y}>
-                      {y === "all" ? "All time" : y}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </CardAction>
-          </CardHeader>
-          <CardContent>
-            <RepartitionHeuresChart data={donutHeuresData} />
-          </CardContent>
-        </Card>
-      </div>
+      <SidePanel open={panel === "devis"} onOpenChange={(o) => setPanel(o ? "devis" : null)} title="Nouveau devis" description="Renseigne le projet, le volume et le TJM.">
+        <CreateDevisForm projets={projetOptions} onSaved={() => { setPanel(null); fetchData(); }} />
+      </SidePanel>
 
-      {/* ══════════ Section 5 — Courbe evolution heures ══════════ */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Evolution des heures</CardTitle>
-          <CardAction>
-            <Select value={evoGranularity} onValueChange={(v) => { if (v) setEvoGranularity(v); }}>
-              <SelectTrigger size="sm" className="w-32">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="month">Par mois</SelectItem>
-                <SelectItem value="week">Par semaine</SelectItem>
-              </SelectContent>
-            </Select>
-          </CardAction>
-        </CardHeader>
-        <CardContent>
-          <EvolutionHeuresChart data={evolutionData} />
-        </CardContent>
-      </Card>
+      <DetailDialog
+        open={dialog === "urssaf"}
+        onOpenChange={(o) => setDialog(o ? "urssaf" : null)}
+        title="Simuler mon URSSAF"
+        description="Entre un montant encaissé, je décompose."
+      >
+        <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="sim-montant">Montant encaissé (€)</Label>
+            <Input id="sim-montant" type="number" inputMode="decimal" min={0} step="0.01" value={montantUrssaf} onChange={(e) => setMontantUrssaf(e.target.value)} />
+          </div>
+          <dl className="flex flex-col gap-2 rounded-xl border border-border p-4 text-sm">
+            <div className="flex justify-between"><dt className="text-muted-foreground">URSSAF ({(tauxUrssaf * 100).toFixed(1)} %)</dt><dd className="tabular-nums">−{mm(montantSimule * tauxUrssaf)}</dd></div>
+            <div className="flex justify-between"><dt className="text-muted-foreground">Impôts ({(tauxImpots * 100).toFixed(1)} %)</dt><dd className="tabular-nums">−{mm(montantSimule * tauxImpots)}</dd></div>
+            <div className="flex justify-between font-medium"><dt>Net</dt><dd className="tabular-nums">{mm(montantSimule * coef)}</dd></div>
+          </dl>
+        </div>
+      </DetailDialog>
+
+      <DetailDialog
+        open={dialog === "salaire"}
+        onOpenChange={(o) => setDialog(o ? "salaire" : null)}
+        title="Salaire mensuel net"
+        description={isCurrentYear ? "Projection sur l'année, nette d'URSSAF et de frais." : `Moyenne mensuelle sur l'année ${year}, définitive.`}
+      >
+        {isCurrentYear ? (
+          <div className="overflow-hidden rounded-xl border border-border text-sm">
+            <table className="w-full">
+              <thead className="bg-secondary text-left text-muted-foreground">
+                <tr><th className="px-3 py-2 font-normal">Sur l&apos;année {year}</th><th className="px-3 py-2 text-right font-normal">Hors prév.</th><th className="px-3 py-2 text-right font-normal">Avec prév.</th></tr>
+              </thead>
+              <tbody className="tabular-nums">
+                <tr className="border-t border-border"><td className="px-3 py-2">CA de l&apos;année</td><td className="px-3 py-2 text-right">{mm(caAnnee)}</td><td className="px-3 py-2 text-right">{mm(caAnnee + prevu)}</td></tr>
+                <tr className="border-t border-border"><td className="px-3 py-2">URSSAF ({(tauxUrssaf * 100).toFixed(1)} %)</td><td className="px-3 py-2 text-right text-destructive">−{mm(caAnnee * tauxUrssaf)}</td><td className="px-3 py-2 text-right text-destructive">−{mm((caAnnee + prevu) * tauxUrssaf)}</td></tr>
+                <tr className="border-t border-border"><td className="px-3 py-2">Frais (12 mois)</td><td className="px-3 py-2 text-right text-destructive">−{mm(fraisMensuels * 12)}</td><td className="px-3 py-2 text-right text-destructive">−{mm(fraisMensuels * 12)}</td></tr>
+                <tr className="border-t border-border font-medium"><td className="px-3 py-2">Net par mois</td><td className="px-3 py-2 text-right">{mm(netHorsPrev)}</td><td className="px-3 py-2 text-right">{mm(netAvecPrev)}</td></tr>
+                <tr className="border-t border-border text-muted-foreground"><td className="px-3 py-2">Objectif</td><td colSpan={2} className="px-3 py-2 text-right">{netObjectif === null ? "non défini" : `${mm(netObjectif)} / mois`}</td></tr>
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <dl className="flex flex-col gap-2 text-sm">
+            <div className="flex justify-between"><dt className="text-muted-foreground">CA de l&apos;année</dt><dd className="tabular-nums">{mm(caAnnee)}</dd></div>
+            <div className="flex justify-between"><dt className="text-muted-foreground">Salaire net {caSeg === "mois" ? "du mois" : "moyen par mois"}</dt><dd className="tabular-nums">{mm(netPeriode)}</dd></div>
+            <div className="flex justify-between font-medium"><dt>Net équivalent à l&apos;objectif</dt><dd className="tabular-nums">{netObjectif === null ? "non défini" : mm(netObjectif)}</dd></div>
+            <div className="flex justify-between"><dt className="text-muted-foreground">Écart</dt><dd className="tabular-nums">{netObjectif === null ? "—" : `${formatEuro(netPeriode - netObjectif, { decimales: true })} / mois`}</dd></div>
+          </dl>
+        )}
+      </DetailDialog>
+
+      <DetailDialog open={dialog === "ca"} onOpenChange={(o) => setDialog(o ? "ca" : null)} title="Chiffre d'affaire VS objectif" description={caSeg === "annee" ? `Cumul annuel ${year}` : `${MOIS[caMonthIdx()]} ${year}`}>
+        <dl className="flex flex-col gap-2 text-sm">
+          <div className="flex justify-between"><dt className="text-muted-foreground">CA payé</dt><dd className="tabular-nums">{mm(caPaye)}</dd></div>
+          <div className="flex justify-between"><dt className="text-muted-foreground">Facturé</dt><dd className="tabular-nums">{mm(caAttente)}</dd></div>
+          <div className="flex justify-between"><dt className="text-muted-foreground">Signé</dt><dd className="tabular-nums">{mm(caSigne)}</dd></div>
+          <div className="flex justify-between"><dt className="text-muted-foreground">Prévisionnel</dt><dd className="tabular-nums">{mm(previsionnel)}</dd></div>
+          <div className="flex justify-between border-t border-border pt-2 font-medium"><dt>Objectif</dt><dd className="tabular-nums">{objectifPeriode > 0 ? mm(objectifPeriode) : "non défini"}</dd></div>
+        </dl>
+      </DetailDialog>
+
+      <DetailDialog open={dialog === "solde"} onOpenChange={(o) => setDialog(o ? "solde" : null)} title="Solde Qonto" description="Ce qui reste une fois les provisions mises de côté.">
+        <dl className="flex flex-col gap-2 text-sm">
+          <div className="flex justify-between"><dt className="text-muted-foreground">Solde du compte</dt><dd className="tabular-nums">{mm(soldeCompte)}</dd></div>
+          <div className="flex justify-between"><dt className="text-muted-foreground">Provisions</dt><dd className="tabular-nums text-destructive">−{mm(totalProvisions)}</dd></div>
+          <div className="flex justify-between border-t border-border pt-2 font-medium"><dt>Solde disponible</dt><dd className="tabular-nums">{mm(soldeDisponible)}</dd></div>
+        </dl>
+      </DetailDialog>
+    </>
+  );
+}
+
+interface TooltipHeuresProps {
+  active?: boolean;
+  label?: string;
+  payload?: { dataKey?: string | number; name?: string; value?: number | string; color?: string; fill?: string }[];
+}
+
+/** Tooltip des heures : seules les catégories non nulles de la colonne survolée sont listées. */
+function TooltipHeures({ active, label, payload }: TooltipHeuresProps) {
+  if (!active || !payload) return null;
+  const lignes = payload.filter((p) => Number(p.value ?? 0) > 0);
+  if (lignes.length === 0) return null;
+  return (
+    <div className="rounded-lg border border-border bg-popover px-3 py-2 text-sm text-popover-foreground shadow-md">
+      {label && <p className="mb-1 font-medium">{label}</p>}
+      <ul className="flex flex-col gap-1">
+        {lignes.map((p) => (
+          <li key={String(p.dataKey)} className="flex items-center justify-between gap-4">
+            <span className="flex items-center gap-2 text-muted-foreground">
+              <i className="size-2 rounded-full" style={{ background: p.color ?? p.fill }} aria-hidden />
+              {p.name ?? String(p.dataKey)}
+            </span>
+            <span className="tabular-nums text-foreground">{formatHeures(Number(p.value))}</span>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

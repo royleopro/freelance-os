@@ -59,13 +59,13 @@ function KanbanColumn({
   return (
     <div
       ref={setNodeRef}
-      className={`flex flex-col gap-3 p-4 bg-[#0A0A0A] rounded-lg flex-1 min-h-[600px] transition-colors ${
-        isOver ? "bg-[#1A1A1A] ring-2 ring-[#0ACF83]" : ""
+      className={`flex flex-col gap-3 p-4 bg-[var(--background)] rounded-lg flex-1 min-h-[600px] transition-colors ${
+        isOver ? "bg-[var(--card)] ring-2 ring-[var(--brand-accent)]" : ""
       }`}
     >
       <div className="flex items-center justify-between">
-        <h3 className="font-semibold text-white">{titre}</h3>
-        <span className="text-xs bg-[rgba(255,255,255,0.06)] px-2 py-1 rounded">
+        <h3 className="font-semibold text-foreground">{titre}</h3>
+        <span className="text-xs bg-[var(--border)] px-2 py-1 rounded">
           {taches.length}
         </span>
       </div>
@@ -118,7 +118,7 @@ function SortableTaskCard({
       <div
         {...attributes}
         {...listeners}
-        className="flex-shrink-0 p-1 cursor-grab active:cursor-grabbing hover:bg-[rgba(255,255,255,0.06)] rounded transition-colors"
+        className="flex-shrink-0 p-1 cursor-grab active:cursor-grabbing hover:bg-[var(--border)] rounded transition-colors"
         title="Glisser pour déplacer"
       >
         <GripVertical className="w-4 h-4 text-gray-500 hover:text-gray-300" />

@@ -22,7 +22,7 @@ import {
 } from "@/components/ui/tooltip";
 
 const PROJECT_PALETTE = [
-  "#0ACF83", "#0891B2", "#06B6D4", "#10B981", "#34D399", "#6EE7B7", "#A78BFA",
+  "var(--brand-accent)", "cyan-600", "cyan-400", "emerald-500", "emerald-400", "emerald-300", "violet-400",
 ];
 
 const JOURS = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
@@ -81,7 +81,7 @@ function DayTick(props: any) {
       x={x}
       y={y + 14}
       textAnchor="middle"
-      fill={isToday ? "#ffffff" : "#767676"}
+      fill={isToday ? "white" : "var(--muted-foreground)"}
       fontSize={11}
       fontWeight={isToday ? 600 : 400}
     >
@@ -102,7 +102,7 @@ function renderTotalLabel(props: any) {
       x={x + w / 2}
       y={y - 8}
       textAnchor="middle"
-      fill="#767676"
+      fill="var(--muted-foreground)"
       fontSize={11}
     >
       {formatHeures(v)}
@@ -127,8 +127,8 @@ function CustomTooltip({
   return (
     <div
       style={{
-        background: "#1A1A1A",
-        border: "1px solid #2A2A2A",
+        background: "var(--card)",
+        border: "1px solid var(--muted-foreground)",
         borderRadius: 6,
         padding: 8,
         fontSize: 12,
@@ -141,12 +141,12 @@ function CustomTooltip({
               width: 8,
               height: 8,
               borderRadius: "50%",
-              backgroundColor: colorMap[item.dataKey] || "#999",
+              backgroundColor: colorMap[item.dataKey] || "var(--muted-foreground)",
               flexShrink: 0,
             }}
           />
-          <span style={{ color: "#999", fontSize: 12 }}>{item.dataKey}</span>
-          <span style={{ color: colorMap[item.dataKey] || "#fff", fontSize: 12, fontWeight: 500, marginLeft: "auto" }}>
+          <span style={{ color: "var(--muted-foreground)", fontSize: 12 }}>{item.dataKey}</span>
+          <span style={{ color: colorMap[item.dataKey] || "white", fontSize: 12, fontWeight: 500, marginLeft: "auto" }}>
             {formatHeures(item.value)}
           </span>
         </div>
@@ -199,7 +199,14 @@ export function SemaineChart() {
   }, [monday, sunday]);
 
   useEffect(() => {
-    fetchWeekSessions();
+    // Chargement hors du corps synchrone de l'effet
+    let active = true;
+    queueMicrotask(() => {
+      if (active) fetchWeekSessions();
+    });
+    return () => {
+      active = false;
+    };
   }, [fetchWeekSessions]);
 
   const { data, projectNames, colorMap, todayJour } = useMemo(() => {
@@ -287,32 +294,32 @@ export function SemaineChart() {
   return (
     <div
       style={{
-        background: "#0F0F0F",
-        border: "1px solid rgba(255,255,255,0.06)",
+        background: "var(--brand-surface-hover)",
+        border: "1px solid var(--border)",
         borderRadius: 12,
         padding: 20,
       }}
     >
       {/* Header */}
       <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2 text-sm font-medium text-white">
+        <div className="flex items-center gap-2 text-sm font-medium text-foreground">
           <BarChart3 className="size-4" />
           Semaine en cours
         </div>
         <div className="flex items-center gap-1">
           <button
             onClick={() => setWeekOffset((o) => o - 1)}
-            className="rounded-md p-1 text-[#767676] hover:bg-[rgba(255,255,255,0.06)] hover:text-white transition-colors"
+            className="rounded-md p-1 text-[var(--muted-foreground)] hover:bg-[var(--border)] hover:text-foreground transition-colors"
           >
             <ChevronLeft className="size-4" />
           </button>
-          <span className="text-xs font-medium text-[#999] min-w-[120px] text-center select-none">
+          <span className="text-xs font-medium text-[var(--muted-foreground)] min-w-[120px] text-center select-none">
             {weekLabel(monday)}
           </span>
           <button
             onClick={() => setWeekOffset((o) => o + 1)}
             disabled={isCurrentWeek}
-            className="rounded-md p-1 text-[#767676] hover:bg-[rgba(255,255,255,0.06)] hover:text-white transition-colors disabled:opacity-25 disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:hover:text-[#767676]"
+            className="rounded-md p-1 text-[var(--muted-foreground)] hover:bg-[var(--border)] hover:text-foreground transition-colors disabled:opacity-25 disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:hover:text-[var(--muted-foreground)]"
           >
             <ChevronRight className="size-4" />
           </button>
@@ -321,27 +328,27 @@ export function SemaineChart() {
 
       {/* Total */}
       <div className="mt-3">
-        <p className="text-xs text-[#767676]">Total</p>
-        <p className="text-2xl font-bold text-white">{loading ? "…" : formatHeures(totalSemaine)}</p>
+        <p className="text-xs text-[var(--muted-foreground)]">Total</p>
+        <p className="text-2xl font-bold text-foreground">{loading ? "…" : formatHeures(totalSemaine)}</p>
         {!loading && valeurTemps > 0 && (
           <div className="flex items-center gap-1.5">
-            <p className="text-sm" style={{ color: "#0ACF83" }}>
+            <p className="text-sm" style={{ color: "var(--brand-accent)" }}>
               Valeur temps : <Amount value={Math.round(valeurTemps)} />
             </p>
             <UITooltip>
               <TooltipTrigger
                 render={
-                  <button className="text-[#767676] hover:text-[#0ACF83] transition">
+                  <button className="text-[var(--muted-foreground)] hover:text-[var(--brand-accent)] transition">
                     <Info className="size-3.5" />
                   </button>
                 }
               />
               <TooltipContent
                 side="right"
-                className="max-w-xs !bg-[#1A1A1A] !text-white border border-[#2A2A2A] !px-3 !py-2"
+                className="max-w-xs !bg-[var(--card)] !text-foreground border border-[var(--muted-foreground)] !px-3 !py-2"
               >
                 <div className="space-y-1 min-w-[180px]">
-                  <p className="text-[11px] font-medium text-[#767676] mb-1.5">
+                  <p className="text-[11px] font-medium text-[var(--muted-foreground)] mb-1.5">
                     Détail par projet
                   </p>
                   {valeurTempsBreakdown.list.map((p) => (
@@ -349,11 +356,11 @@ export function SemaineChart() {
                       key={p.nom}
                       className="flex items-center justify-between gap-3 text-xs"
                     >
-                      <span className="text-white">{p.nom}</span>
+                      <span className="text-foreground">{p.nom}</span>
                       <Amount
                         value={Math.round(p.valeur)}
                         className="font-medium"
-                        style={{ color: "#0ACF83" }}
+                        style={{ color: "var(--brand-accent)" }}
                       />
                     </div>
                   ))}
@@ -368,7 +375,7 @@ export function SemaineChart() {
       <div style={{ width: "100%", height: 180 }} className="mt-2">
         {loading ? (
           <div className="flex h-full items-center justify-center">
-            <p className="text-sm text-[#767676]">Chargement…</p>
+            <p className="text-sm text-[var(--muted-foreground)]">Chargement…</p>
           </div>
         ) : hasData ? (
           <ResponsiveContainer width="100%" height="100%">
@@ -389,7 +396,7 @@ export function SemaineChart() {
               <Tooltip content={<CustomTooltip colorMap={colorMap} />} cursor={false} />
 
               {todayJour && (
-                <ReferenceArea x1={todayJour} x2={todayJour} fill="#1A1A1A" fillOpacity={0.5} />
+                <ReferenceArea x1={todayJour} x2={todayJour} fill="var(--card)" fillOpacity={0.5} />
               )}
 
               {projectNames.map((name, pi) => (
@@ -406,7 +413,7 @@ export function SemaineChart() {
           </ResponsiveContainer>
         ) : (
           <div className="flex h-full items-center justify-center">
-            <p className="text-sm text-[#767676]">Aucune heure cette semaine</p>
+            <p className="text-sm text-[var(--muted-foreground)]">Aucune heure cette semaine</p>
           </div>
         )}
       </div>
@@ -415,7 +422,7 @@ export function SemaineChart() {
       {hasData && (
         <div className="flex flex-wrap mt-3" style={{ gap: 12 }}>
           {projectNames.map((name) => (
-            <div key={name} className="flex items-center gap-1.5" style={{ fontSize: 11, color: "#767676" }}>
+            <div key={name} className="flex items-center gap-1.5" style={{ fontSize: 11, color: "var(--muted-foreground)" }}>
               <span
                 style={{
                   width: 8,

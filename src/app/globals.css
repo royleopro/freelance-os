@@ -2,136 +2,247 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-@custom-variant dark (&:is(.dark *));
+/* Thème suivi du système : « dark: » s'applique quand le système est en sombre. */
+@custom-variant dark (@media (prefers-color-scheme: dark));
+
+/* ============================================================
+   Refonte — tokens (lot 1)
+   Source : maquettes/dashboard.html (primitives -> tokens sémantiques).
+   Dark par défaut. Aucune couleur en dur dans les composants :
+   tout passe par ces variables (bg-card, text-muted-foreground…).
+   ============================================================ */
 
 @theme inline {
+  /* Polices */
+  --font-sans: var(--font-work-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-heading: Satoshi, ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+
+  /* Couleurs sémantiques */
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-sans);
-  --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-satoshi);
-  --color-sidebar-ring: var(--sidebar-ring);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar: var(--sidebar);
-  --color-chart-5: var(--chart-5);
-  --color-chart-4: var(--chart-4);
-  --color-chart-3: var(--chart-3);
-  --color-chart-2: var(--chart-2);
-  --color-chart-1: var(--chart-1);
-  --color-ring: var(--ring);
-  --color-input: var(--input);
-  --color-border: var(--border);
-  --color-destructive: var(--destructive);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-accent: var(--accent);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-muted: var(--muted);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-secondary: var(--secondary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-primary: var(--primary);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-popover: var(--popover);
-  --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
-  --color-brand-accent: var(--brand-accent);
-  --color-brand-accent-hover: var(--brand-accent-hover);
-  --color-brand-surface: var(--brand-surface);
-  --color-brand-surface-hover: var(--brand-surface-hover);
-  --color-brand-muted: var(--brand-muted);
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary-hover: var(--secondary-hover);
+  --color-primary-hover: var(--primary-hover);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-glow: var(--glow);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-priority-low: var(--priority-low);
+  --color-priority-low-foreground: var(--priority-low-foreground);
+  --color-priority-medium: var(--priority-medium);
+  --color-priority-medium-foreground: var(--priority-medium-foreground);
+  --color-priority-high: var(--priority-high);
+  --color-priority-high-foreground: var(--priority-high-foreground);
+
+  /* Alias legacy : les pages pas encore refondues utilisent encore ces noms */
+  --color-brand-accent: var(--primary);
+  --color-brand-muted: var(--muted-foreground);
+  --color-brand-surface: var(--card);
+  --color-brand-surface-hover: var(--secondary);
+
+  /* Rayons (échelle de la maquette) */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+  --radius-full: 9999px;
+
+  /* Ombres (échelle de la maquette) */
+  --shadow-xs: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  --shadow-sm: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+  --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+  --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+
+  /* Breakpoint de navigation : au-dessus = sidebar, en dessous = barre du bas.
+     Utiliser desk: (>= 861px) et max-desk: (<= 860px). */
+  --breakpoint-desk: 861px;
 }
 
+/* ---------- Primitives (oklch, issues de la maquette) ---------- */
 :root {
-  /* Brand palette — leoroy.fr */
-  --brand-bg: #0A0A0A;
-  --brand-surface: #1A1A1A;
-  --brand-surface-hover: #0F0F0F;
-  --brand-accent: #0ACF83;
-  --brand-accent-hover: #08b872;
-  --brand-text: #FFFFFF;
-  --brand-muted: #767676;
-  --brand-border: rgba(255,255,255,0.06);
+  --amber-400: oklch(82.8% 0.189 84.429);
+  --amber-600: oklch(66.6% 0.179 58.318);
+  --amber-700: oklch(55.5% 0.163 48.998);
+  --amber-950: oklch(27.9% 0.077 45.635);
+  --blue-400: oklch(70.7% 0.165 254.624);
+  --blue-500: oklch(62.3% 0.214 259.815);
+  --blue-600: oklch(54.6% 0.245 262.881);
+  --brand-100: #dcffe2;
+  --brand-200: #b9fcc4;
+  --brand-400: #7afb8d;
+  --brand-500: #5cfa75;
+  --brand-600: #35c951;
+  --brand-800: #237637;
+  --brand-900: #1c4b29;
+  --neutral-50: oklch(98.5% 0 0);
+  --neutral-100: oklch(97% 0 0);
+  --neutral-200: oklch(92.2% 0 0);
+  --neutral-300: oklch(87% 0 0);
+  --neutral-400: oklch(70.8% 0 0);
+  --neutral-600: oklch(43.9% 0 0);
+  --neutral-700: oklch(37.1% 0 0);
+  --neutral-800: oklch(26.9% 0 0);
+  --neutral-900: oklch(20.5% 0 0);
+  --neutral-950: oklch(14.5% 0 0);
+  --orange-200: oklch(90.1% 0.076 70.697);
+  --orange-800: oklch(47% 0.157 37.304);
+  --red-200: oklch(88.5% 0.062 18.334);
+  --red-400: oklch(70.4% 0.191 22.216);
+  --red-800: oklch(44.4% 0.177 26.899);
+  --slate-700: oklch(37.2% 0.044 257.287);
+  --slate-950: oklch(12.9% 0.042 264.695);
+  --teal-400: oklch(77.7% 0.152 181.912);
+  --teal-950: oklch(27.7% 0.046 192.524);
+  --violet-400: oklch(70.2% 0.183 293.541);
 
-  /* Shadcn semantic tokens mapped to brand */
-  --background: #0A0A0A;
-  --foreground: #FFFFFF;
-  --card: #1A1A1A;
-  --card-foreground: #FFFFFF;
-  --popover: #1A1A1A;
-  --popover-foreground: #FFFFFF;
-  --primary: #0ACF83;
-  --primary-foreground: #0A0A0A;
-  --secondary: transparent;
-  --secondary-foreground: #FFFFFF;
-  --muted: #1A1A1A;
-  --muted-foreground: #767676;
-  --accent: #0ACF83;
-  --accent-foreground: #0A0A0A;
-  --destructive: #ef4444;
-  --border: rgba(255,255,255,0.06);
-  --input: rgba(255,255,255,0.08);
-  --ring: #0ACF83;
-  --chart-1: #0ACF83;
-  --chart-2: #1A1A1A;
-  --chart-3: rgba(10,207,131,0.5);
-  --chart-4: #767676;
-  --chart-5: #0F0F0F;
+  /* ---------- Tokens sémantiques (dark par défaut) ---------- */
+  --background: var(--neutral-950);
+  --foreground: var(--neutral-100);
+  --card: var(--neutral-900);
+  --card-foreground: var(--neutral-50);
+  --popover: var(--neutral-900);
+  --popover-foreground: var(--neutral-50);
+  --primary: var(--brand-500);
+  --primary-foreground: var(--brand-900);
+  --secondary: var(--neutral-800);
+  --secondary-foreground: var(--neutral-50);
+  --muted: var(--neutral-800);
+  --muted-foreground: var(--neutral-400);
+  --accent: var(--brand-900);
+  --accent-foreground: var(--brand-100);
+  --destructive: var(--red-400);
+  --destructive-foreground: var(--slate-950);
+  --border: var(--neutral-700);
+  --input: var(--neutral-600);
+  --ring: var(--brand-400);
+  --glow: var(--blue-500);
+  --chart-1: var(--brand-500);
+  --chart-2: var(--blue-400);
+  --chart-3: var(--violet-400);
+  --chart-4: var(--amber-400);
+  --chart-5: var(--red-400);
+  --sidebar: var(--neutral-900);
+  --sidebar-foreground: var(--neutral-50);
+  --sidebar-primary: var(--brand-500);
+  --sidebar-primary-foreground: var(--brand-900);
+  --sidebar-accent: var(--brand-900);
+  --sidebar-accent-foreground: var(--brand-100);
+  --sidebar-border: var(--slate-700);
+  --sidebar-ring: var(--brand-400);
+  --success: var(--teal-400);
+  --success-foreground: var(--teal-950);
+  --warning: var(--amber-400);
+  --warning-foreground: var(--amber-950);
+  --priority-low: var(--brand-800);
+  --priority-low-foreground: var(--brand-200);
+  --priority-medium: var(--orange-800);
+  --priority-medium-foreground: var(--orange-200);
+  --priority-high: var(--red-800);
+  --priority-high-foreground: var(--red-200);
+  --secondary-hover: var(--neutral-700);
+  --secondary-active: var(--neutral-900);
+  --primary-hover: var(--brand-400);
+  --primary-active: var(--brand-600);
+
+  /* Rayon de base (shadcn) */
   --radius: 0.75rem;
-  --sidebar: #0A0A0A;
-  --sidebar-foreground: #FFFFFF;
-  --sidebar-primary: #0ACF83;
-  --sidebar-primary-foreground: #0A0A0A;
-  --sidebar-accent: rgba(10,207,131,0.1);
-  --sidebar-accent-foreground: #0ACF83;
-  --sidebar-border: rgba(255,255,255,0.06);
-  --sidebar-ring: #0ACF83;
+
+  /* Alias legacy (pages pas encore refondues) */
+  --brand-accent: var(--primary);
+  --brand-accent-hover: var(--primary-hover);
+  --brand-muted: var(--muted-foreground);
+  --brand-surface: var(--card);
+  --brand-surface-hover: var(--secondary);
+  --brand-bg: var(--background);
+  --brand-border: var(--border);
+  --brand-text: var(--foreground);
+
+  color-scheme: dark;
 }
 
-/* Dark mode uses the same values (dark-only app) */
-.dark {
-  --background: #0A0A0A;
-  --foreground: #FFFFFF;
-  --card: #1A1A1A;
-  --card-foreground: #FFFFFF;
-  --popover: #1A1A1A;
-  --popover-foreground: #FFFFFF;
-  --primary: #0ACF83;
-  --primary-foreground: #0A0A0A;
-  --secondary: transparent;
-  --secondary-foreground: #FFFFFF;
-  --muted: #1A1A1A;
-  --muted-foreground: #767676;
-  --accent: #0ACF83;
-  --accent-foreground: #0A0A0A;
-  --destructive: #ef4444;
-  --border: rgba(255,255,255,0.06);
-  --input: rgba(255,255,255,0.08);
-  --ring: #0ACF83;
-  --chart-1: #0ACF83;
-  --chart-2: #1A1A1A;
-  --chart-3: rgba(10,207,131,0.5);
-  --chart-4: #767676;
-  --chart-5: #0F0F0F;
-  --sidebar: #0A0A0A;
-  --sidebar-foreground: #FFFFFF;
-  --sidebar-primary: #0ACF83;
-  --sidebar-primary-foreground: #0A0A0A;
-  --sidebar-accent: rgba(10,207,131,0.1);
-  --sidebar-accent-foreground: #0ACF83;
-  --sidebar-border: rgba(255,255,255,0.06);
-  --sidebar-ring: #0ACF83;
+/* ---------- Thème clair : suit prefers-color-scheme: light ---------- */
+@media (prefers-color-scheme: light) {
+  :root {
+    --background: oklch(98.5% 0 0);
+    --foreground: var(--neutral-900);
+    --card: oklch(100% 0 0);
+    --card-foreground: var(--neutral-900);
+    --popover: oklch(100% 0 0);
+    --popover-foreground: var(--neutral-900);
+    --primary: var(--brand-800);
+    --primary-foreground: oklch(100% 0 0);
+    --primary-hover: var(--brand-900);
+    --primary-active: var(--brand-900);
+    --secondary: var(--neutral-100);
+    --secondary-foreground: var(--neutral-900);
+    --secondary-hover: var(--neutral-200);
+    --secondary-active: var(--neutral-300);
+    --muted: var(--neutral-100);
+    --muted-foreground: var(--neutral-600);
+    --accent: var(--brand-100);
+    --accent-foreground: var(--brand-900);
+    --destructive: var(--red-800);
+    --destructive-foreground: oklch(100% 0 0);
+    --border: var(--neutral-200);
+    --input: var(--neutral-300);
+    --ring: var(--brand-600);
+    --glow: var(--blue-600);
+    --chart-1: var(--brand-600);
+    --chart-2: var(--blue-600);
+    --chart-3: var(--violet-400);
+    --chart-4: var(--amber-600);
+    --chart-5: var(--red-800);
+    --sidebar: var(--neutral-50);
+    --sidebar-foreground: var(--neutral-900);
+    --sidebar-primary: var(--brand-800);
+    --sidebar-primary-foreground: oklch(100% 0 0);
+    --sidebar-accent: var(--brand-100);
+    --sidebar-accent-foreground: var(--brand-900);
+    --sidebar-border: var(--neutral-200);
+    --sidebar-ring: var(--brand-600);
+    --success: oklch(50% 0.12 181.9);
+    --success-foreground: oklch(100% 0 0);
+    --warning: var(--amber-700);
+    --warning-foreground: oklch(100% 0 0);
+    --priority-low: var(--brand-100);
+    --priority-low-foreground: var(--brand-900);
+    --priority-medium: var(--orange-200);
+    --priority-medium-foreground: var(--orange-800);
+    --priority-high: var(--red-200);
+    --priority-high-foreground: var(--red-800);
+    color-scheme: light;
+  }
 }
 
 @layer base {
@@ -143,5 +254,86 @@
   }
   html {
     @apply font-sans;
+  }
+}
+
+/* Statuts (utilisés par les pages legacy) : variantes via tokens, plus de couleur en dur */
+@layer components {
+  .status-success {
+    @apply bg-success/20 text-success border-success/30;
+  }
+  .status-error {
+    @apply bg-destructive/20 text-destructive border-destructive/30;
+  }
+  .status-warning {
+    @apply bg-warning/20 text-warning border-warning/30;
+  }
+  .status-info {
+    @apply bg-chart-2/20 text-chart-2 border-chart-2/30;
+  }
+}
+
+/* ===== Tableaux en cartes (≤ 860 px) : une carte par ligne, libellés depuis data-label ===== */
+@media (max-width: 860px) {
+  .table-cards table {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    border: 0;
+  }
+  .table-cards thead {
+    display: none;
+  }
+  .table-cards tbody {
+    display: flex;
+    flex-direction: column;
+    gap: 0.625rem;
+  }
+  .table-cards tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 0.625rem 0.875rem;
+    align-items: start;
+    padding: 0.875rem;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xl);
+  }
+  .table-cards td {
+    display: block;
+    min-width: 0;
+    padding: 0 !important;
+    border: 0 !important;
+    text-align: left !important;
+    overflow-wrap: anywhere;
+  }
+  .table-cards td:first-child {
+    grid-column: 1 / -1;
+  }
+  .table-cards td[data-label]:not([data-label=""])::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 0.125rem;
+    font-size: 0.75rem;
+    line-height: 1rem;
+    color: var(--muted-foreground);
+  }
+}
+
+/* Effet verre (maquettes) : cards et sidebar. Valeurs issues de docs/refonte/maquettes/dashboard.html */
+@layer components {
+  .glass-card {
+    background: color-mix(in oklab, var(--card) 58%, transparent);
+    border-color: color-mix(in oklab, var(--foreground) 10%, transparent);
+    box-shadow: inset 0 1px 0 color-mix(in oklab, var(--foreground) 7%, transparent);
+    -webkit-backdrop-filter: blur(18px) saturate(150%);
+    backdrop-filter: blur(18px) saturate(150%);
+  }
+  .glass-sidebar {
+    background: color-mix(in oklab, var(--card) 34%, transparent);
+    border-right-color: color-mix(in oklab, var(--foreground) 10%, transparent);
+    box-shadow: inset -1px 0 0 color-mix(in oklab, var(--foreground) 8%, transparent);
+    -webkit-backdrop-filter: blur(28px) saturate(170%);
+    backdrop-filter: blur(28px) saturate(170%);
   }
 }

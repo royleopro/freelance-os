@@ -1,1092 +1,592 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
-import { signIn, useSession, signOut } from "next-auth/react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { toast } from "sonner";
-import { createClient } from "@/lib/supabase/client";
+import { CalendarPlus, ChevronLeft, ChevronRight, Pencil, Plus, RefreshCw, Share2, Umbrella } from "lucide-react";
+import { PageHeader } from "@/components/layout/page-header";
+import { KpiCard, KpiGrid } from "@/components/kpi-card";
+import { Segmented } from "@/components/segmented";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
+import { CongeBande, CreneauBande, couleurProjet, DemiJournees, DetailConge, DetailJour, InfoBulle } from "@/components/calendrier-bandes";
 import {
-  CalendarDays,
-  ChevronLeft,
-  ChevronRight,
-  Plus,
-  Repeat,
-  Trash2,
-  Video,
-  X,
-  Wifi,
-  WifiOff,
-  AlertCircle,
-} from "lucide-react";
+  ajouterJours,
+  bornesMois,
+  bornesTrimestre,
+  estWeekend,
+  formatJours,
+  grilleMois,
+  lundiDe,
+  plageDates,
+  premierDuMois,
+  resteSurMois,
+  soldeLibres,
+  statsPeriode,
+  type Conge,
+  type Creneau,
+  type EngagementMois,
+  type JourCalendrier,
+} from "@/lib/calendrier";
+import { EngagementPanel } from "./engagement-panel";
+import { JoursAPlacerPanel } from "./jours-a-placer-panel";
+import { JoursAPlacerBandeau } from "./jours-a-placer-bandeau";
+import {
+  chargerEngagements,
+  chargerPeriode,
+  chargerProjets,
+  type Engagement,
+  etatGoogle,
+  evenementsGoogle,
+  synchroniserGoogle,
+  type EtatGoogle,
+  type EvenementGoogle,
+  projetPlacable,
+  type ProjetCalendrier,
+} from "@/lib/calendrier-data";
+import { JourPanel } from "./jour-panel";
+import { CongesPanel } from "./conges-panel";
+import { PartagePanel } from "./partage-panel";
+import { TrimestreVue } from "./trimestre-vue";
 
-interface CalendarEvent {
-  id: string;
-  summary: string;
-  start: string;
-  end: string;
-  description: string;
-  colorId: string | null;
-  allDay: boolean;
-  conferenceLink: string | null;
-  recurringEventId: string | null;
+type Vue = "semaine" | "mois" | "trimestre";
+
+const JOURS_SEMAINE = ["lun.", "mar.", "mer.", "jeu.", "ven.", "sam.", "dim."];
+
+function aujourdhui(): string {
+  return new Date().toISOString().slice(0, 10);
 }
 
-interface CreateEventForm {
-  date: string;
-  startTime: string;
-  endTime: string;
+function libelleMois(iso: string): string {
+  return new Date(iso + "T12:00:00Z").toLocaleDateString("fr-FR", { month: "long", year: "numeric", timeZone: "UTC" });
 }
 
-type ViewMode = "month" | "week";
-
-const DAYS = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
-const HOURS = Array.from({ length: 15 }, (_, i) => i + 8);
-
-function formatTime(dateStr: string) {
-  const d = new Date(dateStr);
-  return d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+function libelleSemaine(lundi: string): string {
+  const f = (d: string) => new Date(d + "T12:00:00Z").toLocaleDateString("fr-FR", { day: "numeric", month: "short", timeZone: "UTC" });
+  return `${f(lundi)} – ${f(ajouterJours(lundi, 6))}`;
 }
 
-function formatDuration(start: string, end: string) {
-  const diff = new Date(end).getTime() - new Date(start).getTime();
-  const hours = Math.floor(diff / 3600000);
-  const minutes = Math.floor((diff % 3600000) / 60000);
-  if (hours === 0) return `${minutes}min`;
-  if (minutes === 0) return `${hours}h`;
-  return `${hours}h${minutes.toString().padStart(2, "0")}`;
+/** Ce qu'on ouvre dans le panneau jour : une réservation à modifier, ou une création (date, onglet). */
+interface OuvertureJour {
+  entree?: JourCalendrier | null;
+  date?: string;
+  creneau?: Creneau;
+  mode?: "jour" | "conges";
+  /** Projet pré-sélectionné (clic sur une pastille « À placer »). */
+  projetDefaut?: string;
 }
 
-function isSameDay(d1: Date, d2: Date) {
-  return (
-    d1.getFullYear() === d2.getFullYear() &&
-    d1.getMonth() === d2.getMonth() &&
-    d1.getDate() === d2.getDate()
-  );
+/** Mois précédent / suivant en gardant le jour du mois quand c'est possible. */
+function moisDecale(iso: string, nbMois: number): string {
+  const [y, m, d] = iso.split("-").map(Number);
+  const cible = new Date(Date.UTC(y, m - 1 + nbMois, 1));
+  const dernier = new Date(Date.UTC(cible.getUTCFullYear(), cible.getUTCMonth() + 1, 0)).getUTCDate();
+  return `${cible.getUTCFullYear()}-${String(cible.getUTCMonth() + 1).padStart(2, "0")}-${String(Math.min(d, dernier)).padStart(2, "0")}`;
 }
 
-function isToday(date: Date) {
-  return isSameDay(date, new Date());
+function libelleCreneau(c: Creneau): string {
+  return c === "jour" ? "Journée" : c === "matin" ? "Matin" : "Après-midi";
 }
 
-function getMonday(d: Date) {
-  const date = new Date(d);
-  const day = date.getDay();
-  const diff = date.getDate() - day + (day === 0 ? -6 : 1);
-  date.setDate(diff);
-  date.setHours(0, 0, 0, 0);
-  return date;
-}
-
-function toDateInputValue(d: Date) {
-  return `${d.getFullYear()}-${(d.getMonth() + 1).toString().padStart(2, "0")}-${d.getDate().toString().padStart(2, "0")}`;
-}
-
-function toTimeInputValue(dateStr: string) {
-  const d = new Date(dateStr);
-  return `${d.getHours().toString().padStart(2, "0")}:${d.getMinutes().toString().padStart(2, "0")}`;
-}
-
-function getTzOffset() {
-  const offsetMin = new Date().getTimezoneOffset();
-  const sign = offsetMin <= 0 ? "+" : "-";
-  const absH = Math.floor(Math.abs(offsetMin) / 60)
-    .toString()
-    .padStart(2, "0");
-  const absM = (Math.abs(offsetMin) % 60).toString().padStart(2, "0");
-  return `${sign}${absH}:${absM}`;
-}
-
-function getMonthGrid(year: number, month: number): Date[][] {
-  const firstDay = new Date(year, month, 1);
-  const monday = getMonday(firstDay);
-  const weeks: Date[][] = [];
-
-  for (let w = 0; w < 6; w++) {
-    const week: Date[] = [];
-    for (let d = 0; d < 7; d++) {
-      const date = new Date(monday);
-      date.setDate(monday.getDate() + w * 7 + d);
-      week.push(date);
-    }
-    weeks.push(week);
-  }
-
-  const lastWeek = weeks[5];
-  if (lastWeek[0].getMonth() !== month) {
-    weeks.pop();
-  }
-
-  return weeks;
-}
-
-function getWeekDays(monday: Date): Date[] {
-  return Array.from({ length: 7 }, (_, i) => {
-    const d = new Date(monday);
-    d.setDate(monday.getDate() + i);
-    return d;
-  });
-}
-
-function eventsForDay(events: CalendarEvent[], date: Date) {
-  return events.filter((e) => {
-    const start = new Date(e.start);
-    if (e.allDay) {
-      const end = new Date(e.end);
-      return date >= new Date(start.toDateString()) && date < end;
-    }
-    return isSameDay(start, date);
-  });
-}
-
-// ─── Event Modal (create / edit) ────────────────────────
-function EventModal({
-  event,
-  initial,
-  onClose,
-  onSaved,
-  onDeleted,
-}: {
-  event?: CalendarEvent;
-  initial?: CreateEventForm;
-  onClose: () => void;
-  onSaved: () => void;
-  onDeleted?: (eventId: string) => void;
-}) {
-  const isEdit = !!event;
-
-  const [summary, setSummary] = useState(event?.summary || "");
-  const [date, setDate] = useState(() => {
-    if (event) return toDateInputValue(new Date(event.start));
-    return initial?.date || toDateInputValue(new Date());
-  });
-  const [startTime, setStartTime] = useState(() => {
-    if (event && !event.allDay) return toTimeInputValue(event.start);
-    return initial?.startTime || "09:00";
-  });
-  const [endTime, setEndTime] = useState(() => {
-    if (event && !event.allDay) return toTimeInputValue(event.end);
-    return initial?.endTime || "10:00";
-  });
-  const [allDay, setAllDay] = useState(event?.allDay || false);
-  const [description, setDescription] = useState(event?.description || "");
-  const [addMeet, setAddMeet] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [confirmDelete, setConfirmDelete] = useState(false);
-  const [deleting, setDeleting] = useState(false);
-
-  async function handleSave() {
-    if (!summary.trim()) return;
-    setSaving(true);
-
-    const tz = getTzOffset();
-    const startDateTime = allDay
-      ? `${date}T00:00:00`
-      : `${date}T${startTime}:00${tz}`;
-    const endDate = allDay
-      ? new Date(new Date(date).getTime() + 86400000)
-          .toISOString()
-          .split("T")[0]
-      : date;
-    const endDateTime = allDay
-      ? `${endDate}T00:00:00`
-      : `${date}T${endTime}:00${tz}`;
-
-    try {
-      if (isEdit) {
-        const res = await fetch("/api/calendar/events", {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            eventId: event.id,
-            summary: summary.trim(),
-            description: description.trim() || undefined,
-            startDateTime,
-            endDateTime,
-            allDay,
-          }),
-        });
-        if (res.ok) {
-          toast.success("Événement modifié");
-          onSaved();
-          onClose();
-        } else {
-          const data = await res.json().catch(() => null);
-          toast.error(data?.error || "Erreur lors de la modification");
-        }
-      } else {
-        const res = await fetch("/api/calendar/events", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            summary: summary.trim(),
-            description: description.trim() || undefined,
-            startDateTime,
-            endDateTime,
-            allDay,
-            addMeet,
-          }),
-        });
-        if (res.ok) {
-          toast.success("Événement créé");
-          onSaved();
-          onClose();
-        } else {
-          const data = await res.json().catch(() => null);
-          toast.error(data?.error || "Erreur lors de la création");
-        }
-      }
-    } catch {
-      toast.error("Erreur réseau");
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  async function handleDelete() {
-    if (!event) return;
-    setDeleting(true);
-
-    try {
-      const res = await fetch(
-        `/api/calendar/events?eventId=${encodeURIComponent(event.id)}`,
-        { method: "DELETE" }
-      );
-      if (res.ok) {
-        toast.success("Événement supprimé");
-        onDeleted?.(event.id);
-        onClose();
-      } else {
-        const data = await res.json().catch(() => null);
-        toast.error(data?.error || "Erreur lors de la suppression");
-      }
-    } catch {
-      toast.error("Erreur réseau");
-    } finally {
-      setDeleting(false);
-    }
-  }
-
-  return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60"
-      onClick={onClose}
-    >
-      <div
-        className="w-full max-w-md rounded-xl border border-[#2A2A2A] bg-[#111111] p-5 shadow-2xl"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="text-sm font-semibold text-white">
-            {isEdit ? "Modifier l'événement" : "Nouvel événement"}
-          </h3>
-          <button
-            onClick={onClose}
-            className="text-[#666] hover:text-white transition"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-
-        {/* Recurring warning */}
-        {event?.recurringEventId && (
-          <div className="mb-3 flex items-center gap-2 rounded-lg bg-[rgba(255,255,255,0.04)] border border-[#2A2A2A] px-3 py-2">
-            <Repeat className="h-3.5 w-3.5 text-[#888] shrink-0" />
-            <span className="text-[11px] text-[#888]">
-              Cet événement fait partie d&apos;une série récurrente — seule
-              cette occurrence sera modifiée/supprimée
-            </span>
-          </div>
-        )}
-
-        <div className="space-y-3">
-          {/* Titre */}
-          <input
-            type="text"
-            placeholder="Titre de l'événement"
-            value={summary}
-            onChange={(e) => setSummary(e.target.value)}
-            autoFocus
-            className="w-full rounded-lg border border-[#2A2A2A] bg-[#0A0A0A] px-3 py-2 text-sm text-white placeholder-[#555] outline-none focus:border-[#0ACF83] transition"
-          />
-
-          {/* Date */}
-          <input
-            type="date"
-            value={date}
-            onChange={(e) => setDate(e.target.value)}
-            className="w-full rounded-lg border border-[#2A2A2A] bg-[#0A0A0A] px-3 py-2 text-sm text-white outline-none focus:border-[#0ACF83] transition [color-scheme:dark]"
-          />
-
-          {/* Journée entière toggle */}
-          <label className="flex items-center gap-2 cursor-pointer">
-            <div
-              className={`relative h-5 w-9 rounded-full transition ${allDay ? "bg-[#0ACF83]" : "bg-[#2A2A2A]"}`}
-              onClick={() => setAllDay(!allDay)}
-            >
-              <div
-                className={`absolute top-0.5 h-4 w-4 rounded-full bg-white transition-transform ${allDay ? "translate-x-4" : "translate-x-0.5"}`}
-              />
-            </div>
-            <span className="text-xs text-[#999]">Journée entière</span>
-          </label>
-
-          {/* Time pickers */}
-          {!allDay && (
-            <div className="flex gap-2">
-              <div className="flex-1">
-                <label className="text-[10px] text-[#666] mb-1 block">
-                  Début
-                </label>
-                <input
-                  type="time"
-                  value={startTime}
-                  onChange={(e) => setStartTime(e.target.value)}
-                  className="w-full rounded-lg border border-[#2A2A2A] bg-[#0A0A0A] px-3 py-2 text-sm text-white outline-none focus:border-[#0ACF83] transition [color-scheme:dark]"
-                />
-              </div>
-              <div className="flex-1">
-                <label className="text-[10px] text-[#666] mb-1 block">
-                  Fin
-                </label>
-                <input
-                  type="time"
-                  value={endTime}
-                  onChange={(e) => setEndTime(e.target.value)}
-                  className="w-full rounded-lg border border-[#2A2A2A] bg-[#0A0A0A] px-3 py-2 text-sm text-white outline-none focus:border-[#0ACF83] transition [color-scheme:dark]"
-                />
-              </div>
-            </div>
-          )}
-
-          {/* Description */}
-          <textarea
-            placeholder="Description (optionnel)"
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            rows={2}
-            className="w-full rounded-lg border border-[#2A2A2A] bg-[#0A0A0A] px-3 py-2 text-sm text-white placeholder-[#555] outline-none focus:border-[#0ACF83] transition resize-none"
-          />
-
-          {/* Conference link (read-only in edit mode) */}
-          {isEdit && event.conferenceLink && (
-            <a
-              href={event.conferenceLink}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center gap-2 rounded-lg bg-[rgba(10,207,131,0.1)] border border-[rgba(10,207,131,0.2)] px-3 py-2 text-xs text-[#0ACF83] transition hover:bg-[rgba(10,207,131,0.2)]"
-            >
-              <Video className="h-3.5 w-3.5 shrink-0" />
-              <span className="truncate">{event.conferenceLink}</span>
-            </a>
-          )}
-
-          {/* Google Meet toggle (create only) */}
-          {!isEdit && (
-            <label className="flex items-center gap-2 cursor-pointer">
-              <div
-                className={`relative h-5 w-9 rounded-full transition ${addMeet ? "bg-[#0ACF83]" : "bg-[#2A2A2A]"}`}
-                onClick={() => setAddMeet(!addMeet)}
-              >
-                <div
-                  className={`absolute top-0.5 h-4 w-4 rounded-full bg-white transition-transform ${addMeet ? "translate-x-4" : "translate-x-0.5"}`}
-                />
-              </div>
-              <Video className="h-3.5 w-3.5 text-[#999]" />
-              <span className="text-xs text-[#999]">
-                Ajouter un lien Google Meet
-              </span>
-            </label>
-          )}
-
-          {/* Actions */}
-          <div className="flex items-center gap-2 pt-1">
-            {/* Delete (edit only) */}
-            {isEdit && !confirmDelete && (
-              <button
-                onClick={() => setConfirmDelete(true)}
-                className="flex items-center gap-1.5 text-xs text-[#EF4444] hover:text-[#f87171] transition"
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-                Supprimer
-              </button>
-            )}
-
-            {/* Delete confirmation */}
-            {isEdit && confirmDelete && (
-              <div className="flex items-center gap-2">
-                <span className="text-xs text-[#EF4444]">
-                  Supprimer cet événement ?
-                </span>
-                <button
-                  onClick={() => setConfirmDelete(false)}
-                  className="rounded px-2 py-1 text-xs text-[#888] hover:text-white transition"
-                >
-                  Annuler
-                </button>
-                <button
-                  onClick={handleDelete}
-                  disabled={deleting}
-                  className="rounded bg-[#EF4444] px-2 py-1 text-xs font-medium text-white transition hover:bg-[#dc2626] disabled:opacity-40"
-                >
-                  {deleting ? "..." : "Confirmer"}
-                </button>
-              </div>
-            )}
-
-            {/* Save / Create */}
-            <button
-              onClick={handleSave}
-              disabled={!summary.trim() || saving}
-              className="ml-auto rounded-lg bg-[#0ACF83] px-4 py-2 text-sm font-medium text-[#0A0A0A] transition hover:bg-[#09b874] disabled:opacity-40 disabled:cursor-not-allowed"
-            >
-              {saving
-                ? isEdit
-                  ? "Enregistrement..."
-                  : "Création..."
-                : isEdit
-                  ? "Enregistrer les modifications"
-                  : "Créer l'événement"}
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// ─── Event pill (month view) ────────────────────────────
-function EventPill({
-  event,
-  today,
-  onClick,
-}: {
-  event: CalendarEvent;
-  today: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      onClick={(e) => {
-        e.stopPropagation();
-        onClick();
-      }}
-      className={`w-full truncate rounded px-1.5 py-0.5 text-left text-[11px] leading-tight transition flex items-center gap-1 cursor-pointer ${
-        today
-          ? "bg-[rgba(10,207,131,0.2)] text-[#0ACF83]"
-          : "bg-[#1A1A1A] border border-[#2A2A2A] text-white"
-      }`}
-    >
-      {event.conferenceLink && (
-        <Video className="h-2.5 w-2.5 shrink-0 text-[#0ACF83]" />
-      )}
-      <span className="truncate">
-        {!event.allDay && (
-          <span className="text-[#666] mr-1">{formatTime(event.start)}</span>
-        )}
-        {event.summary}
-      </span>
-    </button>
-  );
-}
-
-// ─── Join button (inline) ───────────────────────────────
-function JoinButton({ href }: { href: string }) {
-  return (
-    <a
-      href={href}
-      target="_blank"
-      rel="noopener noreferrer"
-      onClick={(e) => e.stopPropagation()}
-      className="inline-flex items-center gap-1 rounded bg-[#0ACF83] px-1.5 py-0.5 text-[10px] font-medium text-[#0A0A0A] transition hover:bg-[#09b874] shrink-0"
-    >
-      <Video className="h-2.5 w-2.5" />
-      Rejoindre
-    </a>
-  );
-}
-
-// ─── Month View ─────────────────────────────────────────
-function MonthView({
-  year,
-  month,
-  events,
-  onClickDay,
-  onClickEvent,
-}: {
-  year: number;
-  month: number;
-  events: CalendarEvent[];
-  onClickDay: (date: Date) => void;
-  onClickEvent: (event: CalendarEvent) => void;
-}) {
-  const weeks = getMonthGrid(year, month);
-
-  return (
-    <div className="grid grid-cols-7 gap-px bg-[#1A1A1A] rounded-lg overflow-hidden border border-[#2A2A2A]">
-      {DAYS.map((day) => (
-        <div
-          key={day}
-          className="bg-[#0A0A0A] px-2 py-2 text-center text-xs font-medium text-[#666]"
-        >
-          {day}
-        </div>
-      ))}
-      {weeks.flat().map((date, i) => {
-        const dayEvents = eventsForDay(events, date);
-        const isCurrentMonth = date.getMonth() === month;
-        const today = isToday(date);
-        const maxVisible = 2;
-
-        return (
-          <div
-            key={i}
-            onClick={() => onClickDay(date)}
-            className={`bg-[#0A0A0A] min-h-[100px] p-1.5 cursor-pointer hover:bg-[#111] transition ${
-              !isCurrentMonth ? "opacity-30" : ""
-            } ${today ? "!bg-[#1A1A1A] ring-1 ring-inset ring-[#0ACF83]" : ""}`}
-          >
-            <div
-              className={`text-xs mb-1 ${
-                today ? "text-[#0ACF83] font-bold" : "text-[#888]"
-              }`}
-            >
-              {date.getDate()}
-            </div>
-            <div className="flex flex-col gap-0.5">
-              {dayEvents.slice(0, maxVisible).map((event) => (
-                <div key={event.id} className="flex items-center gap-0.5">
-                  <div className="flex-1 min-w-0">
-                    <EventPill
-                      event={event}
-                      today={today}
-                      onClick={() => onClickEvent(event)}
-                    />
-                  </div>
-                  {event.conferenceLink && (
-                    <JoinButton href={event.conferenceLink} />
-                  )}
-                </div>
-              ))}
-              {dayEvents.length > maxVisible && (
-                <span className="text-[10px] text-[#666] pl-1">
-                  +{dayEvents.length - maxVisible}
-                </span>
-              )}
-            </div>
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-
-// ─── Week View ──────────────────────────────────────────
-function WeekView({
-  monday,
-  events,
-  onClickSlot,
-  onClickEvent,
-}: {
-  monday: Date;
-  events: CalendarEvent[];
-  onClickSlot: (date: Date, hour: number) => void;
-  onClickEvent: (event: CalendarEvent) => void;
-}) {
-  const days = getWeekDays(monday);
-
-  return (
-    <div className="rounded-lg border border-[#2A2A2A] overflow-hidden">
-      {/* Header */}
-      <div className="grid grid-cols-[60px_repeat(7,1fr)] bg-[#0A0A0A]">
-        <div className="border-b border-r border-[#2A2A2A] p-2" />
-        {days.map((date, i) => {
-          const today = isToday(date);
-          const dayEvents = eventsForDay(events, date).filter((e) => e.allDay);
-          return (
-            <div
-              key={i}
-              className={`border-b border-r border-[#2A2A2A] p-2 text-center last:border-r-0 ${
-                today ? "bg-[#1A1A1A]" : ""
-              }`}
-            >
-              <div className="text-[10px] text-[#666] uppercase">{DAYS[i]}</div>
-              <div
-                className={`text-sm font-medium ${
-                  today ? "text-[#0ACF83]" : "text-white"
-                }`}
-              >
-                {date.getDate()}
-              </div>
-              {dayEvents.map((e) => (
-                <button
-                  key={e.id}
-                  onClick={() => onClickEvent(e)}
-                  className="mt-1 w-full truncate rounded bg-[rgba(10,207,131,0.15)] px-1 py-0.5 text-[10px] text-[#0ACF83] cursor-pointer"
-                >
-                  {e.summary}
-                </button>
-              ))}
-            </div>
-          );
-        })}
-      </div>
-
-      {/* Time grid */}
-      <div className="grid grid-cols-[60px_repeat(7,1fr)] relative">
-        {/* Hour labels */}
-        <div className="bg-[#0A0A0A]">
-          {HOURS.map((hour) => (
-            <div
-              key={hour}
-              className="h-14 border-b border-r border-[#2A2A2A] flex items-start justify-end pr-2 pt-0.5"
-            >
-              <span className="text-[10px] text-[#555]">
-                {hour.toString().padStart(2, "0")}h
-              </span>
-            </div>
-          ))}
-        </div>
-
-        {/* Day columns */}
-        {days.map((date, dayIndex) => {
-          const today = isToday(date);
-          const dayEvents = eventsForDay(events, date).filter(
-            (e) => !e.allDay
-          );
-
-          return (
-            <div
-              key={dayIndex}
-              className={`relative ${today ? "bg-[#1A1A1A]" : "bg-[#0A0A0A]"}`}
-            >
-              {/* Hour rows — clickable slots */}
-              {HOURS.map((hour) => (
-                <div
-                  key={hour}
-                  onClick={() => onClickSlot(date, hour)}
-                  className="h-14 border-b border-r border-[#2A2A2A] last:border-r-0 cursor-pointer hover:bg-[rgba(10,207,131,0.04)] transition"
-                />
-              ))}
-
-              {/* Events */}
-              {dayEvents.map((event) => {
-                const start = new Date(event.start);
-                const end = new Date(event.end);
-                const startHour =
-                  start.getHours() + start.getMinutes() / 60;
-                const endHour = end.getHours() + end.getMinutes() / 60;
-                const top = (startHour - 8) * 56;
-                const height = Math.max((endHour - startHour) * 56, 20);
-
-                if (startHour < 8 || startHour >= 22) return null;
-
-                return (
-                  <button
-                    key={event.id}
-                    onClick={() => onClickEvent(event)}
-                    className={`absolute left-0.5 right-0.5 rounded px-1.5 py-0.5 text-left overflow-hidden transition-opacity hover:opacity-90 cursor-pointer ${
-                      today
-                        ? "bg-[rgba(10,207,131,0.2)] border border-[#0ACF83]"
-                        : "bg-[#1A1A1A] border border-[#2A2A2A]"
-                    }`}
-                    style={{ top: `${top}px`, height: `${height}px` }}
-                  >
-                    <div className="flex items-center gap-1">
-                      <span className="text-[11px] font-medium text-white truncate">
-                        {event.summary}
-                      </span>
-                      {event.conferenceLink && (
-                        <Video className="h-3 w-3 shrink-0 text-[#0ACF83]" />
-                      )}
-                    </div>
-                    <div className="text-[10px] text-[#888]">
-                      {formatTime(event.start)} – {formatTime(event.end)}
-                    </div>
-                    {event.conferenceLink && height >= 56 && (
-                      <div className="mt-0.5">
-                        <JoinButton href={event.conferenceLink} />
-                      </div>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
-
-// ─── Google Connection Status ───────────────────────────
-function GoogleConnectionStatus({
-  session,
-  status,
-}: {
-  session: any;
-  status: string;
-}) {
-  if (status === "loading") {
-    return (
-      <div className="flex items-center gap-2 rounded-lg bg-[#1A1A1A] border border-[#2A2A2A] px-3 py-2">
-        <div className="h-2 w-2 rounded-full bg-[#888] animate-pulse" />
-        <span className="text-xs text-[#888]">Vérification...</span>
-      </div>
-    );
-  }
-
-  if (session?.accessToken) {
-    return (
-      <div className="flex items-center gap-2 rounded-lg bg-[rgba(10,207,131,0.1)] border border-[rgba(10,207,131,0.3)] px-3 py-2">
-        <Wifi className="h-3.5 w-3.5 text-[#0ACF83]" />
-        <span className="text-xs text-[#0ACF83] font-medium">
-          Connecté à Google Calendar
-        </span>
-        {session?.user?.email && (
-          <span className="text-xs text-[#0ACF83] opacity-70">
-            ({session.user.email})
-          </span>
-        )}
-        <button
-          onClick={() => signOut()}
-          className="ml-auto text-xs text-[#0ACF83] hover:text-[#09b874] transition underline"
-        >
-          Déconnecter
-        </button>
-      </div>
-    );
-  }
-
-  return (
-    <div className="flex items-center justify-between rounded-lg bg-[rgba(239,68,68,0.1)] border border-[rgba(239,68,68,0.3)] px-3 py-2">
-      <div className="flex items-center gap-2">
-        <WifiOff className="h-3.5 w-3.5 text-[#EF4444]" />
-        <span className="text-xs text-[#EF4444] font-medium">
-          Non connecté à Google Calendar
-        </span>
-      </div>
-      <button
-        onClick={() => signIn("google")}
-        className="text-xs text-[#EF4444] hover:text-[#f87171] transition underline font-medium"
-      >
-        Connecter
-      </button>
-    </div>
-  );
-}
-
-// ─── Main Page ──────────────────────────────────────────
 export default function CalendrierPage() {
-  const { data: session, status } = useSession();
-  const supabase = createClient();
-  const [view, setView] = useState<ViewMode>("month");
-  const [events, setEvents] = useState<CalendarEvent[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [vue, setVue] = useState<Vue>("mois");
+  const [ancre, setAncre] = useState<string>(aujourdhui);
+  const [filtre, setFiltre] = useState<string>("tous");
+  const [projets, setProjets] = useState<ProjetCalendrier[]>([]);
+  const [jours, setJours] = useState<JourCalendrier[]>([]);
+  const [conges, setConges] = useState<Conge[]>([]);
+  const [chargement, setChargement] = useState(true);
 
-  // Modal state
-  const [modalOpen, setModalOpen] = useState(false);
-  const [modalEvent, setModalEvent] = useState<CalendarEvent | undefined>();
-  const [modalInitial, setModalInitial] = useState<
-    CreateEventForm | undefined
-  >();
+  // Google Agenda (phase B) : affichage informatif des événements, synchronisation des créneaux bloquants.
+  const [google, setGoogle] = useState<EtatGoogle | null>(null);
+  const [evenementsG, setEvenementsG] = useState<EvenementGoogle[]>([]);
+  const [afficherGoogle, setAfficherGoogle] = useState(true);
+  const [synchronisation, setSynchronisation] = useState(false);
+  const googleConnecte = google?.connecte === true;
 
-  // Month navigation
-  const [currentDate, setCurrentDate] = useState(new Date());
-  const year = currentDate.getFullYear();
-  const month = currentDate.getMonth();
+  // Jours à placer (§2 bis) : engagements sans date, répartis par mois.
+  const [engagements, setEngagements] = useState<Engagement[]>([]);
+  const [lignes, setLignes] = useState<EngagementMois[]>([]);
+  const [listeAPlacer, setListeAPlacer] = useState(false);
+  const [engagementPanel, setEngagementPanel] = useState<{ engagement?: Engagement | null; projet?: string } | null>(null);
+  const [versionEngagement, setVersionEngagement] = useState(0);
 
-  // Week navigation
-  const [weekMonday, setWeekMonday] = useState(() => getMonday(new Date()));
+  function ouvrirEngagement(engagement: Engagement | null, projet?: string) {
+    setVersionEngagement((v) => v + 1);
+    setEngagementPanel({ engagement, projet });
+  }
 
-  const fetchEvents = useCallback(async () => {
-    setLoading(true);
-    try {
-      let timeMin: string;
-      let timeMax: string;
+  const [jourPanel, setJourPanel] = useState<OuvertureJour | null>(null);
+  const [congesOpen, setCongesOpen] = useState(false);
+  const [partageOpen, setPartageOpen] = useState(false);
+  const [jourDetail, setJourDetail] = useState<string | null>(null);
+  // Chaque ouverture remonte le panneau (clé) pour repartir d'un formulaire propre.
+  const [versionJour, setVersionJour] = useState(0);
+  const [versionConges, setVersionConges] = useState(0);
+  const [congeEdition, setCongeEdition] = useState<Conge | null>(null);
 
-      if (view === "month") {
-        const firstDay = new Date(year, month, 1);
-        const mon = getMonday(firstDay);
-        timeMin = mon.toISOString();
-        const lastDay = new Date(year, month + 1, 0);
-        const endSunday = new Date(lastDay);
-        endSunday.setDate(lastDay.getDate() + (7 - lastDay.getDay()));
-        timeMax = endSunday.toISOString();
-      } else {
-        timeMin = weekMonday.toISOString();
-        const sunday = new Date(weekMonday);
-        sunday.setDate(weekMonday.getDate() + 7);
-        timeMax = sunday.toISOString();
-      }
+  function ouvrirJour(p: OuvertureJour) {
+    setVersionJour((v) => v + 1);
+    setJourPanel(p);
+  }
 
-      const res = await fetch(
-        `/api/calendar/events?timeMin=${timeMin}&timeMax=${timeMax}`
-      );
+  /** Clic sur une case : case vide → panneau d'ajout directement ; case avec réservation ou congé → dialogue du jour. */
+  function cliqueJour(date: string) {
+    const occupee = joursFiltres.some((j) => j.date === date) || conges.some((c) => c.date_debut <= date && date <= c.date_fin);
+    if (occupee) setJourDetail(date);
+    else ouvrirJour({ date });
+  }
 
-      let allEvents: CalendarEvent[] = [];
+  /** Ouvre le panneau congés : en ajout sans argument, ou en modification d'une période existante. */
+  function ouvrirConges(c?: Conge | null) {
+    setVersionConges((v) => v + 1);
+    setCongeEdition(c ?? null);
+    setCongesOpen(true);
+  }
 
-      if (res.ok) {
-        const data = await res.json();
-        allEvents = data;
-      } else {
-        const error = await res.json().catch(() => ({ error: "Erreur inconnue" }));
-        console.error("Erreur récupération événements:", error);
-      }
-
-      // Charger aussi les tâches avec date limite
-      try {
-        const timeMinDate = new Date(timeMin);
-        const timeMaxDate = new Date(timeMax);
-
-        const { data: taches } = await supabase
-          .from("taches")
-          .select("id, titre, do_date, statut")
-          .not("do_date", "is", null)
-          .gte("do_date", timeMinDate.toISOString().split("T")[0])
-          .lte("do_date", timeMaxDate.toISOString().split("T")[0]);
-
-        if (taches) {
-          const tacheEvents = taches.map((t: any) => ({
-            id: `tache-${t.id}`,
-            summary: `📋 ${t.titre}`,
-            start: `${t.do_date}T00:00:00`,
-            end: `${t.do_date}T23:59:59`,
-            description: "",
-            colorId: null,
-            allDay: true,
-            conferenceLink: null,
-            recurringEventId: null,
-          }));
-          allEvents = [...allEvents, ...tacheEvents];
-        }
-      } catch (error) {
-        console.error("Erreur chargement tâches:", error);
-      }
-
-      setEvents(allEvents);
-    } catch (error) {
-      console.error("Erreur fetch événements:", error);
-      toast.error("Erreur réseau lors de la récupération des événements");
-    } finally {
-      setLoading(false);
+  // Grille affichée et période des statistiques.
+  const { grille, debutStats, finStats, libelle } = useMemo(() => {
+    if (vue === "mois") {
+      const b = bornesMois(ancre);
+      return { grille: grilleMois(ancre), debutStats: b.debut, finStats: b.fin, libelle: libelleMois(ancre) };
     }
-  }, [view, year, month, weekMonday]);
+    if (vue === "trimestre") {
+      const t = bornesTrimestre(ancre);
+      // Les grilles des trois mois, pour charger toute la période en une fois.
+      return {
+        grille: t.mois.flatMap((m) => grilleMois(m)),
+        debutStats: t.debut,
+        finStats: t.fin,
+        libelle: t.libelle,
+      };
+    }
+    const lundi = lundiDe(ancre);
+    return {
+      grille: [plageDates(lundi, ajouterJours(lundi, 6))],
+      debutStats: lundi,
+      finStats: ajouterJours(lundi, 6),
+      libelle: libelleSemaine(lundi),
+    };
+  }, [vue, ancre]);
+
+  const debutGrille = grille[0][0];
+  const finGrille = grille[grille.length - 1][6];
+
+  const recharger = useCallback(async () => {
+    try {
+      const [p, periode, eng] = await Promise.all([
+        chargerProjets(),
+        chargerPeriode(debutGrille, finGrille),
+        chargerEngagements(),
+      ]);
+      setProjets(p);
+      setJours(periode.jours);
+      setConges(periode.conges);
+      setEngagements(eng.engagements);
+      setLignes(eng.lignes);
+    } catch {
+      toast.error("Impossible de charger le calendrier.");
+    } finally {
+      setChargement(false);
+    }
+    if (googleConnecte) {
+      try {
+        setEvenementsG(await evenementsGoogle(debutGrille, finGrille));
+      } catch {
+        setGoogle({ connecte: false, raison: "expire" });
+      }
+    }
+  }, [debutGrille, finGrille, googleConnecte]);
 
   useEffect(() => {
-    if (session?.accessToken) {
-      fetchEvents();
+    recharger();
+  }, [recharger]);
+
+  useEffect(() => {
+    let annule = false;
+    etatGoogle().then((e) => { if (!annule) setGoogle(e); });
+    return () => { annule = true; };
+  }, []);
+
+  /** Synchronise la période affichée avec Google (si connecté), puis recharge. */
+  const synchroniser = useCallback(async (afficherResultat: boolean) => {
+    if (!googleConnecte) return recharger();
+    setSynchronisation(true);
+    try {
+      const r = await synchroniserGoogle();
+      if (afficherResultat) {
+        const total = r.crees + r.misesAJour + r.supprimes;
+        toast.success(total ? `Google Agenda à jour · ${r.crees} créé${r.crees > 1 ? "s" : ""}, ${r.misesAJour} mis à jour, ${r.supprimes} supprimé${r.supprimes > 1 ? "s" : ""}` : "Google Agenda déjà à jour");
+      }
+    } catch {
+      setGoogle({ connecte: false, raison: "expire" });
+      toast.error("Synchronisation Google impossible. Reconnecte-toi dans Paramètres.");
+    } finally {
+      setSynchronisation(false);
     }
-  }, [session, fetchEvents]);
+    await recharger();
+  }, [googleConnecte, debutGrille, finGrille, recharger]);
 
-  function prevMonth() {
-    setCurrentDate(new Date(year, month - 1, 1));
-  }
-  function nextMonth() {
-    setCurrentDate(new Date(year, month + 1, 1));
-  }
-  function prevWeek() {
-    const d = new Date(weekMonday);
-    d.setDate(d.getDate() - 7);
-    setWeekMonday(d);
-  }
-  function nextWeek() {
-    const d = new Date(weekMonday);
-    d.setDate(d.getDate() + 7);
-    setWeekMonday(d);
-  }
+  const indexProjet = useMemo(() => new Map(projets.map((p, i) => [p.id, i])), [projets]);
+  const nomProjet = useCallback((id: string) => projets.find((p) => p.id === id)?.nom ?? "Projet supprimé", [projets]);
 
-  function openCreateModal(initial?: CreateEventForm) {
-    setModalEvent(undefined);
-    setModalInitial(initial);
-    setModalOpen(true);
-  }
+  const joursFiltres = useMemo(
+    () => (filtre === "tous" ? jours : jours.filter((j) => j.projet_id === filtre)),
+    [jours, filtre]
+  );
 
-  function openEditModal(event: CalendarEvent) {
-    setModalEvent(event);
-    setModalInitial(undefined);
-    setModalOpen(true);
-  }
+  const stats = useMemo(
+    () => statsPeriode(jours, conges, debutStats, finStats, aujourdhui()),
+    [jours, conges, debutStats, finStats]
+  );
 
-  function handleClickDay(date: Date) {
-    openCreateModal({
-      date: toDateInputValue(date),
-      startTime: "09:00",
-      endTime: "10:00",
+  // Mois affichés par la vue : un mois (mois, semaine), trois (trimestre). Les cartes ne prennent que la vue mois et trimestre.
+  const moisVue = useMemo(
+    () => (vue === "trimestre" ? bornesTrimestre(ancre).mois : [premierDuMois(ancre)]),
+    [vue, ancre]
+  );
+  // Même périmètre que le bandeau : seuls les projets en cours ou en prospection comptent.
+  const lignesPlacables = useMemo(
+    () => lignes.filter((l) => projetPlacable(projets.find((p) => p.id === l.projet_id))),
+    [lignes, projets]
+  );
+  const resteVue = useMemo(
+    () => (vue === "semaine" ? 0 : resteSurMois(lignesPlacables, jours, moisVue, aujourdhui())),
+    [vue, lignesPlacables, jours, moisVue]
+  );
+  const libreAffiche = soldeLibres(stats.libres, resteVue);
+  const libelleBandeau = vue === "semaine" ? `${libelleMois(ancre)} · sur le mois` : libelle;
+
+  const entreesDuJour = jourDetail ? joursFiltres.filter((j) => j.date === jourDetail) : [];
+  const congeDuJour = jourDetail ? conges.find((c) => c.date_debut <= jourDetail && jourDetail <= c.date_fin) : undefined;
+  const googleDuJour = (date: string) => (afficherGoogle ? evenementsG.filter((e) => e.date === date) : []);
+
+  function decaler(sens: -1 | 1) {
+    setAncre((a) => {
+      // Mois et trimestre glissent d'un mois ; la semaine d'une semaine.
+      if (vue === "mois" || vue === "trimestre") return moisDecale(a, sens);
+      return ajouterJours(a, 7 * sens);
     });
   }
 
-  function handleClickSlot(date: Date, hour: number) {
-    openCreateModal({
-      date: toDateInputValue(date),
-      startTime: `${hour.toString().padStart(2, "0")}:00`,
-      endTime: `${(hour + 1).toString().padStart(2, "0")}:00`,
-    });
-  }
-
-  function handleDeleted(eventId: string) {
-    setEvents((prev) => prev.filter((e) => e.id !== eventId));
-  }
-
-  const monthLabel = currentDate.toLocaleDateString("fr-FR", {
-    month: "long",
-    year: "numeric",
-  });
-
-  const weekDays = getWeekDays(weekMonday);
-  const weekLabel = `${weekDays[0].getDate()} ${weekDays[0].toLocaleDateString("fr-FR", { month: "short" })} – ${weekDays[6].getDate()} ${weekDays[6].toLocaleDateString("fr-FR", { month: "short", year: "numeric" })}`;
-
-  // ─── Connection status always visible ─────────────────
-  if (status === "loading") {
-    return (
-      <div className="space-y-4">
-        <GoogleConnectionStatus session={session} status={status} />
-        <div className="flex items-center justify-center h-[60vh]">
-          <div className="animate-pulse text-[#666] text-sm">Chargement...</div>
-        </div>
-      </div>
-    );
-  }
-
-  if (!session?.accessToken) {
-    return (
-      <div className="space-y-4">
-        <GoogleConnectionStatus session={session} status={status} />
-        <div className="flex flex-col items-center justify-center h-[60vh] gap-4">
-          <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[#1A1A1A] border border-[#2A2A2A]">
-            <CalendarDays className="h-8 w-8 text-[#666]" />
-          </div>
-          <div className="text-center">
-            <h2 className="text-lg font-semibold text-white mb-1">
-              Google Calendar
-            </h2>
-            <p className="text-sm text-[#888]">
-              Connecte ton compte pour voir tes événements
-            </p>
-          </div>
-          <button
-            onClick={() => signIn("google")}
-            className="mt-2 flex items-center gap-2 rounded-lg bg-[#0ACF83] px-5 py-2.5 text-sm font-medium text-[#0A0A0A] transition hover:bg-[#09b874]"
-          >
-            <CalendarDays className="h-4 w-4" />
-            Connecter Google Calendar
-          </button>
-        </div>
-      </div>
-    );
-  }
-
-  // ─── Connected ────────────────────────────────────────
   return (
-    <div className="space-y-4">
-      <GoogleConnectionStatus session={session} status={status} />
-      {/* Event modal (create / edit) */}
-      {modalOpen && (
-        <EventModal
-          event={modalEvent}
-          initial={modalInitial}
-          onClose={() => setModalOpen(false)}
-          onSaved={fetchEvents}
-          onDeleted={handleDeleted}
-        />
-      )}
+    <>
+      <PageHeader
+        title="Calendrier"
+        actions={[
+          { label: "Ajouter un jour", icon: CalendarPlus, onSelect: () => ouvrirJour({}) },
+          { label: "Ajouter des congés", icon: Umbrella, onSelect: () => ouvrirJour({ mode: "conges" }) },
+          { label: "Partager", icon: Share2, onSelect: () => setPartageOpen(true) },
+        ]}
+      />
 
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          {view === "month" ? (
-            <>
-              <button
-                onClick={prevMonth}
-                className="rounded-md p-1.5 text-[#888] hover:bg-[#1A1A1A] hover:text-white transition"
-              >
-                <ChevronLeft className="h-4 w-4" />
-              </button>
-              <h2 className="text-base font-semibold text-white capitalize min-w-[160px] text-center">
-                {monthLabel}
-              </h2>
-              <button
-                onClick={nextMonth}
-                className="rounded-md p-1.5 text-[#888] hover:bg-[#1A1A1A] hover:text-white transition"
-              >
-                <ChevronRight className="h-4 w-4" />
-              </button>
-            </>
-          ) : (
-            <>
-              <button
-                onClick={prevWeek}
-                className="rounded-md p-1.5 text-[#888] hover:bg-[#1A1A1A] hover:text-white transition"
-              >
-                <ChevronLeft className="h-4 w-4" />
-              </button>
-              <h2 className="text-base font-semibold text-white min-w-[220px] text-center">
-                {weekLabel}
-              </h2>
-              <button
-                onClick={nextWeek}
-                className="rounded-md p-1.5 text-[#888] hover:bg-[#1A1A1A] hover:text-white transition"
-              >
-                <ChevronRight className="h-4 w-4" />
-              </button>
-            </>
-          )}
-          {loading && (
-            <span className="text-xs text-[#666] animate-pulse">
-              Chargement...
-            </span>
-          )}
-        </div>
+      <div className="flex flex-col gap-4">
+        {google?.raison === "expire" && (
+          <p className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
+            Connexion Google expirée. <Link href="/parametres" className="underline">Reconnecter dans Paramètres › Intégrations</Link>.
+          </p>
+        )}
 
-        <div className="flex items-center gap-2">
-          <button
-            onClick={() => openCreateModal()}
-            className="flex items-center gap-1.5 rounded-lg bg-[#0ACF83] px-3 py-1.5 text-xs font-medium text-[#0A0A0A] transition hover:bg-[#09b874]"
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant="outline" size="icon" aria-label="Précédent" onClick={() => decaler(-1)}>
+            <ChevronLeft className="size-4" />
+          </Button>
+          <span className="min-w-40 text-center font-medium capitalize">{libelle}</span>
+          <Button variant="outline" size="icon" aria-label="Suivant" onClick={() => decaler(1)}>
+            <ChevronRight className="size-4" />
+          </Button>
+          <Button variant="outline" onClick={() => setAncre(aujourdhui())}>Aujourd&apos;hui</Button>
+          <Select
+            value={filtre}
+            items={[{ value: "tous", label: "Tous les projets" }, ...projets.map((p) => ({ value: p.id, label: p.nom }))]}
+            onValueChange={(v) => setFiltre(v ?? "tous")}
           >
-            <Plus className="h-3.5 w-3.5" />
-            Événement
-          </button>
-
-          <div className="flex rounded-lg bg-[#1A1A1A] border border-[#2A2A2A] p-0.5">
-            <button
-              onClick={() => setView("month")}
-              className={`rounded-md px-3 py-1.5 text-xs font-medium transition ${
-                view === "month"
-                  ? "bg-[#0ACF83] text-[#0A0A0A]"
-                  : "text-[#888] hover:text-white"
-              }`}
-            >
-              Mois
-            </button>
-            <button
-              onClick={() => setView("week")}
-              className={`rounded-md px-3 py-1.5 text-xs font-medium transition ${
-                view === "week"
-                  ? "bg-[#0ACF83] text-[#0A0A0A]"
-                  : "text-[#888] hover:text-white"
-              }`}
-            >
-              Semaine
-            </button>
+            <SelectTrigger className="w-56" aria-label="Filtrer par projet"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="tous">Tous les projets</SelectItem>
+              {projets.map((p) => <SelectItem key={p.id} value={p.id}>{p.nom}</SelectItem>)}
+            </SelectContent>
+          </Select>
+          {googleConnecte && (
+            <>
+              <label className="flex items-center gap-2 text-sm text-muted-foreground">
+                <Switch checked={afficherGoogle} onCheckedChange={(v) => setAfficherGoogle(Boolean(v))} aria-label="Afficher les événements Google" />
+                Événements Google
+              </label>
+              <Button variant="outline" onClick={() => synchroniser(true)} disabled={synchronisation}>
+                <RefreshCw data-icon="inline-start" className={synchronisation ? "animate-spin" : ""} />
+                {synchronisation ? "Synchronisation…" : "Synchroniser"}
+              </Button>
+            </>
+          )}
+          <div className="ml-auto">
+            <Segmented
+              label="Vue"
+              value={vue}
+              onChange={setVue}
+              options={[
+                { value: "semaine", label: "Semaine" },
+                { value: "mois", label: "Mois" },
+                { value: "trimestre", label: "Trimestre" },
+              ]}
+            />
           </div>
         </div>
+
+        <KpiGrid className="xl:grid-cols-3">
+          <KpiCard
+            label="Jours consacrés"
+            value={formatJours(stats.consacres + resteVue)}
+            footer={
+              <>
+                dont {formatJours(stats.consacresAVenir)} à venir
+                {resteVue > 0 && <> · {formatJours(resteVue)} à placer</>}
+              </>
+            }
+          />
+          <KpiCard
+            label="Congés"
+            value={formatJours(stats.congesJours)}
+            footer={stats.congesJours > 0 ? "jours ouvrés de congé posés" : "aucun congé posé"}
+          />
+          <KpiCard
+            label="Jours libres"
+            value={<span className={libreAffiche < 0 ? "text-destructive" : undefined}>{formatJours(libreAffiche)}</span>}
+            footer={
+              <>
+                {libreAffiche < 0 ? "plus de jours à placer que de jours libres" : "à partir d'aujourd'hui"}
+                {resteVue > 0 && <> · après {formatJours(resteVue)} à placer</>}
+              </>
+            }
+          />
+        </KpiGrid>
+
+        <Card>
+          <CardContent className="p-3">
+            {!chargement && (
+              <JoursAPlacerBandeau
+                moisVue={moisVue}
+                libelle={libelleBandeau}
+                aujourdhui={aujourdhui()}
+                engagements={engagements}
+                lignes={lignes}
+                jours={jours}
+                conges={conges}
+                projets={projets}
+                indexProjet={indexProjet}
+                filtre={filtre}
+                onGerer={() => setListeAPlacer(true)}
+                onPlacer={(e, date) => ouvrirJour({ date: date ?? undefined, projetDefaut: e.projet_id })}
+              />
+            )}
+            {chargement ? (
+              <p className="py-12 text-center text-sm text-muted-foreground">Chargement…</p>
+            ) : vue === "trimestre" ? (
+              <TrimestreVue
+                ancre={ancre}
+                jours={joursFiltres}
+                conges={conges}
+                indexProjet={indexProjet}
+                evenements={afficherGoogle ? evenementsG : []}
+                nomProjet={nomProjet}
+                onChoisirMois={(m) => { setAncre(m); setVue("mois"); }}
+                onOuvrirJour={cliqueJour}
+                onEditer={(e) => ouvrirJour({ entree: e })}
+                onEditerConge={(c) => ouvrirConges(c)}
+              />
+            ) : (
+              <>
+                {vue === "mois" && (
+                  <div className="mb-2 grid grid-cols-7 gap-2 text-xs text-muted-foreground">
+                    {JOURS_SEMAINE.map((j) => <span key={j} className="px-1">{j}</span>)}
+                  </div>
+                )}
+                <div className="flex flex-col gap-2">
+                  {grille.map((semaine, i) => (
+                    <div key={i} className={vue === "mois" ? "grid grid-cols-7 gap-2" : "grid grid-cols-1 gap-2 sm:grid-cols-7"}>
+                      {semaine.map((date) => {
+                        const dansMois = vue === "semaine" || date.slice(0, 7) === ancre.slice(0, 7);
+                        const entrees = joursFiltres.filter((j) => j.date === date);
+                        const evtsG = googleDuJour(date);
+                        const conge = conges.find((c) => c.date_debut <= date && date <= c.date_fin);
+                        const weekend = estWeekend(date);
+                        const estAujourdhui = date === aujourdhui();
+                        return (
+                          <div
+                            key={date}
+                            role="button"
+                            tabIndex={0}
+                            aria-label={`${new Date(date + "T12:00:00Z").toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" })}${entrees.length ? `, ${entrees.length} créneau${entrees.length > 1 ? "x" : ""}` : ""}`}
+                            onClick={() => cliqueJour(date)}
+                            onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); cliqueJour(date); } }}
+                            className={[
+                              "flex min-h-24 cursor-pointer flex-col gap-1 rounded-lg border p-1.5 outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+                              vue === "semaine" ? "sm:min-h-64" : "",
+                              weekend ? "border-dashed border-border/60 bg-transparent" : "border-border bg-card",
+                              !dansMois && "opacity-40",
+                            ].join(" ")}
+                          >
+                            <InfoBulle contenu={<DetailJour date={date} entrees={entrees} evenements={evtsG} nomProjet={nomProjet} />}>
+                              <span className="flex min-w-0 items-center gap-1 text-xs tabular-nums">
+                                <span className={estAujourdhui ? "shrink-0 rounded-full bg-primary px-1.5 text-primary-foreground" : "shrink-0 text-muted-foreground"}>
+                                  {Number(date.slice(8, 10))}
+                                </span>
+                                {evtsG.length === 1 && (
+                                  <span className="min-w-0 truncate text-[10px] text-muted-foreground">{evtsG[0].titre}</span>
+                                )}
+                                {evtsG.length > 1 && (
+                                  <span className="shrink-0 text-[10px] text-muted-foreground">{evtsG.length} évén.</span>
+                                )}
+                              </span>
+                            </InfoBulle>
+                            {conge && (
+                              <InfoBulle contenu={<DetailConge conge={conge} />}>
+                                <CongeBande
+                                  type={conge.type}
+                                  libelle={conge.libelle}
+                                  compact={vue === "mois"}
+                                  onClick={(ev) => { ev.stopPropagation(); ouvrirConges(conge); }}
+                                />
+                              </InfoBulle>
+                            )}
+                            {!conge && (
+                              <DemiJournees
+                                date={date}
+                                entrees={entrees}
+                                evenements={evtsG}
+                                nomProjet={nomProjet}
+                                indexProjet={indexProjet}
+                                weekend={weekend}
+                                onEditer={(e) => ouvrirJour({ entree: e })}
+                              />
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ))}
+                </div>
+              </>
+            )}
+          </CardContent>
+        </Card>
       </div>
 
-      {/* Calendar */}
-      {view === "month" ? (
-        <MonthView
-          year={year}
-          month={month}
-          events={events}
-          onClickDay={handleClickDay}
-          onClickEvent={openEditModal}
-        />
-      ) : (
-        <WeekView
-          monday={weekMonday}
-          events={events}
-          onClickSlot={handleClickSlot}
-          onClickEvent={openEditModal}
-        />
-      )}
-    </div>
+      <Dialog open={jourDetail !== null} onOpenChange={(o) => { if (!o) setJourDetail(null); }}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="capitalize">
+              {jourDetail && new Date(jourDetail + "T12:00:00Z").toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" })}
+            </DialogTitle>
+            <DialogDescription>
+              {congeDuJour
+                ? `${congeDuJour.type === "conges" ? "Congés" : "Indisponible"}${congeDuJour.libelle ? ` · ${congeDuJour.libelle}` : ""}`
+                : entreesDuJour.length === 0
+                  ? "Aucun créneau planifié."
+                  : `${formatJours(entreesDuJour.reduce((s, e) => s + (e.creneau === "jour" ? 1 : 0.5), 0))} consacrés`}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex flex-col gap-2">
+            {entreesDuJour.map((e) => (
+              <div key={e.id} className="flex items-center gap-2">
+                <div className="min-w-0 flex-1">
+                  <CreneauBande
+                    creneau={e.creneau}
+                    lieu={e.lieu}
+                    projet={`${nomProjet(e.projet_id)} · ${libelleCreneau(e.creneau)}`}
+                    couleur={couleurProjet(indexProjet.get(e.projet_id) ?? 0)}
+                    note={e.note}
+                  />
+                </div>
+                <Button variant="ghost" size="icon" aria-label="Modifier" onClick={() => { setJourDetail(null); ouvrirJour({ entree: e }); }}>
+                  <Pencil className="size-4" />
+                </Button>
+              </div>
+            ))}
+            {jourDetail && googleDuJour(jourDetail).length > 0 && (
+              <div className="flex flex-col gap-1 border-t border-border pt-3">
+                <p className="text-xs text-muted-foreground">Événements Google · informatif, ne bloque rien</p>
+                {googleDuJour(jourDetail).map((e) => (
+                  <p key={e.id} className="text-sm text-muted-foreground">{e.heure ? `${e.heure} · ` : ""}{e.titre}</p>
+                ))}
+              </div>
+            )}
+            {congeDuJour && (
+              <Button
+                variant="outline"
+                className="self-start"
+                onClick={() => { const c = congeDuJour; setJourDetail(null); ouvrirConges(c); }}
+              >
+                <Pencil data-icon="inline-start" /> Modifier cette période
+              </Button>
+            )}
+            {!congeDuJour && (
+              <Button
+                variant="outline"
+                className="self-start"
+                onClick={() => { const d = jourDetail ?? undefined; setJourDetail(null); ouvrirJour({ date: d }); }}
+              >
+                <Plus data-icon="inline-start" /> Ajouter un jour
+              </Button>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      <JourPanel
+        key={`jour-${versionJour}`}
+        open={jourPanel !== null}
+        onOpenChange={(o) => { if (!o) setJourPanel(null); }}
+        projets={projets}
+        entrees={jours}
+        conges={conges}
+        entree={jourPanel?.entree ?? null}
+        dateDefaut={jourPanel?.date}
+        creneauDefaut={jourPanel?.creneau}
+        modeDefaut={jourPanel?.mode}
+        projetDefaut={jourPanel?.projetDefaut}
+        lignes={lignes}
+        googleConnecte={googleConnecte}
+        onSaved={() => synchroniser(false)}
+      />
+
+      <CongesPanel
+        key={`conges-${versionConges}`}
+        open={congesOpen}
+        onOpenChange={setCongesOpen}
+        congeInitial={congeEdition}
+        dateDefaut={jourDetail ?? undefined}
+        onSaved={() => synchroniser(false)}
+      />
+
+      <JoursAPlacerPanel
+        open={listeAPlacer}
+        onOpenChange={setListeAPlacer}
+        projets={projets}
+        engagements={engagements}
+        lignes={lignes}
+        entrees={jours}
+        onEditer={(e) => ouvrirEngagement(e)}
+        onAjouter={() => ouvrirEngagement(null)}
+      />
+
+      <EngagementPanel
+        key={`eng-${versionEngagement}`}
+        open={engagementPanel !== null}
+        onOpenChange={(o) => { if (!o) setEngagementPanel(null); }}
+        projets={projets}
+        engagements={engagements}
+        entrees={jours}
+        lignes={lignes}
+        engagement={engagementPanel?.engagement ?? null}
+        projetDefaut={engagementPanel?.projet}
+        onSaved={recharger}
+      />
+
+      <PartagePanel open={partageOpen} onOpenChange={setPartageOpen} projets={projets} onSaved={recharger} />
+    </>
   );
 }

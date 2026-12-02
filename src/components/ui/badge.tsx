@@ -9,15 +9,15 @@ const badgeVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-[rgba(10,207,131,0.15)] text-brand-accent",
+        default: "bg-[emerald-500/10] text-brand-accent",
         secondary:
-          "bg-[rgba(255,255,255,0.06)] text-[#999999]",
+          "bg-[var(--border)] text-[gray-400]",
         destructive:
           "bg-[rgba(239,68,68,0.15)] text-red-400 [a]:hover:bg-[rgba(239,68,68,0.25)]",
         outline:
-          "border-[rgba(255,255,255,0.08)] text-[#999999] [a]:hover:bg-[rgba(255,255,255,0.04)]",
+          "border-[var(--input)] text-[gray-400] [a]:hover:bg-secondary",
         ghost:
-          "hover:bg-[rgba(255,255,255,0.04)] hover:text-white",
+          "hover:bg-secondary hover:text-foreground",
         link: "text-brand-accent underline-offset-4 hover:underline",
       },
     },

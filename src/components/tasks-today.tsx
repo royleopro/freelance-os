@@ -42,21 +42,21 @@ export function TasksToday() {
   };
 
   return (
-    <Card className="bg-[#1A1A1A] border-[rgba(255,255,255,0.06)]">
+    <Card className="bg-[var(--card)] border-[var(--border)]">
       <CardHeader>
         <CardTitle className="text-base">Tâches du jour</CardTitle>
       </CardHeader>
       <CardContent>
         {loading ? (
-          <div className="text-sm text-gray-400">Chargement...</div>
+          <div className="text-sm text-muted-foreground">Chargement...</div>
         ) : taches.length === 0 ? (
-          <div className="text-sm text-gray-400">Aucune tâche prévue aujourd'hui</div>
+          <div className="text-sm text-muted-foreground">Aucune tâche prévue aujourd&apos;hui</div>
         ) : (
           <div className="space-y-2">
             {taches.map((tache) => (
               <div
                 key={tache.id}
-                className="flex items-start gap-3 p-2 bg-[#0A0A0A] rounded hover:bg-[rgba(255,255,255,0.04)] transition-colors"
+                className="flex items-start gap-3 p-2 bg-[var(--background)] rounded hover:bg-secondary transition-colors"
               >
                 <Checkbox
                   checked={false}
@@ -64,7 +64,7 @@ export function TasksToday() {
                   className="mt-1"
                 />
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium text-white truncate">
+                  <p className="text-sm font-medium text-foreground truncate">
                     {tache.titre}
                   </p>
                   <div className="flex items-center gap-2 mt-1">
@@ -74,7 +74,7 @@ export function TasksToday() {
                       </span>
                     )}
                     {tache.etiquette && (
-                      <span className="text-xs px-2 py-0.5 bg-[#0ACF83]/10 text-[#0ACF83] rounded">
+                      <span className="text-xs px-2 py-0.5 bg-[var(--brand-accent)]/10 text-[var(--brand-accent)] rounded">
                         {tache.etiquette}
                       </span>
                     )}

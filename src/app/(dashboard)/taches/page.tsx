@@ -145,10 +145,10 @@ export default function TachesPage() {
       {/* Header avec contrôles */}
       <div className="space-y-4">
         <div className="flex items-center justify-between">
-          <h1 className="text-2xl font-bold text-white">Tâches</h1>
+          <h1 className="text-2xl font-bold text-foreground">Tâches</h1>
           <Button
             onClick={handleOpenDialog}
-            className="gap-2 bg-brand-accent text-[#0A0A0A] hover:bg-[#0aa373]"
+            className="gap-2 bg-brand-accent text-[var(--background)] hover:bg-[emerald-500]"
           >
             <Plus className="w-4 h-4" />
             Nouvelle tâche
@@ -160,7 +160,7 @@ export default function TachesPage() {
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3 flex-1">
             {/* Filtre projet */}
             <Select value={selectedProjet} onValueChange={setSelectedProjet}>
-              <SelectTrigger className="w-full sm:w-48 bg-[#1A1A1A] border-[rgba(255,255,255,0.06)]">
+              <SelectTrigger className="w-full sm:w-48 bg-[var(--card)] border-[var(--border)]">
                 <SelectValue placeholder="Tous les projets" />
               </SelectTrigger>
               <SelectContent>
@@ -176,7 +176,7 @@ export default function TachesPage() {
             {/* Filtre étiquette */}
             {etiquettes.length > 0 && (
               <Select value={selectedEtiquette} onValueChange={setSelectedEtiquette}>
-                <SelectTrigger className="w-full sm:w-48 bg-[#1A1A1A] border-[rgba(255,255,255,0.06)]">
+                <SelectTrigger className="w-full sm:w-48 bg-[var(--card)] border-[var(--border)]">
                   <SelectValue placeholder="Toutes les étiquettes" />
                 </SelectTrigger>
                 <SelectContent>
@@ -191,8 +191,8 @@ export default function TachesPage() {
             )}
 
             {/* Filtre date */}
-            <Select value={selectedDateFilter} onValueChange={(v) => setSelectedDateFilter(v as any)}>
-              <SelectTrigger className="w-full sm:w-40 bg-[#1A1A1A] border-[rgba(255,255,255,0.06)]">
+            <Select value={selectedDateFilter} onValueChange={(v) => setSelectedDateFilter(v as typeof selectedDateFilter)}>
+              <SelectTrigger className="w-full sm:w-40 bg-[var(--card)] border-[var(--border)]">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -204,15 +204,15 @@ export default function TachesPage() {
           </div>
 
           {/* Toggle de vue */}
-          <div className="flex items-center gap-2 bg-[#1A1A1A] p-1 rounded border border-[rgba(255,255,255,0.06)]">
+          <div className="flex items-center gap-2 bg-[var(--card)] p-1 rounded border border-[var(--border)]">
             <button
               onClick={() => setViewMode("kanban")}
               className={`
                 p-2 rounded transition-colors
                 ${
                   viewMode === "kanban"
-                    ? "bg-brand-accent text-[#0A0A0A]"
-                    : "text-gray-400 hover:text-white"
+                    ? "bg-brand-accent text-[var(--background)]"
+                    : "text-muted-foreground hover:text-foreground"
                 }
               `}
               title="Vue Kanban"
@@ -225,8 +225,8 @@ export default function TachesPage() {
                 p-2 rounded transition-colors
                 ${
                   viewMode === "list"
-                    ? "bg-brand-accent text-[#0A0A0A]"
-                    : "text-gray-400 hover:text-white"
+                    ? "bg-brand-accent text-[var(--background)]"
+                    : "text-muted-foreground hover:text-foreground"
                 }
               `}
               title="Vue Liste"
@@ -240,10 +240,10 @@ export default function TachesPage() {
       {/* Contenu */}
       {loading ? (
         <div className="flex items-center justify-center py-12">
-          <div className="text-gray-400">Chargement...</div>
+          <div className="text-muted-foreground">Chargement...</div>
         </div>
       ) : filteredTaches.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-12 text-gray-400">
+        <div className="flex flex-col items-center justify-center py-12 text-muted-foreground">
           <p>Aucune tâche trouvée</p>
         </div>
       ) : viewMode === "kanban" ? (

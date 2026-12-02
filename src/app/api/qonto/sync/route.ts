@@ -55,7 +55,7 @@ export async function POST() {
     }
 
     // ========== 0. SOLDE COMPTE ==========
-    let soldeInfo: {
+    const soldeInfo: {
       solde_euros: number | null;
       iban_trouve: string | null;
       nb_comptes: number;

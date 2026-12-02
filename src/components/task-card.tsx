@@ -31,7 +31,7 @@ export const TaskCard = forwardRef<HTMLDivElement, TaskCardProps>(
     };
 
     const getEtiquetteColor = () => {
-      return "bg-[#0ACF83]/10 text-[#0ACF83]";
+      return "bg-[var(--brand-accent)]/10 text-[var(--brand-accent)]";
     };
 
     const isDone = tache.statut === "termine";
@@ -41,13 +41,13 @@ export const TaskCard = forwardRef<HTMLDivElement, TaskCardProps>(
         ref={ref}
         onClick={onClick}
         className={`
-          p-3 bg-[#1A1A1A] border border-[rgba(255,255,255,0.06)] rounded-lg cursor-pointer
-          hover:border-[rgba(255,255,255,0.12)] hover:shadow-lg transition-all
+          p-3 bg-[var(--card)] border border-[var(--border)] rounded-lg cursor-pointer
+          hover:border-[white/10] hover:shadow-lg transition-all
           ${isDone ? "opacity-60" : ""}
         `}
       >
         <div className="space-y-2">
-          <h3 className="font-medium text-sm line-clamp-2 text-white">
+          <h3 className="font-medium text-sm line-clamp-2 text-foreground">
             {tache.titre}
           </h3>
 
@@ -71,13 +71,13 @@ export const TaskCard = forwardRef<HTMLDivElement, TaskCardProps>(
 
           <div className="flex items-center gap-2 flex-wrap">
             {tache.temps_estime && (
-              <div className="flex items-center gap-1 text-xs text-gray-400">
+              <div className="flex items-center gap-1 text-xs text-muted-foreground">
                 <Clock className="w-3 h-3" />
                 <span>{tache.temps_estime}h</span>
               </div>
             )}
             {tache.recurrence !== "aucune" && (
-              <RotateCw className="w-3 h-3 text-[#0ACF83]" />
+              <RotateCw className="w-3 h-3 text-[var(--brand-accent)]" />
             )}
           </div>
 
@@ -95,13 +95,13 @@ export const TaskCard = forwardRef<HTMLDivElement, TaskCardProps>(
 
           {totalSous > 0 && (
             <div className="pt-1 space-y-1">
-              <div className="flex items-center justify-between text-xs text-gray-400">
+              <div className="flex items-center justify-between text-xs text-muted-foreground">
                 <span>Sous-tâches</span>
                 <span>{completedSous}/{totalSous}</span>
               </div>
-              <div className="w-full h-1.5 bg-[#0A0A0A] rounded-full overflow-hidden">
+              <div className="w-full h-1.5 bg-[var(--background)] rounded-full overflow-hidden">
                 <div
-                  className="h-full bg-[#0ACF83] transition-all"
+                  className="h-full bg-[var(--brand-accent)] transition-all"
                   style={{ width: `${completionPercentage}%` }}
                 />
               </div>

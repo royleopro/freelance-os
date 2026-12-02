@@ -39,7 +39,11 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Input } from "@/components/ui/input";
-import { Link2, Unlink, Wallet, Trash2, Pencil, Check, X } from "lucide-react";
+import { Label } from "@/components/ui/label";
+import { SidePanel } from "@/components/side-panel";
+import { Segmented } from "@/components/segmented";
+import { DatePicker } from "@/components/date-picker";
+import { Link2, Unlink, Wallet, Trash2, Pencil } from "lucide-react";
 import { toast } from "sonner";
 
 function formatEuro(n: number) {
@@ -107,7 +111,14 @@ export function GererPaiementsDialog({
   }, [open, devisId, projetId]);
 
   useEffect(() => {
-    fetchTransactions();
+    // Chargement hors du corps synchrone de l'effet
+    let active = true;
+    queueMicrotask(() => {
+      if (active) fetchTransactions();
+    });
+    return () => {
+      active = false;
+    };
   }, [fetchTransactions]);
 
   async function linkTransaction(txId: string) {
@@ -191,6 +202,7 @@ export function GererPaiementsDialog({
   const totalLinked = linked.reduce((s, t) => s + t.montant, 0);
 
   return (
+    <>
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-xl">
         <DialogHeader>
@@ -220,65 +232,17 @@ export function GererPaiementsDialog({
                 </TableHeader>
                 <TableBody>
                   {linked.map((tx) => {
-                    const isEditing = editingTx === tx.id;
-                    return isEditing ? (
-                      <TableRow key={tx.id} className="bg-primary/5">
-                        <TableCell colSpan={5}>
-                          <div className="space-y-3 py-1">
-                            <div className="grid grid-cols-3 gap-2">
-                              <Input
-                                type="number"
-                                min="0"
-                                step="0.01"
-                                className="h-8"
-                                value={editForm.montant}
-                                onChange={(e) => setEditForm((f) => ({ ...f, montant: e.target.value }))}
-                                placeholder="Montant"
-                              />
-                              <select
-                                className="h-8 rounded-md border border-input bg-transparent px-2 text-sm"
-                                value={editForm.statut}
-                                onChange={(e) => setEditForm((f) => ({ ...f, statut: e.target.value }))}
-                              >
-                                <option value="paye">Paye</option>
-                                <option value="signe">Signe</option>
-                                <option value="en_attente">En attente</option>
-                              </select>
-                              <Input
-                                type="date"
-                                className="h-8"
-                                value={editForm.date}
-                                onChange={(e) => setEditForm((f) => ({ ...f, date: e.target.value }))}
-                              />
-                            </div>
-                            <div className="flex items-center gap-2">
-                              <Input
-                                className="h-8 flex-1"
-                                value={editForm.note}
-                                onChange={(e) => setEditForm((f) => ({ ...f, note: e.target.value }))}
-                                placeholder="Note (optionnel)"
-                              />
-                              <Button size="sm" variant="ghost" className="size-8 p-0" onClick={() => saveEditTx(tx.id)}>
-                                <Check className="size-4 text-emerald-400" />
-                              </Button>
-                              <Button size="sm" variant="ghost" className="size-8 p-0" onClick={() => setEditingTx(null)}>
-                                <X className="size-4" />
-                              </Button>
-                            </div>
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    ) : (
+                    return (
                       <TableRow key={tx.id}>
                         <TableCell className="font-medium">{tx.libelle || "—"}</TableCell>
                         <TableCell className="text-right"><Amount value={tx.montant} /></TableCell>
                         <TableCell>
                           {tx.statut === "paye" ? (
-                            <Badge variant="outline" className="bg-emerald-500/20 text-emerald-400 border-emerald-500/30">Paye</Badge>
+                            <Badge variant="outline" className="bg-emerald-500/20 text-success border-emerald-500/30">Paye</Badge>
                           ) : tx.statut === "signe" ? (
                             <Badge variant="outline" className="bg-blue-500/20 text-blue-400 border-blue-500/30">Signe</Badge>
                           ) : (
-                            <Badge variant="outline" className="bg-amber-500/20 text-amber-400 border-amber-500/30">En attente</Badge>
+                            <Badge variant="outline" className="bg-amber-500/20 text-warning border-amber-500/30">En attente</Badge>
                           )}
                         </TableCell>
                         <TableCell className="text-muted-foreground">
@@ -319,7 +283,7 @@ export function GererPaiementsDialog({
                                   <AlertDialogCancel>Annuler</AlertDialogCancel>
                                   <AlertDialogAction
                                     onClick={() => deleteTransaction(tx.id)}
-                                    className="bg-destructive text-white hover:bg-destructive/90"
+                                    className="bg-destructive text-foreground hover:bg-destructive/90"
                                   >
                                     Supprimer
                                   </AlertDialogAction>
@@ -384,12 +348,52 @@ export function GererPaiementsDialog({
           )}
 
           {!projetId && (
-            <p className="text-xs text-amber-400 border-t pt-3">
+            <p className="text-xs text-warning border-t pt-3">
               Ce devis n&apos;est pas associe a un projet. Associez-le d&apos;abord pour pouvoir lier des paiements.
             </p>
           )}
         </div>
       </DialogContent>
     </Dialog>
+    <SidePanel
+      open={editingTx !== null}
+      onOpenChange={(o) => { if (!o) setEditingTx(null); }}
+      title="Modifier le paiement"
+      footer={
+        <>
+          <Button type="button" variant="outline" onClick={() => setEditingTx(null)}>Annuler</Button>
+          <Button type="button" onClick={() => editingTx && saveEditTx(editingTx)}>Enregistrer</Button>
+        </>
+      }
+    >
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor="edit-montant">Montant (€)</Label>
+        <Input id="edit-montant" type="number" inputMode="decimal" min={0} step="0.01" value={editForm.montant} onChange={(e) => setEditForm((f) => ({ ...f, montant: e.target.value }))} />
+      </div>
+      <div className="flex flex-col gap-1.5">
+        <Label>Statut</Label>
+        <Segmented
+          label="Statut du paiement"
+          value={editForm.statut}
+          onChange={(v) => setEditForm((f) => ({ ...f, statut: v }))}
+          options={[
+            { value: "previsionnel", label: "Prévisionnel" },
+            { value: "signe", label: "Signé" },
+            { value: "en_attente", label: "Facturé" },
+            { value: "paye", label: "Payé" },
+          ]}
+          className="w-full justify-between"
+        />
+      </div>
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor="edit-date">{editForm.statut === "paye" ? "Date de paiement" : "Échéance"}</Label>
+        <DatePicker id="edit-date" value={editForm.date} onChange={(v) => setEditForm((f) => ({ ...f, date: v }))} />
+      </div>
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor="edit-note">Note</Label>
+        <Input id="edit-note" value={editForm.note} placeholder="facultatif" onChange={(e) => setEditForm((f) => ({ ...f, note: e.target.value }))} />
+      </div>
+    </SidePanel>
+    </>
   );
 }

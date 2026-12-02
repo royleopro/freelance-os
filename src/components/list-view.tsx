@@ -66,7 +66,7 @@ export function ListView({
 
   const sortedTaches = useMemo(() => {
     const sorted = [...taches].sort((a, b) => {
-      let aVal: any, bVal: any;
+      let aVal: string | number | null | undefined, bVal: string | number | null | undefined;
 
       switch (sortField) {
         case "titre":
@@ -131,9 +131,10 @@ export function ListView({
     }
   };
 
-  const SortHeader = ({ field, label }: { field: SortField; label: string }) => (
+  const renderSortHeader = (field: SortField, label: string) => (
     <TableHead
-      className="cursor-pointer hover:text-white transition-colors select-none"
+      key={field}
+      className="cursor-pointer hover:text-foreground transition-colors select-none"
       onClick={() => handleSort(field)}
     >
       <div className="flex items-center gap-1">
@@ -144,17 +145,17 @@ export function ListView({
   );
 
   return (
-    <div className="border border-[rgba(255,255,255,0.06)] rounded-lg overflow-hidden">
+    <div className="border border-[var(--border)] rounded-lg overflow-hidden">
       <Table>
-        <TableHeader className="bg-[#1A1A1A]">
-          <TableRow className="border-b border-[rgba(255,255,255,0.06)]">
-            <SortHeader field="titre" label="Titre" />
-            <SortHeader field="projet" label="Projet" />
-            <SortHeader field="etiquette" label="Étiquette" />
-            <SortHeader field="statut" label="Statut" />
-            <SortHeader field="do_date" label="Date" />
-            <SortHeader field="temps_estime" label="Temps" />
-            <SortHeader field="sous_taches" label="Sous-tâches" />
+        <TableHeader className="bg-[var(--card)]">
+          <TableRow className="border-b border-[var(--border)]">
+            {renderSortHeader("titre", "Titre")}
+            {renderSortHeader("projet", "Projet")}
+            {renderSortHeader("etiquette", "Étiquette")}
+            {renderSortHeader("statut", "Statut")}
+            {renderSortHeader("do_date", "Date")}
+            {renderSortHeader("temps_estime", "Temps")}
+            {renderSortHeader("sous_taches", "Sous-tâches")}
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -167,7 +168,7 @@ export function ListView({
             return (
               <TableRow
                 key={tache.id}
-                className="border-b border-[rgba(255,255,255,0.06)] hover:bg-[rgba(255,255,255,0.02)] cursor-pointer"
+                className="border-b border-[var(--border)] hover:bg-secondary cursor-pointer"
                 onClick={() => onEdit(tache)}
               >
                 <TableCell className="font-medium">{tache.titre}</TableCell>
@@ -182,7 +183,7 @@ export function ListView({
                 </TableCell>
                 <TableCell>
                   {tache.etiquette ? (
-                    <span className="text-xs px-2 py-1 bg-[#0ACF83]/10 text-[#0ACF83] rounded">
+                    <span className="text-xs px-2 py-1 bg-[var(--brand-accent)]/10 text-[var(--brand-accent)] rounded">
                       {tache.etiquette}
                     </span>
                   ) : (

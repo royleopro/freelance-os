@@ -1,83 +1,44 @@
 "use client";
 
 import { useEffect, useState, useCallback, useMemo } from "react";
+import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
-import type {
-  Projet,
-  Etiquette,
-  ProjetType,
-  SessionHeureAvecProjet,
-} from "@/lib/types";
-import { etiquetteConfig, getEtiquette } from "@/lib/etiquettes";
-import { syncSessionToNotion } from "@/lib/sync-notion";
-import {
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-  Cell,
-  PieChart,
-  Pie,
-} from "recharts";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Checkbox } from "@/components/ui/checkbox";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  CardDescription,
-} from "@/components/ui/card";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import type { Projet, ProjetType, SessionHeureAvecProjet } from "@/lib/types";
+import { getEtiquette, ETIQUETTES } from "@/lib/etiquettes";
+import { formatHeures } from "@/lib/format";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Clock, AlertCircle, Trash2, CheckSquare, X } from "lucide-react";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
+import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Clock, Pencil, Plus, Trash2 } from "lucide-react";
+import { PageHeader } from "@/components/layout/page-header";
+import { PeriodePicker } from "@/components/periode-picker";
+import { PeriodeJoursForm } from "./periode-jours-form";
+import { dansPeriode, libellePeriodeHeures, presetsHeures, type PeriodeHeures } from "./periodes-heures";
+import { KpiGrid, KpiCard } from "@/components/kpi-card";
+import { EmptyState, ErrorState, LoadingState } from "@/components/states";
+import { SidePanel } from "@/components/side-panel";
+import { ConfirmDialog } from "@/components/confirm-dialog";
+import { AddHeuresForm } from "@/components/forms/add-heures-form";
+import { cn } from "@/lib/utils";
 
-const typeConfig: Record<ProjetType, { label: string; color: string }> = {
-  client: { label: "Client", color: "hsl(217 70% 55%)" },
-  interne: { label: "Interne", color: "hsl(270 60% 60%)" },
-  prospect: { label: "Prospect", color: "hsl(38 80% 55%)" },
+const SESSIONS_PAGE_SIZE = 200;
+
+const typeLabel: Record<ProjetType, string> = { client: "Client", interne: "Interne", prospect: "Prospect" };
+const typeColor: Record<ProjetType, string> = {
+  client: "var(--chart-1)",
+  interne: "var(--chart-3)",
+  prospect: "var(--chart-4)",
 };
 
-type PeriodeFilter = "mois_en_cours" | "mois_precedent" | "annee_en_cours" | "tout";
 type FacturableFilter = "tous" | "facturable" | "non_facturable";
 
 function getMonday(d: Date): Date {
   const date = new Date(d);
   const day = date.getDay();
-  const diff = date.getDate() - day + (day === 0 ? -6 : 1);
-  date.setDate(diff);
+  date.setDate(date.getDate() - day + (day === 0 ? -6 : 1));
   date.setHours(0, 0, 0, 0);
   return date;
 }
@@ -90,11 +51,7 @@ function formatWeekLabel(monday: Date): string {
 }
 
 function formatDayLabel(dateStr: string): string {
-  return new Date(dateStr).toLocaleDateString("fr-FR", {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-  });
+  return new Date(dateStr).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" });
 }
 
 function todayStr(): string {
@@ -110,66 +67,43 @@ interface WeekGroup {
 
 function groupByWeek(sessions: SessionHeureAvecProjet[]): WeekGroup[] {
   const map = new Map<string, WeekGroup>();
-
   for (const s of sessions) {
     const monday = getMonday(new Date(s.date));
     const key = monday.toISOString().split("T")[0];
-    if (!map.has(key)) {
-      map.set(key, {
-        weekKey: key,
-        label: formatWeekLabel(monday),
-        sessions: [],
-        total: 0,
-      });
-    }
+    if (!map.has(key)) map.set(key, { weekKey: key, label: formatWeekLabel(monday), sessions: [], total: 0 });
     const group = map.get(key)!;
     group.sessions.push(s);
     group.total += s.duree;
   }
-
-  return Array.from(map.values()).sort((a, b) =>
-    b.weekKey.localeCompare(a.weekKey)
-  );
+  return Array.from(map.values()).sort((a, b) => b.weekKey.localeCompare(a.weekKey));
 }
-
-const SESSIONS_PAGE_SIZE = 200;
 
 export default function HeuresPage() {
   const [projets, setProjets] = useState<Projet[]>([]);
   const [sessions, setSessions] = useState<SessionHeureAvecProjet[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
   const [hasMore, setHasMore] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
 
-  // Filters
-  const [filterProjet, setFilterProjet] = useState<string>("tous");
-  const [filterEtiquette, setFilterEtiquette] = useState<string>("tous");
+  const [filterProjet, setFilterProjet] = useState("tous");
+  const [filterEtiquette, setFilterEtiquette] = useState("tous");
   const [filterFacturable, setFilterFacturable] = useState<FacturableFilter>("tous");
-  const [filterPeriode, setFilterPeriode] = useState<PeriodeFilter>("tout");
+  const presets = useMemo(() => presetsHeures(new Date()), []);
+  const [periode, setPeriode] = useState<PeriodeHeures>(() => presetsHeures(new Date())[1].periode);
 
-  // Selection
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [bulkUpdating, setBulkUpdating] = useState(false);
 
-  const [form, setForm] = useState({
-    projet_id: "",
-    date: todayStr(),
-    duree: "",
-    etiquette: "design ui" as Etiquette,
-    facturable: true,
-  });
+  const [panel, setPanel] = useState<null | "ajout" | "edit">(null);
+  const [editing, setEditing] = useState<SessionHeureAvecProjet | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<SessionHeureAvecProjet | null>(null);
 
   const fetchData = useCallback(async () => {
     try {
       const supabase = createClient();
-
       const [projetsRes, sessionsRes] = await Promise.all([
-        supabase
-          .from("projets")
-          .select("*")
-          .order("nom", { ascending: true }),
+        supabase.from("projets").select("*").order("nom", { ascending: true }),
         supabase
           .from("sessions_heures")
           .select("*, projets(nom, type)")
@@ -189,7 +123,6 @@ export default function HeuresPage() {
       setError(null);
     } catch {
       setError("Impossible de charger les sessions.");
-      toast.error("Erreur reseau", { description: "Verifiez votre connexion internet." });
     } finally {
       setLoading(false);
     }
@@ -201,16 +134,14 @@ export default function HeuresPage() {
 
   async function loadMore() {
     setLoadingMore(true);
-    const supabase = createClient();
     const from = sessions.length;
-    const { data, error } = await supabase
+    const { data, error } = await createClient()
       .from("sessions_heures")
       .select("*, projets(nom, type)")
       .order("date", { ascending: false })
       .range(from, from + SESSIONS_PAGE_SIZE - 1);
-    if (error) {
-      toast.error("Erreur", { description: "Impossible de charger plus de sessions." });
-    } else {
+    if (error) toast.error("Erreur", { description: "Impossible de charger plus de sessions." });
+    else {
       const newData = (data as SessionHeureAvecProjet[]) ?? [];
       setSessions((prev) => [...prev, ...newData]);
       setHasMore(newData.length === SESSIONS_PAGE_SIZE);
@@ -218,71 +149,74 @@ export default function HeuresPage() {
     setLoadingMore(false);
   }
 
-  // --- Filtered sessions ---
   const filteredSessions = useMemo(() => {
-    const now = new Date();
-    const currentMonth = now.getMonth();
-    const currentYear = now.getFullYear();
-
     return sessions.filter((s) => {
-      // Projet filter
       if (filterProjet !== "tous" && s.projet_id !== filterProjet) return false;
-
-      // Etiquette filter
       if (filterEtiquette !== "tous" && s.etiquette !== filterEtiquette) return false;
-
-      // Facturable filter
       if (filterFacturable === "facturable" && !s.facturable) return false;
       if (filterFacturable === "non_facturable" && s.facturable) return false;
-
-      // Periode filter
-      if (filterPeriode !== "tout") {
-        const d = new Date(s.date);
-        if (filterPeriode === "mois_en_cours") {
-          if (d.getMonth() !== currentMonth || d.getFullYear() !== currentYear) return false;
-        } else if (filterPeriode === "mois_precedent") {
-          const prevMonth = currentMonth === 0 ? 11 : currentMonth - 1;
-          const prevYear = currentMonth === 0 ? currentYear - 1 : currentYear;
-          if (d.getMonth() !== prevMonth || d.getFullYear() !== prevYear) return false;
-        } else if (filterPeriode === "annee_en_cours") {
-          if (d.getFullYear() !== currentYear) return false;
-        }
-      }
-
+      if (!dansPeriode(s.date, periode)) return false;
       return true;
     });
-  }, [sessions, filterProjet, filterEtiquette, filterFacturable, filterPeriode]);
+  }, [sessions, filterProjet, filterEtiquette, filterFacturable, periode]);
 
-  // Clear selection when filters change
+  // Sélection effacée quand les filtres changent
   useEffect(() => {
     setSelectedIds(new Set());
-  }, [filterProjet, filterEtiquette, filterFacturable, filterPeriode]);
+  }, [filterProjet, filterEtiquette, filterFacturable, periode]);
 
-  // --- Unique etiquettes from sessions ---
-  const uniqueEtiquettes = useMemo(() => {
-    const set = new Set(sessions.map((s) => s.etiquette));
-    return Array.from(set).sort();
-  }, [sessions]);
-
-  // --- Unique projets from sessions ---
-  const uniqueProjets = useMemo(() => {
-    const map = new Map<string, string>();
-    for (const s of sessions) {
-      if (s.projets?.nom && !map.has(s.projet_id)) {
-        map.set(s.projet_id, s.projets.nom);
-      }
-    }
-    return Array.from(map.entries()).sort((a, b) => a[1].localeCompare(b[1]));
-  }, [sessions]);
-
-  const filteredIds = useMemo(
-    () => new Set(filteredSessions.map((s) => s.id)),
-    [filteredSessions]
+  const projetOptions = useMemo(
+    () => projets.map((p) => ({ id: p.id, nom: p.nom })),
+    [projets]
   );
 
-  const allVisibleSelected =
-    filteredSessions.length > 0 &&
-    filteredSessions.every((s) => selectedIds.has(s.id));
+  // KPI (sur la vue filtrée)
+  const kpi = useMemo(() => {
+    const total = filteredSessions.reduce((s, x) => s + x.duree, 0);
+    const facturable = filteredSessions.filter((s) => s.facturable).reduce((s, x) => s + x.duree, 0);
+    const jours = new Set(filteredSessions.map((s) => s.date)).size;
+    return {
+      total,
+      facturable,
+      partFacturable: total > 0 ? Math.round((facturable / total) * 100) : 0,
+      jours,
+      // Heures par jour travaillé (et non par semaine) : c'est ce que dit le libellé « / jour »
+      rythme: jours > 0 ? total / jours : 0,
+    };
+  }, [filteredSessions]);
+
+  // Graphiques
+  const heuresParSemaine = useMemo(() => {
+    return groupByWeek(filteredSessions)
+      .slice(0, 12)
+      .reverse()
+      .map((w) => {
+        const facturable = w.sessions.filter((s) => s.facturable).reduce((sum, s) => sum + s.duree, 0);
+        const interne = w.total - facturable;
+        return {
+          name: w.label.split(" — ")[0],
+          facturable: Math.round(facturable * 10) / 10,
+          interne: Math.round(interne * 10) / 10,
+        };
+      });
+  }, [filteredSessions]);
+  const moyenneHebdo = heuresParSemaine.length > 0
+    ? heuresParSemaine.reduce((sum, w) => sum + w.facturable + w.interne, 0) / heuresParSemaine.length
+    : 0;
+
+  const heuresParProjetCarte = useMemo(() => {
+    const map = new Map<string, { nom: string; heures: number }>();
+    for (const s of filteredSessions) {
+      const cur = map.get(s.projet_id) ?? { nom: s.projets?.nom ?? "Inconnu", heures: 0 };
+      cur.heures += s.duree;
+      map.set(s.projet_id, cur);
+    }
+    return [...map.values()].sort((a, b) => b.heures - a.heures);
+  }, [filteredSessions]);
+
+  const weeks = useMemo(() => groupByWeek(filteredSessions), [filteredSessions]);
+
+  const allVisibleSelected = filteredSessions.length > 0 && filteredSessions.every((s) => selectedIds.has(s.id));
 
   function toggleSelect(id: string) {
     setSelectedIds((prev) => {
@@ -294,661 +228,339 @@ export default function HeuresPage() {
   }
 
   function toggleSelectAll() {
-    if (allVisibleSelected) {
-      setSelectedIds(new Set());
-    } else {
-      setSelectedIds(new Set(filteredSessions.map((s) => s.id)));
-    }
+    setSelectedIds(allVisibleSelected ? new Set() : new Set(filteredSessions.map((s) => s.id)));
   }
 
   async function bulkSetFacturable(facturable: boolean) {
-    const ids = Array.from(selectedIds).filter((id) => filteredIds.has(id));
+    const ids = Array.from(selectedIds);
     if (ids.length === 0) return;
-
     setBulkUpdating(true);
-    const supabase = createClient();
-    const { error } = await supabase
-      .from("sessions_heures")
-      .update({ facturable })
-      .in("id", ids);
-
-    if (error) {
-      toast.error("Erreur", { description: "Impossible de mettre a jour les sessions." });
-    } else {
-      toast.success(
-        `${ids.length} session${ids.length > 1 ? "s" : ""} ${facturable ? "marquee(s) facturable(s)" : "marquee(s) non facturable(s)"}`
-      );
+    const { error } = await createClient().from("sessions_heures").update({ facturable }).in("id", ids);
+    if (error) toast.error("Erreur", { description: "Impossible de mettre à jour les sessions." });
+    else {
+      toast.success(`${ids.length} session${ids.length > 1 ? "s" : ""} ${facturable ? "marquée(s) facturable(s)" : "marquée(s) non facturable(s)"}`);
       setSelectedIds(new Set());
       fetchData();
     }
     setBulkUpdating(false);
   }
 
-  function update(field: string, value: string | boolean) {
-    setForm((prev) => ({ ...prev, [field]: value }));
-  }
-
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    if (!form.projet_id || !form.duree) return;
-
-    setSaving(true);
-    const supabase = createClient();
-    const { error } = await supabase.from("sessions_heures").insert({
-      projet_id: form.projet_id,
-      date: form.date,
-      duree: parseFloat(form.duree),
-      etiquette: form.etiquette,
-      facturable: form.facturable,
-    });
-    setSaving(false);
-
-    if (error) {
-      toast.error("Erreur", { description: "Impossible d'ajouter la session." });
-    } else {
-      toast.success("Session ajoutee");
-      const projet = projets.find((p) => p.id === form.projet_id);
-      syncSessionToNotion({
-        title: `${projet?.nom ?? "Session"} — ${form.etiquette}`,
-        projet_nom: projet?.nom ?? "",
-        date: form.date,
-        duree: parseFloat(form.duree),
-        etiquette: form.etiquette,
-        facturable: form.facturable,
-      });
-      setForm((prev) => ({ ...prev, duree: "", date: todayStr() }));
+  async function handleDeleteSession() {
+    if (!deleteTarget) return;
+    const { error } = await createClient().from("sessions_heures").delete().eq("id", deleteTarget.id);
+    if (error) toast.error("Erreur", { description: "Impossible de supprimer la session." });
+    else {
+      toast.success("Session supprimée");
+      setPanel(null);
+      setEditing(null);
       fetchData();
     }
+    setDeleteTarget(null);
   }
 
-  async function handleDeleteSession(id: string) {
-    const supabase = createClient();
-    const { error } = await supabase.from("sessions_heures").delete().eq("id", id);
-    if (error) {
-      toast.error("Erreur", { description: "Impossible de supprimer la session." });
-    } else {
-      toast.success("Session supprimee");
-      fetchData();
-    }
-  }
+  const hasActiveFilters = filterProjet !== "tous" || filterEtiquette !== "tous" || filterFacturable !== "tous";
 
-  const weeks = groupByWeek(filteredSessions);
-
-  // --- Chart data: heures par type de projet ---
-  const heuresParType = useMemo(() => {
-    const map: Record<string, number> = { client: 0, interne: 0, prospect: 0 };
-    for (const s of sessions) {
-      const type = (s.projets?.type as ProjetType) ?? "client";
-      map[type] = (map[type] ?? 0) + s.duree;
-    }
-    return Object.entries(map)
-      .filter(([, v]) => v > 0)
-      .map(([key, value]) => ({
-        name: typeConfig[key as ProjetType]?.label ?? key,
-        value: Math.round(value * 10) / 10,
-        color: typeConfig[key as ProjetType]?.color ?? "hsl(0 0% 50%)",
-      }));
-  }, [sessions]);
-
-  // --- Chart data: heures par etiquette ---
-  const heuresParEtiquette = useMemo(() => {
-    const map: Record<string, number> = {};
-    for (const s of sessions) {
-      map[s.etiquette] = (map[s.etiquette] ?? 0) + s.duree;
-    }
-    return Object.entries(map)
-      .map(([key, value]) => ({
-        name: getEtiquette(key).label,
-        etiquette: key,
-        heures: Math.round(value * 10) / 10,
-      }))
-      .sort((a, b) => b.heures - a.heures);
-  }, [sessions]);
-
-  const hasActiveFilters =
-    filterProjet !== "tous" ||
-    filterEtiquette !== "tous" ||
-    filterFacturable !== "tous" ||
-    filterPeriode !== "tout";
-
-  return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold">Heures</h1>
-        <p className="text-muted-foreground">
-          Suivez votre temps de travail.
-        </p>
+  // Filtres de l'historique (carte Historique), la période est dans le header
+  const filtresHistorique = (
+    <div className="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-center">
+      <div className="grid grid-cols-2 gap-3 md:flex">
+        <Select value={filterProjet} items={[{ value: "tous", label: "Tous les projets" }, ...projetOptions.map((p) => ({ value: p.id, label: p.nom }))]} onValueChange={(v) => setFilterProjet(v ?? "tous")}>
+          <SelectTrigger aria-label="Projet" className="w-full md:w-48"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="tous">Tous les projets</SelectItem>
+            {projetOptions.map((p) => <SelectItem key={p.id} value={p.id}>{p.nom}</SelectItem>)}
+          </SelectContent>
+        </Select>
+        <Select value={filterEtiquette} items={[{ value: "tous", label: "Toutes les étiquettes" }, ...ETIQUETTES.map((e) => ({ value: e, label: getEtiquette(e).label }))]} onValueChange={(v) => setFilterEtiquette(v ?? "tous")}>
+          <SelectTrigger aria-label="Étiquette" className="w-full md:w-48"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="tous">Toutes les étiquettes</SelectItem>
+            {ETIQUETTES.map((e) => <SelectItem key={e} value={e}>{getEtiquette(e).label}</SelectItem>)}
+          </SelectContent>
+        </Select>
       </div>
-
-      {/* Formulaire de saisie rapide */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Plus className="size-4" />
-            Saisie rapide
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-              <div className="space-y-2">
-                <Label>Projet *</Label>
-                <Select
-                  value={form.projet_id}
-                  onValueChange={(v) => {
-                    if (v) update("projet_id", v);
-                  }}
-                >
-                  <SelectTrigger className="w-full">
-                    <SelectValue placeholder="Choisir un projet">
-                      {(value: string) => {
-                        const p = projets.find((pr) => pr.id === value);
-                        return p?.nom ?? "Choisir un projet";
-                      }}
-                    </SelectValue>
-                  </SelectTrigger>
-                  <SelectContent>
-                    {projets.map((p) => (
-                      <SelectItem key={p.id} value={p.id}>
-                        {p.nom}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="date">Date</Label>
-                <Input
-                  id="date"
-                  type="date"
-                  value={form.date}
-                  onChange={(e) => update("date", e.target.value)}
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="duree">Duree (h) *</Label>
-                <Input
-                  id="duree"
-                  type="number"
-                  min="0.25"
-                  step="0.25"
-                  placeholder="1.5"
-                  value={form.duree}
-                  onChange={(e) => update("duree", e.target.value)}
-                  required
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label>Etiquette</Label>
-                <Select
-                  value={form.etiquette}
-                  onValueChange={(v) => {
-                    if (v) update("etiquette", v);
-                  }}
-                >
-                  <SelectTrigger className="w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {Object.entries(etiquetteConfig).map(([key, cfg]) => (
-                      <SelectItem key={key} value={key}>
-                        {cfg.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="flex items-end gap-4">
-                <div className="flex items-center gap-2 pb-1.5">
-                  <Checkbox
-                    checked={form.facturable}
-                    onCheckedChange={(checked) =>
-                      update("facturable", checked === true)
-                    }
-                  />
-                  <Label className="cursor-pointer">Facturable</Label>
-                </div>
-              </div>
-            </div>
-
-            <Button
-              type="submit"
-              disabled={saving || !form.projet_id || !form.duree}
-            >
-              {saving ? "Enregistrement..." : "Ajouter"}
-            </Button>
-          </form>
-        </CardContent>
-      </Card>
-
-      {/* Graphiques de repartition */}
-      {!loading && !error && sessions.length > 0 && (
-        <div className="grid gap-6 lg:grid-cols-2">
-          {/* Repartition par type de projet */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Heures par type de projet</CardTitle>
-              <CardDescription>
-                Repartition client / interne / prospect
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <ResponsiveContainer width="100%" height={240}>
-                <PieChart>
-                  <Pie
-                    data={heuresParType}
-                    dataKey="value"
-                    nameKey="name"
-                    cx="50%"
-                    cy="50%"
-                    innerRadius={50}
-                    outerRadius={90}
-                    paddingAngle={3}
-                    strokeWidth={0}
-                    label={({ name, value }) => `${name} ${value}h`}
-                  >
-                    {heuresParType.map((entry, i) => (
-                      <Cell key={i} fill={entry.color} />
-                    ))}
-                  </Pie>
-                  <Tooltip
-                    content={({ active, payload }) => {
-                      if (!active || !payload?.[0]) return null;
-                      const d = payload[0].payload;
-                      return (
-                        <div className="rounded-lg border border-border bg-popover px-3 py-2 text-sm shadow-md">
-                          <p className="font-medium">{d.name}</p>
-                          <p className="text-muted-foreground">{d.value}h</p>
-                        </div>
-                      );
-                    }}
-                  />
-                </PieChart>
-              </ResponsiveContainer>
-            </CardContent>
-          </Card>
-
-          {/* Repartition par etiquette */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Heures par etiquette</CardTitle>
-              <CardDescription>
-                Repartition par type d&apos;activite
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <ResponsiveContainer width="100%" height={240}>
-                <BarChart
-                  data={heuresParEtiquette}
-                  layout="vertical"
-                  margin={{ top: 0, right: 0, left: 0, bottom: 0 }}
-                >
-                  <CartesianGrid
-                    strokeDasharray="3 3"
-                    stroke="hsl(0 0% 20%)"
-                    horizontal={false}
-                  />
-                  <XAxis
-                    type="number"
-                    tick={{ fill: "hsl(0 0% 55%)", fontSize: 12 }}
-                    axisLine={false}
-                    tickLine={false}
-                    unit="h"
-                  />
-                  <YAxis
-                    type="category"
-                    dataKey="name"
-                    tick={{ fill: "hsl(0 0% 55%)", fontSize: 12 }}
-                    axisLine={false}
-                    tickLine={false}
-                    width={100}
-                  />
-                  <Tooltip
-                    content={({ active, payload }) => {
-                      if (!active || !payload?.[0]) return null;
-                      const d = payload[0].payload;
-                      return (
-                        <div className="rounded-lg border border-border bg-popover px-3 py-2 text-sm shadow-md">
-                          <p className="font-medium">{d.name}</p>
-                          <p className="text-muted-foreground">{d.heures}h</p>
-                        </div>
-                      );
-                    }}
-                    cursor={{ fill: "hsl(0 0% 15%)" }}
-                  />
-                  <Bar dataKey="heures" radius={[0, 4, 4, 0]} maxBarSize={28}>
-                    {heuresParEtiquette.map((entry) => (
-                      <Cell
-                        key={entry.etiquette}
-                        fill={getEtiquette(entry.etiquette).color}
-                      />
-                    ))}
-                  </Bar>
-                </BarChart>
-              </ResponsiveContainer>
-            </CardContent>
-          </Card>
-        </div>
-      )}
-
-      {/* Filtres */}
-      {!loading && !error && sessions.length > 0 && (
-        <Card>
-          <CardContent className="pt-6">
-            <div className="flex flex-wrap items-end gap-4">
-              <div className="space-y-1.5">
-                <Label className="text-xs text-muted-foreground">Projet</Label>
-                <Select value={filterProjet} onValueChange={(v) => { if (v) setFilterProjet(v); }}>
-                  <SelectTrigger className="w-44">
-                    <SelectValue>
-                      {(value: string) => {
-                        if (value === "tous") return "Tous les projets";
-                        const p = uniqueProjets.find(([id]) => id === value);
-                        return p?.[1] ?? "Tous les projets";
-                      }}
-                    </SelectValue>
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="tous">Tous les projets</SelectItem>
-                    {uniqueProjets.map(([id, nom]) => (
-                      <SelectItem key={id} value={id}>{nom}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="space-y-1.5">
-                <Label className="text-xs text-muted-foreground">Etiquette</Label>
-                <Select value={filterEtiquette} onValueChange={(v) => { if (v) setFilterEtiquette(v); }}>
-                  <SelectTrigger className="w-40">
-                    <SelectValue>
-                      {(value: string) => {
-                        if (value === "tous") return "Toutes";
-                        return getEtiquette(value).label;
-                      }}
-                    </SelectValue>
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="tous">Toutes</SelectItem>
-                    {uniqueEtiquettes.map((key) => (
-                      <SelectItem key={key} value={key}>{getEtiquette(key).label}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="space-y-1.5">
-                <Label className="text-xs text-muted-foreground">Facturable</Label>
-                <Select value={filterFacturable} onValueChange={(v) => { if (v) setFilterFacturable(v as FacturableFilter); }}>
-                  <SelectTrigger className="w-36">
-                    <SelectValue>
-                      {(value: string) => {
-                        if (value === "facturable") return "Facturable";
-                        if (value === "non_facturable") return "Non facturable";
-                        return "Tous";
-                      }}
-                    </SelectValue>
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="tous">Tous</SelectItem>
-                    <SelectItem value="facturable">Facturable</SelectItem>
-                    <SelectItem value="non_facturable">Non facturable</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="space-y-1.5">
-                <Label className="text-xs text-muted-foreground">Periode</Label>
-                <Select value={filterPeriode} onValueChange={(v) => { if (v) setFilterPeriode(v as PeriodeFilter); }}>
-                  <SelectTrigger className="w-40">
-                    <SelectValue>
-                      {(value: string) => {
-                        if (value === "mois_en_cours") return "Mois en cours";
-                        if (value === "mois_precedent") return "Mois precedent";
-                        if (value === "annee_en_cours") return "Annee en cours";
-                        return "Tout";
-                      }}
-                    </SelectValue>
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="tout">Tout</SelectItem>
-                    <SelectItem value="mois_en_cours">Mois en cours</SelectItem>
-                    <SelectItem value="mois_precedent">Mois precedent</SelectItem>
-                    <SelectItem value="annee_en_cours">Annee en cours</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-
-              {hasActiveFilters && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => {
-                    setFilterProjet("tous");
-                    setFilterEtiquette("tous");
-                    setFilterFacturable("tous");
-                    setFilterPeriode("tout");
-                  }}
-                >
-                  <X className="size-3.5" />
-                  Reinitialiser
-                </Button>
-              )}
-            </div>
-          </CardContent>
-        </Card>
-      )}
-
-      {/* Barre d'actions en masse */}
-      {selectedIds.size > 0 && (
-        <div className="sticky top-0 z-10 flex items-center gap-3 rounded-lg border bg-card px-4 py-3 shadow-lg">
-          <CheckSquare className="size-4 text-primary" />
-          <span className="text-sm font-medium">
-            {selectedIds.size} session{selectedIds.size > 1 ? "s" : ""} selectionnee{selectedIds.size > 1 ? "s" : ""}
-          </span>
-          <div className="ml-auto flex items-center gap-2">
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={bulkUpdating}
-              onClick={() => bulkSetFacturable(true)}
-            >
-              Marquer facturable
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={bulkUpdating}
-              onClick={() => bulkSetFacturable(false)}
-            >
-              Marquer non facturable
-            </Button>
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={() => setSelectedIds(new Set())}
-            >
-              <X className="size-3.5" />
-              Annuler
-            </Button>
-          </div>
-        </div>
-      )}
-
-      {/* Vue par semaine */}
-      {loading ? (
-        <div className="space-y-6">
-          {Array.from({ length: 2 }).map((_, i) => (
-            <Card key={i}>
-              <CardHeader>
-                <Skeleton className="h-5 w-48" />
-                <Skeleton className="h-4 w-24" />
-              </CardHeader>
-              <CardContent className="space-y-3">
-                {Array.from({ length: 4 }).map((_, j) => (
-                  <div key={j} className="flex items-center gap-4">
-                    <Skeleton className="h-4 w-20" />
-                    <Skeleton className="h-4 flex-1" />
-                    <Skeleton className="h-5 w-16 rounded-full" />
-                    <Skeleton className="h-4 w-10" />
-                  </div>
-                ))}
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-      ) : error ? (
-        <div className="flex flex-col items-center justify-center gap-4 py-20">
-          <AlertCircle className="size-10 text-destructive" />
-          <p className="text-muted-foreground">{error}</p>
-          <button
-            onClick={() => { setLoading(true); fetchData(); }}
-            className="text-sm font-medium text-primary hover:underline"
-          >
-            Reessayer
-          </button>
-        </div>
-      ) : filteredSessions.length === 0 ? (
-        <div className="flex flex-col items-center gap-3 py-16 text-center">
-          <Clock className="size-10 text-muted-foreground/50" />
-          <div>
-            <p className="font-medium">
-              {hasActiveFilters ? "Aucune session pour ces filtres" : "Aucune session enregistree"}
-            </p>
-            <p className="text-sm text-muted-foreground">
-              {hasActiveFilters
-                ? "Modifiez vos filtres pour voir d'autres sessions."
-                : "Utilisez le formulaire ci-dessus pour loguer votre premiere session."}
-            </p>
-          </div>
-        </div>
-      ) : (
-        <>
-          {/* Select all button */}
-          <div className="flex items-center gap-3">
-            <Button variant="outline" size="sm" onClick={toggleSelectAll}>
-              <Checkbox
-                checked={allVisibleSelected}
-                className="pointer-events-none"
-              />
-              {allVisibleSelected ? "Tout deselectionner" : "Tout selectionner"}
-            </Button>
-            <span className="text-sm text-muted-foreground">
-              {filteredSessions.length} session{filteredSessions.length > 1 ? "s" : ""}
-              {hasActiveFilters ? " (filtrees)" : ""}
-            </span>
-          </div>
-
-          {weeks.map((week) => (
-            <Card key={week.weekKey}>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Clock className="size-4" />
-                  {week.label}
-                </CardTitle>
-                <CardDescription>
-                  Total : {week.total.toFixed(1)}h
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead className="w-10" />
-                      <TableHead>Jour</TableHead>
-                      <TableHead>Projet</TableHead>
-                      <TableHead>Etiquette</TableHead>
-                      <TableHead className="text-right">Duree</TableHead>
-                      <TableHead className="text-center">Facturable</TableHead>
-                      <TableHead className="w-10" />
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {week.sessions.map((s) => {
-                      const cfg = getEtiquette(s.etiquette);
-                      const isSelected = selectedIds.has(s.id);
-                      return (
-                        <TableRow
-                          key={s.id}
-                          className={`group ${isSelected ? "bg-primary/5" : ""}`}
-                        >
-                          <TableCell>
-                            <Checkbox
-                              checked={isSelected}
-                              onCheckedChange={() => toggleSelect(s.id)}
-                            />
-                          </TableCell>
-                          <TableCell className="text-muted-foreground">
-                            {formatDayLabel(s.date)}
-                          </TableCell>
-                          <TableCell className="font-medium">
-                            {s.projets?.nom ?? "—"}
-                          </TableCell>
-                          <TableCell>
-                            <Badge variant="outline" className={cfg.className}>
-                              {cfg.label}
-                            </Badge>
-                          </TableCell>
-                          <TableCell className="text-right">
-                            {s.duree}h
-                          </TableCell>
-                          <TableCell className="text-center">
-                            {s.facturable ? (
-                              <span className="text-emerald-400">Oui</span>
-                            ) : (
-                              <span className="text-muted-foreground">Non</span>
-                            )}
-                          </TableCell>
-                          <TableCell>
-                            <AlertDialog>
-                              <AlertDialogTrigger className="opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-destructive cursor-pointer">
-                                <Trash2 className="size-3.5" />
-                              </AlertDialogTrigger>
-                              <AlertDialogContent>
-                                <AlertDialogHeader>
-                                  <AlertDialogTitle>Supprimer cette session ?</AlertDialogTitle>
-                                  <AlertDialogDescription>
-                                    Cette action est irreversible. La session de {s.duree}h sera definitivement supprimee.
-                                  </AlertDialogDescription>
-                                </AlertDialogHeader>
-                                <AlertDialogFooter>
-                                  <AlertDialogCancel>Annuler</AlertDialogCancel>
-                                  <AlertDialogAction
-                                    onClick={() => handleDeleteSession(s.id)}
-                                    className="bg-destructive text-white hover:bg-destructive/90"
-                                  >
-                                    Supprimer
-                                  </AlertDialogAction>
-                                </AlertDialogFooter>
-                              </AlertDialogContent>
-                            </AlertDialog>
-                          </TableCell>
-                        </TableRow>
-                      );
-                    })}
-                  </TableBody>
-                </Table>
-              </CardContent>
-            </Card>
-          ))}
-
-          {hasMore && (
-            <div className="flex justify-center">
-              <Button
-                variant="outline"
-                onClick={loadMore}
-                disabled={loadingMore}
-              >
-                {loadingMore ? "Chargement..." : "Charger plus de sessions"}
-              </Button>
-            </div>
-          )}
-        </>
+      <Select value={filterFacturable} items={[{ value: "tous", label: "Facturable : tous" }, { value: "facturable", label: "Facturable" }, { value: "non_facturable", label: "Non facturable" }]} onValueChange={(v) => setFilterFacturable((v ?? "tous") as FacturableFilter)}>
+        <SelectTrigger aria-label="Facturable" className="w-full md:w-44"><SelectValue /></SelectTrigger>
+        <SelectContent>
+          <SelectItem value="tous">Facturable : tous</SelectItem>
+          <SelectItem value="facturable">Facturable</SelectItem>
+          <SelectItem value="non_facturable">Non facturable</SelectItem>
+        </SelectContent>
+      </Select>
+      {hasActiveFilters && (
+        <Button
+          variant="ghost"
+          onClick={() => {
+            setFilterProjet("tous");
+            setFilterEtiquette("tous");
+            setFilterFacturable("tous");
+          }}
+        >
+          Réinitialiser
+        </Button>
       )}
     </div>
+  );
+
+  // Sélecteur de période du header (même composant que Statistiques)
+  const filtresHeader = (
+    <PeriodePicker
+      label={libellePeriodeHeures(periode)}
+      presets={presets.map((p) => ({ key: p.key, label: p.label }))}
+      activeKey={periode.key === "perso" ? null : periode.key}
+      onPreset={(key) => {
+        const choisi = presets.find((p) => p.key === key);
+        if (choisi) setPeriode(choisi.periode);
+      }}
+      customTitle="Plage personnalisée"
+      custom={(fermer) => (
+        <PeriodeJoursForm
+          periode={periode}
+          onApply={(p) => {
+            setPeriode(p);
+            fermer();
+          }}
+        />
+      )}
+    />
+  );
+
+  if (loading) {
+    return (
+      <>
+        <PageHeader title="Heures" actions={[{ label: "Ajouter des heures", icon: Clock, onSelect: () => setPanel("ajout") }]} />
+        <LoadingState kpis={4} rows={4} />
+      </>
+    );
+  }
+
+  if (error) {
+    return (
+      <>
+        <PageHeader title="Heures" />
+        <ErrorState description={error} onRetry={() => { setLoading(true); fetchData(); }} />
+      </>
+    );
+  }
+
+  return (
+    <>
+      <PageHeader
+        title="Heures"
+        filters={filtresHeader}
+        filtersSummary={libellePeriodeHeures(periode)}
+        actions={[{ label: "Ajouter des heures", icon: Clock, onSelect: () => setPanel("ajout") }]}
+      />
+
+      <div className="flex flex-col gap-6">
+        <KpiGrid>
+          <KpiCard label="Heures" value={<span>{formatHeures(kpi.total)}</span>} footer={<span>{filteredSessions.length} session{filteredSessions.length > 1 ? "s" : ""}</span>} />
+          <KpiCard label="Part facturable" value={<span>{kpi.partFacturable} <small className="font-sans text-base text-muted-foreground">%</small></span>} footer={<span>{formatHeures(kpi.facturable)} facturables · {formatHeures(kpi.total - kpi.facturable)} internes</span>} />
+          <KpiCard label="Jours travaillés" value={<span>{kpi.jours} <small className="font-sans text-base text-muted-foreground">j</small></span>} footer={<span>Jours avec au moins une session</span>} />
+          <KpiCard label="Rythme" value={<span>{formatHeures(kpi.rythme)} <small className="font-sans text-base text-muted-foreground">/ jour</small></span>} footer={<span>Moyenne sur les jours travaillés</span>} />
+        </KpiGrid>
+
+
+        {sessions.length === 0 ? (
+          <EmptyState
+            icon={Clock}
+            title="Aucune session sur cette période"
+            description="Ajoute des heures passées sur un projet, ou change la période affichée."
+            action={<Button onClick={() => setPanel("ajout")}><Plus /> Ajouter des heures</Button>}
+          />
+        ) : (
+          <div className="grid gap-4 xl:grid-cols-3">
+            <Card className="xl:col-span-2">
+              <CardHeader>
+                <CardTitle>Heures par semaine</CardTitle>
+                <CardDescription>12 dernières semaines de la sélection</CardDescription>
+              </CardHeader>
+              <CardContent className="h-64">
+                {heuresParSemaine.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">Aucune session sur cette période.</p>
+                ) : (
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={heuresParSemaine}>
+                      <CartesianGrid vertical={false} stroke="var(--border)" />
+                      <XAxis dataKey="name" tick={{ fill: "var(--muted-foreground)", fontSize: 12 }} axisLine={false} tickLine={false} />
+                      <YAxis tick={{ fill: "var(--muted-foreground)", fontSize: 12 }} axisLine={false} tickLine={false} />
+                      <Tooltip
+                        cursor={{ fill: "var(--secondary)" }}
+                        contentStyle={{ background: "var(--popover)", border: "1px solid var(--border)", borderRadius: 8 }}
+                        formatter={(value) => formatHeures(Number(value))}
+                      />
+                      <Bar dataKey="facturable" name="Facturable" stackId="h" fill="var(--chart-1)" />
+                      <Bar dataKey="interne" name="Interne" stackId="h" fill="var(--muted-foreground)" radius={3} />
+                      <ReferenceLine y={moyenneHebdo} stroke="var(--muted-foreground)" strokeDasharray="4 4" />
+                    </BarChart>
+                  </ResponsiveContainer>
+                )}
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Heures par projet</CardTitle>
+                <CardDescription>Par projet et par étiquette</CardDescription>
+              </CardHeader>
+              <CardContent className="flex flex-col gap-3">
+                {heuresParProjetCarte.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">Aucune donnée.</p>
+                ) : (
+                  <ul className="flex flex-col gap-3 text-sm">
+                    {heuresParProjetCarte.slice(0, 8).map((p) => (
+                      <li key={p.nom} className="flex flex-col gap-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="truncate">{p.nom}</span>
+                          <span className="tabular-nums text-muted-foreground">{formatHeures(p.heures)}</span>
+                        </div>
+                        <div className="h-1.5 overflow-hidden rounded-full bg-secondary">
+                          <div className="h-full rounded-full bg-primary" style={{ width: `${(p.heures / (heuresParProjetCarte[0]?.heures || 1)) * 100}%` }} />
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+        )}
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Historique</CardTitle>
+            <CardDescription>
+              {filteredSessions.length} session{filteredSessions.length > 1 ? "s" : ""} · par semaine
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-5">
+            {filtresHistorique}
+            {selectedIds.size > 0 && (
+              <div className="sticky top-24 z-20 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-popover p-3 shadow-md">
+                <span className="text-sm">{selectedIds.size} sélectionnée{selectedIds.size > 1 ? "s" : ""}</span>
+                <div className="flex gap-2">
+                  <Button variant="secondary" size="sm" disabled={bulkUpdating} onClick={() => bulkSetFacturable(true)}>Facturable</Button>
+                  <Button variant="secondary" size="sm" disabled={bulkUpdating} onClick={() => bulkSetFacturable(false)}>Non facturable</Button>
+                  <Button variant="ghost" size="sm" onClick={() => setSelectedIds(new Set())}>Annuler</Button>
+                </div>
+              </div>
+            )}
+
+            {filteredSessions.length === 0 ? (
+              <p className="text-sm text-muted-foreground">Aucune session ne correspond aux filtres.</p>
+            ) : (
+              <>
+                <label className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <input type="checkbox" className="size-4 accent-primary" checked={allVisibleSelected} onChange={toggleSelectAll} />
+                  Tout sélectionner
+                </label>
+                {weeks.map((week) => (
+                  <section key={week.weekKey} className="flex flex-col gap-2">
+                    <div className="flex items-center justify-between gap-3">
+                      <h3 className="font-heading text-sm font-medium">{week.label}</h3>
+                      <span className="tabular-nums text-sm text-muted-foreground">{formatHeures(week.total)}</span>
+                    </div>
+                    <ul className="flex flex-col divide-y divide-border rounded-xl border border-border">
+                      {week.sessions.map((s) => {
+                        const cfg = getEtiquette(s.etiquette);
+                        return (
+                          <li key={s.id} className={cn("flex items-center gap-3 p-3 text-sm", selectedIds.has(s.id) && "bg-secondary/50")}>
+                            <input
+                              type="checkbox"
+                              className="size-4 shrink-0 accent-primary"
+                              aria-label={`Sélectionner la session du ${formatDayLabel(s.date)}`}
+                              checked={selectedIds.has(s.id)}
+                              onChange={() => toggleSelect(s.id)}
+                            />
+                            <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                              <span className="truncate">
+                                <Link href={`/projets/${s.projet_id}`} className="font-medium hover:underline">{s.projets?.nom ?? "—"}</Link>
+                              </span>
+                              <span className="truncate text-xs text-muted-foreground">
+                                {new Date(s.date + "T00:00:00").toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" })} · {cfg.label}
+                              </span>
+                            </div>
+                            <Badge variant="secondary" className="hidden sm:inline-flex">{cfg.label}</Badge>
+                            <span className={cn("hidden w-20 text-right text-xs sm:inline", s.facturable ? "text-success" : "text-muted-foreground")}>{s.facturable ? "Facturable" : "Interne"}</span>
+                            <span className="tabular-nums font-medium">{formatHeures(s.duree)}</span>
+                            <Button variant="ghost" size="icon-sm" aria-label="Modifier la session" onClick={() => { setEditing(s); setPanel("edit"); }}>
+                              <Pencil />
+                            </Button>
+                            <Button variant="ghost" size="icon-sm" aria-label="Supprimer la session" onClick={() => setDeleteTarget(s)}>
+                              <Trash2 />
+                            </Button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </section>
+                ))}
+              </>
+            )}
+
+            {hasMore && (
+              <div className="flex justify-center">
+                <Button variant="secondary" onClick={loadMore} disabled={loadingMore}>
+                  {loadingMore ? "Chargement…" : "Voir les semaines précédentes"}
+                </Button>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+
+      <SidePanel open={panel === "ajout"} onOpenChange={(o) => setPanel(o ? "ajout" : null)} title="Ajouter des heures">
+        <AddHeuresForm
+          projets={projetOptions}
+          onSaved={() => {
+            setPanel(null);
+            fetchData();
+          }}
+        />
+      </SidePanel>
+
+      <SidePanel
+        open={panel === "edit"}
+        onOpenChange={(o) => {
+          if (!o) {
+            setPanel(null);
+            setEditing(null);
+          }
+        }}
+        title="Modifier une session"
+      >
+        {editing && (
+          <AddHeuresForm
+            projets={projetOptions}
+            session={{
+              id: editing.id,
+              projet_id: editing.projet_id,
+              date: editing.date,
+              duree: editing.duree,
+              etiquette: editing.etiquette,
+              facturable: editing.facturable,
+            }}
+            onDelete={() => setDeleteTarget(editing)}
+            onSaved={() => {
+              setPanel(null);
+              setEditing(null);
+              fetchData();
+            }}
+          />
+        )}
+      </SidePanel>
+
+      <ConfirmDialog
+        open={deleteTarget !== null}
+        onOpenChange={(o) => {
+          if (!o) setDeleteTarget(null);
+        }}
+        title="Supprimer cette session ?"
+        description="La session d'heures sera supprimée. Cette action est irréversible."
+        confirmLabel="Supprimer"
+        destructive
+        onConfirm={handleDeleteSession}
+      />
+    </>
   );
 }

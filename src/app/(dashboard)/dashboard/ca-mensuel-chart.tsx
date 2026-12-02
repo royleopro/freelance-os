@@ -48,15 +48,15 @@ function CustomTooltip({
   const d = payload[0].payload;
   const fmt = (n: number) => isHidden ? <span className="blur-sm select-none">{formatEuro(n)}</span> : formatEuro(n);
   return (
-    <div className="rounded-lg border border-[rgba(255,255,255,0.06)] bg-[#1A1A1A] px-3 py-2 text-sm shadow-md">
-      <p className="font-medium mb-1.5 text-white">{d.mois}</p>
-      <p className="text-[#767676]">Objectif : {fmt(d.objectif)}</p>
-      <p className="text-[#0ACF83]">Payé : {fmt(d.paye)}</p>
-      <p style={{ color: "rgba(10,207,131,0.6)" }}>
+    <div className="rounded-lg border border-[var(--border)] bg-[var(--card)] px-3 py-2 text-sm shadow-md">
+      <p className="font-medium mb-1.5 text-foreground">{d.mois}</p>
+      <p className="text-[var(--muted-foreground)]">Objectif : {fmt(d.objectif)}</p>
+      <p className="text-[var(--brand-accent)]">Payé : {fmt(d.paye)}</p>
+      <p style={{ color: "var(--primary)" }}>
         En attente : {fmt(d.en_attente)}
       </p>
       {d.urssaf !== undefined && d.urssaf > 0 && (
-        <p style={{ color: "#EF9F27" }} className="mt-1 pt-1 border-t border-[rgba(255,255,255,0.06)]">
+        <p style={{ color: "var(--warning)" }} className="mt-1 pt-1 border-t border-[var(--border)]">
           URSSAF estimée : {fmt(d.urssaf)}
         </p>
       )}
@@ -96,8 +96,8 @@ function LayeredBar(props: {
           height={objH}
           rx={r}
           ry={r}
-          fill="#1E1E1E"
-          stroke="#2A2A2A"
+          fill="var(--card)"
+          stroke="var(--muted-foreground)"
           strokeWidth={1}
         />
       )}
@@ -111,7 +111,7 @@ function LayeredBar(props: {
           height={totalSigneH}
           rx={r}
           ry={r}
-          fill="rgba(10,207,131,0.22)"
+          fill="var(--primary)" fillOpacity={0.2}
         />
       )}
 
@@ -124,7 +124,7 @@ function LayeredBar(props: {
           height={payeH}
           rx={r}
           ry={r}
-          fill="#0ACF83"
+          fill="var(--primary)"
         />
       )}
 
@@ -136,7 +136,7 @@ function LayeredBar(props: {
           width={width + 6}
           height={2}
           rx={1}
-          fill="rgba(255,255,255,0.5)"
+          fill="var(--muted-foreground)"
         />
       )}
     </g>
@@ -145,18 +145,18 @@ function LayeredBar(props: {
 
 function CustomLegend() {
   const items = [
-    { label: "Objectif", color: "#1E1E1E", border: "#2A2A2A" },
-    { label: "En attente", color: "rgba(10,207,131,0.22)" },
-    { label: "Payé", color: "#0ACF83" },
+    { label: "Objectif", color: "var(--card)", border: "var(--muted-foreground)" },
+    { label: "En attente", color: "color-mix(in oklab, var(--primary) 20%, transparent)" },
+    { label: "Payé", color: "var(--brand-accent)" },
     { label: "Seuil objectif", type: "line" as const },
   ];
 
   return (
-    <div className="flex items-center justify-center gap-5 pt-4 text-xs text-[#767676]">
+    <div className="flex items-center justify-center gap-5 pt-4 text-xs text-[var(--muted-foreground)]">
       {items.map((item) =>
         item.type === "line" ? (
           <div key={item.label} className="flex items-center gap-1.5">
-            <div className="w-4 h-[2px] rounded-full bg-white/50" />
+            <div className="w-4 h-[2px] rounded-full bg-foreground/50" />
             <span>{item.label}</span>
           </div>
         ) : (
@@ -196,19 +196,19 @@ export function CaMensuelChart({ data }: { data: ChartDataItem[] }) {
         >
           <XAxis
             dataKey="mois"
-            tick={{ fill: "#767676", fontSize: 12 }}
+            tick={{ fill: "var(--muted-foreground)", fontSize: 12 }}
             axisLine={false}
             tickLine={false}
           />
           <YAxis
             tickFormatter={formatEuroShort}
-            tick={{ fill: "#767676", fontSize: 12 }}
+            tick={{ fill: "var(--muted-foreground)", fontSize: 12 }}
             axisLine={false}
             tickLine={false}
           />
           <Tooltip
             content={<CustomTooltip />}
-            cursor={{ fill: "rgba(255,255,255,0.02)" }}
+            cursor={{ fill: "var(--secondary)" }}
           />
           <Bar
             dataKey="_max"

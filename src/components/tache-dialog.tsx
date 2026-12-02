@@ -3,13 +3,7 @@
 import { useState, useEffect } from "react";
 import { createClient } from "@/lib/supabase/client";
 import type { Tache, Projet, TacheStatut, RecurrenceType, JourSemaine } from "@/lib/types";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog";
+import { SidePanel } from "@/components/side-panel";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -217,12 +211,21 @@ export function TacheDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="bg-[#1A1A1A] border border-[rgba(255,255,255,0.06)]">
-        <DialogHeader>
-          <DialogTitle>{tache ? "Éditer la tâche" : "Nouvelle tâche"}</DialogTitle>
-        </DialogHeader>
-
+    <SidePanel open={open} onOpenChange={onOpenChange} title={<>{tache ? "Éditer la tâche" : "Nouvelle tâche"}</>}
+      footer={<><Button
+            variant="outline"
+            onClick={() => onOpenChange(false)}
+            disabled={loading}
+          >
+            Annuler
+          </Button>
+          <Button
+            onClick={handleSubmit}
+            disabled={loading}
+            className="bg-brand-accent text-[var(--background)] hover:bg-[emerald-500]"
+          >
+            {loading ? "Enregistrement..." : tache ? "Mettre à jour" : "Créer"}
+          </Button></>}>
         <div className="space-y-4">
           <div>
             <Label htmlFor="titre">Titre *</Label>
@@ -230,7 +233,7 @@ export function TacheDialog({
               id="titre"
               value={formData.titre}
               onChange={(e) => setFormData({ ...formData, titre: e.target.value })}
-              className="bg-[#0A0A0A] border-[rgba(255,255,255,0.06)]"
+              className="bg-[var(--background)] border-[var(--border)]"
               placeholder="Titre de la tâche"
             />
           </div>
@@ -243,7 +246,7 @@ export function TacheDialog({
                 setFormData({ ...formData, projet_id: value })
               }
             >
-              <SelectTrigger className="bg-[#0A0A0A] border-[rgba(255,255,255,0.06)]">
+              <SelectTrigger className="bg-[var(--background)] border-[var(--border)]">
                 <SelectValue placeholder="Sélectionner un projet">
                   {selectedProjet?.nom || "Sélectionner un projet"}
                 </SelectValue>
@@ -267,7 +270,7 @@ export function TacheDialog({
                 setFormData({ ...formData, etiquette: value })
               }
             >
-              <SelectTrigger className="bg-[#0A0A0A] border-[rgba(255,255,255,0.06)]">
+              <SelectTrigger className="bg-[var(--background)] border-[var(--border)]">
                 <SelectValue placeholder="Sélectionner une étiquette" />
               </SelectTrigger>
               <SelectContent>
@@ -289,7 +292,7 @@ export function TacheDialog({
               onChange={(e) =>
                 setFormData({ ...formData, description: e.target.value })
               }
-              className="bg-[#0A0A0A] border-[rgba(255,255,255,0.06)] min-h-24"
+              className="bg-[var(--background)] border-[var(--border)] min-h-24"
               placeholder="Description de la tâche"
             />
           </div>
@@ -305,7 +308,7 @@ export function TacheDialog({
                 onChange={(e) =>
                   setFormData({ ...formData, temps_estime: e.target.value })
                 }
-                className="bg-[#0A0A0A] border-[rgba(255,255,255,0.06)]"
+                className="bg-[var(--background)] border-[var(--border)]"
                 placeholder="0"
               />
             </div>
@@ -321,7 +324,7 @@ export function TacheDialog({
                   })
                 }
               >
-                <SelectTrigger className="bg-[#0A0A0A] border-[rgba(255,255,255,0.06)]">
+                <SelectTrigger className="bg-[var(--background)] border-[var(--border)]">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -341,7 +344,7 @@ export function TacheDialog({
               id="do_date"
               value={formData.do_date}
               onChange={(e) => setFormData({ ...formData, do_date: e.target.value })}
-              className="bg-[#0A0A0A] border-[rgba(255,255,255,0.06)]"
+              className="bg-[var(--background)] border-[var(--border)]"
             />
           </div>
 
@@ -357,7 +360,7 @@ export function TacheDialog({
                 })
               }
             >
-              <SelectTrigger className="bg-[#0A0A0A] border-[rgba(255,255,255,0.06)]">
+              <SelectTrigger className="bg-[var(--background)] border-[var(--border)]">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -391,23 +394,8 @@ export function TacheDialog({
           )}
         </div>
 
-        <DialogFooter>
-          <Button
-            variant="outline"
-            onClick={() => onOpenChange(false)}
-            disabled={loading}
-          >
-            Annuler
-          </Button>
-          <Button
-            onClick={handleSubmit}
-            disabled={loading}
-            className="bg-brand-accent text-[#0A0A0A] hover:bg-[#0aa373]"
-          >
-            {loading ? "Enregistrement..." : tache ? "Mettre à jour" : "Créer"}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        
+      
+    </SidePanel>
   );
 }
