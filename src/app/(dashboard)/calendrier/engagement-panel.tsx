@@ -211,7 +211,7 @@ export function EngagementPanel({ open, onOpenChange, projets, engagements, entr
             )}
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="flex flex-col gap-3">
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="eng-debut">Du (mois) *</Label>
               <MoisPicker id="eng-debut" value={debut} onChange={setDebut} />
