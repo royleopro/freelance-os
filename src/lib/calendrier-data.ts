@@ -1,13 +1,14 @@
 // Accès aux données du calendrier depuis le navigateur (session connectée, politiques de 20261203-calendrier-acces.sql).
 import { createClient } from "@/lib/supabase/client";
 import type { Conge, JourCalendrier } from "@/lib/calendrier";
-import type { ProjetType } from "@/lib/types";
+import type { ProjetStatut, ProjetType } from "@/lib/types";
 
 export interface ProjetCalendrier {
   id: string;
   nom: string;
   client: string;
   type: ProjetType;
+  statut: ProjetStatut;
   dispo_token: string | null;
 }
 
@@ -16,7 +17,7 @@ export async function chargerProjets(): Promise<ProjetCalendrier[]> {
   const supabase = createClient();
   const { data, error } = await supabase
     .from("projets")
-    .select("id, nom, client, type, dispo_token")
+    .select("id, nom, client, type, statut, dispo_token")
     .order("nom");
   if (error) throw error;
   return (data as ProjetCalendrier[]) ?? [];

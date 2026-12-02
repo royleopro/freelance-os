@@ -50,8 +50,12 @@ interface Props {
 
 export function JourPanel({ open, onOpenChange, projets, entrees, conges, entree, dateDefaut, creneauDefaut, onSaved }: Props) {
   const modification = !!entree;
+  // Projets proposés : en cours et prospection. Le projet de l'entrée modifiée reste visible même s'il est clôturé.
+  const projetsPlanifiables = projets.filter(
+    (p) => p.statut === "en_cours" || p.statut === "prospection" || p.id === entree?.projet_id
+  );
   // Le parent remonte ce composant à chaque ouverture (clé) : l'état initial se calcule ici, sans effet.
-  const [projetId, setProjetId] = useState(entree?.projet_id ?? projets[0]?.id ?? "");
+  const [projetId, setProjetId] = useState(entree?.projet_id ?? projetsPlanifiables[0]?.id ?? "");
   const [creneau, setCreneau] = useState<Creneau>(entree?.creneau ?? creneauDefaut ?? "jour");
   const [lieu, setLieu] = useState<Lieu>(entree?.lieu ?? "distance");
   const [date, setDate] = useState(entree?.date ?? dateDefaut ?? new Date().toISOString().slice(0, 10));
@@ -156,22 +160,22 @@ export function JourPanel({ open, onOpenChange, projets, entrees, conges, entree
       <form id="form-jour" onSubmit={enregistrer} className="flex flex-col gap-4">
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="jour-projet">Projet *</Label>
-          <Select value={projetId} items={projets.map((p) => ({ value: p.id, label: p.nom }))} onValueChange={(v) => setProjetId(v ?? "")}>
+          <Select value={projetId} items={projetsPlanifiables.map((p) => ({ value: p.id, label: p.nom }))} onValueChange={(v) => setProjetId(v ?? "")}>
             <SelectTrigger id="jour-projet" className="w-full"><SelectValue placeholder="Choisir un projet" /></SelectTrigger>
             <SelectContent>
-              {projets.map((p) => <SelectItem key={p.id} value={p.id}>{p.nom}</SelectItem>)}
+              {projetsPlanifiables.map((p) => <SelectItem key={p.id} value={p.id}>{p.nom}</SelectItem>)}
             </SelectContent>
           </Select>
         </div>
 
         <div className="flex flex-col gap-1.5">
           <Label>Durée *</Label>
-          <Segmented label="Durée" value={creneau} onChange={setCreneau} options={DUREES} className="w-full justify-between" />
+          <Segmented label="Durée" value={creneau} onChange={setCreneau} options={DUREES} fill />
         </div>
 
         <div className="flex flex-col gap-1.5">
           <Label>Lieu *</Label>
-          <Segmented label="Lieu" value={lieu} onChange={setLieu} options={LIEUX} className="w-full justify-between" />
+          <Segmented label="Lieu" value={lieu} onChange={setLieu} options={LIEUX} fill />
         </div>
 
         <div className="grid grid-cols-2 gap-3">
