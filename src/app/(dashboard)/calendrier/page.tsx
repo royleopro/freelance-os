@@ -11,7 +11,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { CongeBande, CreneauBande, couleurProjet, DetailConge, DetailEntree, InfoBulle } from "@/components/calendrier-bandes";
+import { CongeBande, CreneauBande, couleurProjet, DetailConge, DetailJour, InfoBulle } from "@/components/calendrier-bandes";
 import {
   ajouterJours,
   bornesMois,
@@ -307,6 +307,7 @@ export default function CalendrierPage() {
                 jours={joursFiltres}
                 conges={conges}
                 indexProjet={indexProjet}
+                evenements={afficherGoogle ? evenementsG : []}
                 nomProjet={nomProjet}
                 onChoisirMois={(m) => { setAncre(m); setVue("mois"); }}
                 onOuvrirJour={(d) => setJourDetail(d)}
@@ -344,11 +345,13 @@ export default function CalendrierPage() {
                               !dansMois && "opacity-40",
                             ].join(" ")}
                           >
-                            <span className="flex items-center text-xs tabular-nums">
-                              <span className={estAujourdhui ? "rounded-full bg-primary px-1.5 text-primary-foreground" : "text-muted-foreground"}>
-                                {Number(date.slice(8, 10))}
+                            <InfoBulle contenu={<DetailJour date={date} entrees={entrees} evenements={evtsG} nomProjet={nomProjet} />}>
+                              <span className="flex items-center text-xs tabular-nums">
+                                <span className={estAujourdhui ? "rounded-full bg-primary px-1.5 text-primary-foreground" : "text-muted-foreground"}>
+                                  {Number(date.slice(8, 10))}
+                                </span>
                               </span>
-                            </span>
+                            </InfoBulle>
                             {conge && (
                               <InfoBulle contenu={<DetailConge conge={conge} />}>
                                 <CongeBande type={conge.type} libelle={conge.libelle} compact={vue === "mois"} />
@@ -358,7 +361,18 @@ export default function CalendrierPage() {
                               <div className="flex-1 rounded-md border border-dashed border-border/60" />
                             )}
                             {!conge && entrees.map((e) => (
-                              <InfoBulle key={e.id} contenu={<DetailEntree entree={e} projet={nomProjet(e.projet_id)} />}>
+                              <InfoBulle
+                                key={e.id}
+                                contenu={
+                                  <DetailJour
+                                    date={date}
+                                    entrees={entrees}
+                                    evenements={evtsG}
+                                    nomProjet={nomProjet}
+                                    moitie={e.creneau === "jour" ? undefined : e.creneau === "matin" ? "AM" : "PM"}
+                                  />
+                                }
+                              >
                                 <CreneauBande
                                   creneau={e.creneau}
                                   lieu={e.lieu}

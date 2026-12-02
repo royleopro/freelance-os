@@ -39,11 +39,14 @@ export function libelleCreneauLong(c: Creneau) {
   return c === "jour" ? "Journée" : c === "matin" ? "Matin" : "Après-midi";
 }
 
-/** Infobulle de détail, au survol. Le contenu est celui de l'entrée ou du congé. */
-export function InfoBulle({ contenu, children }: { contenu: ReactNode; children: ReactNode }) {
+/**
+ * Infobulle de détail, au survol. L'élément déclencheur est une vraie boîte (sinon l'infobulle
+ * se place en haut à gauche de la page). `className` permet de l'étirer dans la mise en page parente.
+ */
+export function InfoBulle({ contenu, children, className }: { contenu: ReactNode; children: ReactNode; className?: string }) {
   return (
     <Tooltip>
-      <TooltipTrigger render={<div className="contents">{children}</div>} />
+      <TooltipTrigger render={<div className={cn("flex min-w-0 w-full flex-col", className)}>{children}</div>} />
       <TooltipContent side="top" className="max-w-xs whitespace-normal">
         {contenu}
       </TooltipContent>
@@ -51,14 +54,67 @@ export function InfoBulle({ contenu, children }: { contenu: ReactNode; children:
   );
 }
 
-/** Détail d'une réservation : projet, créneau, lieu, note privée, et l'invitation à modifier. */
-export function DetailEntree({ entree, projet }: { entree: JourCalendrier; projet: string }) {
+/** Un événement Google, pour l'infobulle : heure (ou journée entière) et titre. */
+export interface EvenementAffiche {
+  id: string;
+  date: string;
+  heure: string | null;
+  titre: string;
+}
+
+/** Limite entre matin et après-midi pour classer les événements Google (heure de Paris). */
+const MIDI = "13:00";
+
+/**
+ * Détail d'une journée, ou d'une moitié (AM / PM) : réservations de la portée, puis événements Google de la portée.
+ * Les événements sur la journée entière apparaissent dans les deux moitiés. Informatif : rien n'est bloqué ici.
+ */
+export function DetailJour({
+  date,
+  entrees,
+  evenements,
+  nomProjet,
+  moitie,
+}: {
+  date: string;
+  entrees: JourCalendrier[];
+  evenements: EvenementAffiche[];
+  nomProjet: (id: string) => string;
+  moitie?: "AM" | "PM";
+}) {
+  const reservations = entrees.filter((e) =>
+    !moitie || e.creneau === "jour" || (moitie === "AM" ? e.creneau === "matin" : e.creneau === "apres_midi")
+  );
+  const evts = evenements.filter((e) =>
+    !moitie || e.heure === null || (moitie === "AM" ? e.heure < MIDI : e.heure >= MIDI)
+  );
+  const titre = new Date(date + "T12:00:00Z").toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
+  const rien = reservations.length === 0 && evts.length === 0;
+
   return (
-    <div className="flex flex-col gap-0.5">
-      <span className="font-medium">{projet}</span>
-      <span>{libelleCreneauLong(entree.creneau)} · {libelleLieu(entree.lieu)}</span>
-      {entree.note && <span className="opacity-80">{entree.note}</span>}
-      <span className="opacity-60">Cliquer pour modifier</span>
+    <div className="flex flex-col gap-1.5">
+      <span className="font-medium capitalize">
+        {titre}
+        {moitie ? ` · ${moitie === "AM" ? "matin" : "après-midi"}` : ""}
+      </span>
+      {rien && <span className="opacity-80">Libre</span>}
+      {reservations.map((e) => (
+        <span key={e.id} className="flex flex-col">
+          <span>
+            <span className="font-medium">{nomProjet(e.projet_id)}</span> · {libelleCreneauLong(e.creneau)} · {libelleLieu(e.lieu)}
+          </span>
+          {e.note && <span className="opacity-80">{e.note}</span>}
+        </span>
+      ))}
+      {reservations.length > 0 && <span className="opacity-60">Cliquer pour modifier</span>}
+      {evts.length > 0 && (
+        <span className="flex flex-col gap-0.5 border-t border-background/20 pt-1.5">
+          <span className="opacity-70">Événements Google · informatif</span>
+          {evts.map((e) => (
+            <span key={e.id}>{e.heure ? `${e.heure} · ` : "Journée · "}{e.titre}</span>
+          ))}
+        </span>
+      )}
     </div>
   );
 }
