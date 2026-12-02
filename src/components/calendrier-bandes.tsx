@@ -175,16 +175,38 @@ export function CreneauBande({ creneau, lieu, projet, couleur, note, compact, on
 }
 
 /** Bande « Congés » ou « Indisponible » : hachures, sans motif affiché en vue client. */
-export function CongeBande({ type, libelle, compact }: { type: "conges" | "indisponible"; libelle?: string; compact?: boolean }) {
+export function CongeBande({
+  type,
+  libelle,
+  compact,
+  onClick,
+}: {
+  type: "conges" | "indisponible";
+  libelle?: string;
+  compact?: boolean;
+  onClick?: (ev: MouseEvent<HTMLButtonElement>) => void;
+}) {
+  const classes = cn(
+    "flex w-full min-w-0 items-center rounded-md px-2 py-1 text-left text-xs text-muted-foreground",
+    onClick && "cursor-pointer hover:brightness-110"
+  );
+  const style = { backgroundImage: "repeating-linear-gradient(135deg, var(--border) 0 6px, transparent 6px 12px)" };
+  const contenu = (
+    <span className="truncate">
+      {type === "conges" ? "Congés" : "Indisponible"}
+      {!compact && libelle ? ` · ${libelle}` : ""}
+    </span>
+  );
+  if (onClick) {
+    return (
+      <button type="button" className={classes} style={style} onClick={onClick} aria-label={`${type === "conges" ? "Congés" : "Indisponible"}, modifier`}>
+        {contenu}
+      </button>
+    );
+  }
   return (
-    <div
-      className="flex w-full min-w-0 items-center rounded-md px-2 py-1 text-xs text-muted-foreground"
-      style={{ backgroundImage: "repeating-linear-gradient(135deg, var(--border) 0 6px, transparent 6px 12px)" }}
-    >
-      <span className="truncate">
-        {type === "conges" ? "Congés" : "Indisponible"}
-        {!compact && libelle ? ` · ${libelle}` : ""}
-      </span>
+    <div className={classes} style={style}>
+      {contenu}
     </div>
   );
 }

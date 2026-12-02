@@ -21,9 +21,14 @@ interface Props {
   onOuvrirJour: (date: string) => void;
   /** Clic sur une réservation : ouvre sa modification. */
   onEditer: (entree: JourCalendrier) => void;
+  /** Clic sur un congé : ouvre sa modification. */
+  onEditerConge: (conge: Conge) => void;
 }
 
-/** Une moitié de journée (AM ou PM). Survol : détail de la moitié. Clic : modifier, ou créer si libre. */
+/**
+ * Une moitié de journée, en petit bloc sans libellé : coloré si réservée, discret si libre.
+ * Survol : détail de la moitié. Clic : modifier la réservation, ou créer si libre.
+ */
 function Moitie({
   libelle,
   date,
@@ -47,19 +52,17 @@ function Moitie({
         type="button"
         onClick={(ev) => { ev.stopPropagation(); if (entree) onEditer(entree); else onCreer(date); }}
         className={cn(
-          "flex min-h-3 w-full flex-1 items-center justify-center rounded-sm text-[8px] leading-none font-medium hover:brightness-110",
-          entree ? couleur : "text-muted-foreground/60 hover:bg-secondary"
+          "min-h-3 w-full flex-1 rounded-sm hover:brightness-110",
+          entree ? couleur : "bg-secondary/50 hover:bg-secondary"
         )}
-        aria-label={`${libelle} du ${date}${entree ? ", modifier" : ", ajouter"}`}
-      >
-        {libelle}
-      </button>
+        aria-label={`${libelle === "AM" ? "Matin" : "Après-midi"} du ${date}${entree ? ", modifier" : ", ajouter"}`}
+      />
     </InfoBulle>
   );
 }
 
 /** Vue trimestre : trois mois consécutifs. Matin (AM) et après-midi (PM) visibles, colorés par projet. */
-export function TrimestreVue({ ancre, jours, conges, evenements, indexProjet, nomProjet, onChoisirMois, onOuvrirJour, onEditer }: Props) {
+export function TrimestreVue({ ancre, jours, conges, evenements, indexProjet, nomProjet, onChoisirMois, onOuvrirJour, onEditer, onEditerConge }: Props) {
   const { mois } = bornesTrimestre(ancre);
   const aujourdhui = new Date().toISOString().slice(0, 10);
 
@@ -118,7 +121,12 @@ export function TrimestreVue({ ancre, jours, conges, evenements, indexProjet, no
                         </InfoBulle>
                         {conge ? (
                           <InfoBulle contenu={<DetailConge conge={conge} />}>
-                            <span className="flex-1" />
+                            <button
+                              type="button"
+                              onClick={(ev) => { ev.stopPropagation(); onEditerConge(conge); }}
+                              className="min-h-3 w-full flex-1 cursor-pointer rounded-sm"
+                              aria-label={`${conge.type === "conges" ? "Congés" : "Indisponible"} du ${date}, modifier`}
+                            />
                           </InfoBulle>
                         ) : (
                           <>

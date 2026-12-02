@@ -312,6 +312,7 @@ export default function CalendrierPage() {
                 onChoisirMois={(m) => { setAncre(m); setVue("mois"); }}
                 onOuvrirJour={(d) => setJourDetail(d)}
                 onEditer={(e) => ouvrirJour({ entree: e })}
+                onEditerConge={(c) => ouvrirConges(c)}
               />
             ) : (
               <>
@@ -354,7 +355,12 @@ export default function CalendrierPage() {
                             </InfoBulle>
                             {conge && (
                               <InfoBulle contenu={<DetailConge conge={conge} />}>
-                                <CongeBande type={conge.type} libelle={conge.libelle} compact={vue === "mois"} />
+                                <CongeBande
+                                  type={conge.type}
+                                  libelle={conge.libelle}
+                                  compact={vue === "mois"}
+                                  onClick={(ev) => { ev.stopPropagation(); ouvrirConges(conge); }}
+                                />
                               </InfoBulle>
                             )}
                             {!conge && entrees.length === 0 && !weekend && (
