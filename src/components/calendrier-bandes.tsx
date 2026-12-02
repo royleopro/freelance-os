@@ -234,7 +234,7 @@ export function DemiJournees({
   nomProjet: (id: string) => string;
   indexProjet: Map<string, number>;
   weekend: boolean;
-  onEditer: (entree: JourCalendrier) => void;
+  onEditer?: (entree: JourCalendrier) => void;
 }) {
   if (weekend && entrees.length === 0) return null;
   const jourComplet = entrees.find((e) => e.creneau === "jour");
@@ -250,17 +250,27 @@ export function DemiJournees({
         className="min-h-2 flex-1"
         contenu={<DetailJour date={date} entrees={entrees} evenements={evenements} nomProjet={nomProjet} moitie={moitie} />}
       >
-        <button
-          type="button"
-          onClick={(ev) => { ev.stopPropagation(); onEditer(entree); }}
-          className={cn(
-            "flex h-full min-h-2 w-full flex-1 items-center rounded-sm border-l-2 px-1.5 text-left text-[11px] hover:brightness-110",
+        {(() => {
+          const classes = cn(
+            "flex h-full min-h-2 w-full flex-1 items-center rounded-sm border-l-2 px-1.5 text-left text-[11px]",
+            onEditer && "hover:brightness-110",
             couleurProjet(indexProjet.get(entree.projet_id) ?? 0)
-          )}
-          aria-label={`${nomProjet(entree.projet_id)}, ${libelleCreneauLong(entree.creneau)}`}
-        >
-          <span className="truncate font-medium">{nomProjet(entree.projet_id)}</span>
-        </button>
+          );
+          const contenu = <span className="truncate font-medium">{nomProjet(entree.projet_id)}</span>;
+          // Lecture seule (carte du dashboard) : pas de bouton ; sinon clic = modifier.
+          return onEditer ? (
+            <button
+              type="button"
+              onClick={(ev) => { ev.stopPropagation(); onEditer(entree); }}
+              className={classes}
+              aria-label={`${nomProjet(entree.projet_id)}, ${libelleCreneauLong(entree.creneau)}`}
+            >
+              {contenu}
+            </button>
+          ) : (
+            <div className={classes}>{contenu}</div>
+          );
+        })()}
       </InfoBulle>
     );
   };

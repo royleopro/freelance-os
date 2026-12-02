@@ -5,11 +5,9 @@ import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { CongeBande, CreneauBande, couleurProjet } from "@/components/calendrier-bandes";
+import { CongeBande, DemiJournees, DetailConge, DetailJour, InfoBulle, type EvenementAffiche } from "@/components/calendrier-bandes";
 import { ajouterJours, estEnConge, estWeekend, formatJours, lundiDe, plageDates, statsPeriode, valeurCreneau, type Conge, type JourCalendrier } from "@/lib/calendrier";
-import { chargerPeriode, chargerProjets, type ProjetCalendrier } from "@/lib/calendrier-data";
-
-const ORDRE: Record<JourCalendrier["creneau"], number> = { jour: 0, matin: 1, apres_midi: 2 };
+import { chargerPeriode, chargerProjets, etatGoogle, evenementsGoogle, type ProjetCalendrier } from "@/lib/calendrier-data";
 
 function aujourdhui(): string {
   return new Date().toISOString().slice(0, 10);
@@ -20,12 +18,13 @@ function libelleColonne(date: string): { jour: string; numero: number } {
   return { jour, numero: Number(date.slice(8, 10)) };
 }
 
-/** Carte « Cette semaine » du Dashboard : lecture seule, même rendu de bandes que la page Calendrier. */
+/** Carte « Cette semaine » du Dashboard : lecture seule, même rendu que la vue semaine du calendrier. */
 export function SemaineCalendrierCard() {
   const [ancre, setAncre] = useState<string>(aujourdhui);
   const [projets, setProjets] = useState<ProjetCalendrier[]>([]);
   const [jours, setJours] = useState<JourCalendrier[]>([]);
   const [conges, setConges] = useState<Conge[]>([]);
+  const [evenementsG, setEvenementsG] = useState<EvenementAffiche[]>([]);
 
   const lundi = lundiDe(ancre);
   const dimanche = ajouterJours(lundi, 6);
@@ -43,6 +42,11 @@ export function SemaineCalendrierCard() {
       .catch(() => {
         // La carte reste vide plutôt que de bloquer le Dashboard.
       });
+    // Événements Google : seulement si la connexion est active (informatif).
+    etatGoogle()
+      .then((e) => (e.connecte ? evenementsGoogle(lundi, dimanche) : []))
+      .then((evts) => { if (!annule) setEvenementsG(evts); })
+      .catch(() => { if (!annule) setEvenementsG([]); });
     return () => { annule = true; };
   }, [lundi, dimanche]);
 
@@ -84,29 +88,37 @@ export function SemaineCalendrierCard() {
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-5">
           {colonnes.map((date) => {
             const { jour, numero } = libelleColonne(date);
-            const entrees = jours.filter((j) => j.date === date).sort((a, b) => ORDRE[a.creneau] - ORDRE[b.creneau]);
+            const entrees = jours.filter((j) => j.date === date);
+            const evts = evenementsG.filter((e) => e.date === date);
             const conge = conges.find((c) => c.date_debut <= date && date <= c.date_fin);
             const estAujourdhui = date === aujourdhui();
+            const detailJour = <DetailJour date={date} entrees={entrees} evenements={evts} nomProjet={nomProjet} />;
             return (
               <div key={date} className="flex min-w-0 flex-col gap-2">
-                <div className="flex items-center gap-2 text-sm">
-                  <span className="capitalize text-muted-foreground">{jour}</span>
-                  <span className={estAujourdhui ? "rounded-full bg-primary px-2 text-primary-foreground tabular-nums" : "tabular-nums"}>{numero}</span>
+                <InfoBulle contenu={detailJour}>
+                  <div className="flex min-w-0 items-center gap-1.5 text-sm">
+                    <span className="shrink-0 capitalize text-muted-foreground">{jour}</span>
+                    <span className={estAujourdhui ? "shrink-0 rounded-full bg-primary px-2 text-primary-foreground tabular-nums" : "shrink-0 tabular-nums"}>{numero}</span>
+                    {evts.length === 1 && <span className="min-w-0 truncate text-[11px] text-muted-foreground">{evts[0].titre}</span>}
+                    {evts.length > 1 && <span className="shrink-0 text-[11px] text-muted-foreground">{evts.length} évén.</span>}
+                  </div>
+                </InfoBulle>
+                <div className="flex h-72 flex-col">
+                  {conge ? (
+                    <InfoBulle contenu={<DetailConge conge={conge} />}>
+                      <CongeBande type={conge.type} libelle={conge.libelle} />
+                    </InfoBulle>
+                  ) : (
+                    <DemiJournees
+                      date={date}
+                      entrees={entrees}
+                      evenements={evts}
+                      nomProjet={nomProjet}
+                      indexProjet={indexProjet}
+                      weekend={estWeekend(date)}
+                    />
+                  )}
                 </div>
-                {conge && <CongeBande type={conge.type} libelle={conge.libelle} />}
-                {!conge && entrees.length === 0 && (
-                  <div className="rounded-md border border-dashed border-border/60 px-2 py-2 text-xs text-muted-foreground">Libre</div>
-                )}
-                {!conge && entrees.map((e) => (
-                  <CreneauBande
-                    key={e.id}
-                    creneau={e.creneau}
-                    lieu={e.lieu}
-                    projet={nomProjet(e.projet_id)}
-                    couleur={couleurProjet(indexProjet.get(e.projet_id) ?? 0)}
-                    note={e.note}
-                  />
-                ))}
               </div>
             );
           })}
