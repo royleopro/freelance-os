@@ -19,7 +19,7 @@ import {
   type EngagementMois,
   type JourCalendrier,
 } from "@/lib/calendrier";
-import { sauverEngagement, supprimerEngagement, type Engagement, type ProjetCalendrier } from "@/lib/calendrier-data";
+import { projetPlacable, sauverEngagement, supprimerEngagement, type Engagement, type ProjetCalendrier } from "@/lib/calendrier-data";
 
 interface DevisOption {
   id: string;
@@ -178,10 +178,15 @@ export function EngagementPanel({ open, onOpenChange, projets, engagements, entr
         <form id="form-engagement" onSubmit={enregistrer} className="flex flex-col gap-4">
           <div className="flex flex-col gap-1.5">
             <Label>Projet *</Label>
-            <Select value={projetId} items={projets.map((p) => ({ value: p.id, label: p.nom }))} onValueChange={(v) => setProjetId(v ?? "")} disabled={modification}>
+            <Select
+              value={projetId}
+              items={projets.filter((p) => projetPlacable(p) || p.id === projetId).map((p) => ({ value: p.id, label: p.nom }))}
+              onValueChange={(v) => setProjetId(v ?? "")}
+              disabled={modification}
+            >
               <SelectTrigger className="w-full"><SelectValue placeholder="Choisir un projet" /></SelectTrigger>
               <SelectContent>
-                {projets.filter((p) => p.type !== "interne" || p.id === projetId).map((p) => <SelectItem key={p.id} value={p.id}>{p.nom}</SelectItem>)}
+                {projets.filter((p) => projetPlacable(p) || p.id === projetId).map((p) => <SelectItem key={p.id} value={p.id}>{p.nom}</SelectItem>)}
               </SelectContent>
             </Select>
           </div>

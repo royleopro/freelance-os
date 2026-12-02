@@ -10,7 +10,7 @@ import {
   type EngagementMois,
   type JourCalendrier,
 } from "@/lib/calendrier";
-import type { Engagement, ProjetCalendrier } from "@/lib/calendrier-data";
+import { projetPlacable, type Engagement, type ProjetCalendrier } from "@/lib/calendrier-data";
 
 interface Props {
   /** Mois affichés par la vue (un mois en vue mois ou semaine, trois en vue trimestre). */
@@ -36,6 +36,7 @@ interface Props {
  */
 export function JoursAPlacerBandeau({ moisVue, libelle, aujourdhui, engagements, lignes, jours, conges, projets, indexProjet, filtre, onGerer, onPlacer }: Props) {
   const items = engagements
+    .filter((e) => projetPlacable(projets.find((p) => p.id === e.projet_id)))
     .filter((e) => filtre === "tous" || e.projet_id === filtre)
     .map((e) => {
       const mois = moisVue.filter((m) => lignes.some((l) => l.engagement_id === e.id && l.mois === m));

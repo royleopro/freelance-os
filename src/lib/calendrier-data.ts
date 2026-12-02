@@ -169,3 +169,8 @@ export async function supprimerEngagement(id: string): Promise<string | null> {
   const { error } = await supabase.from("calendrier_engagements").delete().eq("id", id);
   return error ? "Impossible de supprimer cet engagement." : null;
 }
+
+/** Projets proposés pour les jours à placer : en cours ou en prospection. */
+export function projetPlacable(projet: { statut: ProjetStatut } | undefined): boolean {
+  return !!projet && (projet.statut === "en_cours" || projet.statut === "prospection");
+}

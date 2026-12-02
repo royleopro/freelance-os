@@ -283,8 +283,8 @@ export default function DevisPage() {
   function boutonsDevis(d: DevisAvecProjet) {
     return (
       <div className="flex justify-end gap-1">
-        <Button variant="ghost" size="icon-sm" aria-label={`Voir ${d.libelle}`} onClick={() => setDetail(d)}><Eye /></Button>
-        <Button variant="ghost" size="icon-sm" aria-label={`Modifier ${d.libelle}`} onClick={() => { setEditing(d); setPanel("edit"); }}><Pencil /></Button>
+        <Button variant="ghost" size="icon-sm" aria-label={`Voir ${d.libelle}`} onClick={(e) => { e.stopPropagation(); setDetail(d); }}><Eye /></Button>
+        <Button variant="ghost" size="icon-sm" aria-label={`Modifier ${d.libelle}`} onClick={(e) => { e.stopPropagation(); setEditing(d); setPanel("edit"); }}><Pencil /></Button>
       </div>
     );
   }
@@ -292,16 +292,16 @@ export default function DevisPage() {
   function renderLigne(d: DevisAvecProjet) {
     const r = resume(d);
     return (
-      <TableRow key={d.id}>
-        <TableCell>
-          <span className="flex items-center gap-2">
+      <TableRow key={d.id} className="cursor-pointer" onClick={() => { setEditing(d); setPanel("edit"); }}>
+        <TableCell className="max-w-[11rem]">
+          <span className="flex min-w-0 items-center gap-2">
             <span className="size-2.5 shrink-0 rounded-full" style={{ background: couleurProjet(d.projet_id) }} aria-hidden />
-            <span className="truncate">{d.projets?.nom ?? "—"}</span>
+            <span className="truncate" title={d.projets?.nom ?? undefined}>{d.projets?.nom ?? "—"}</span>
           </span>
         </TableCell>
-        <TableCell>
+        <TableCell className="max-w-[16rem]">
           <div className="flex min-w-0 flex-col">
-            <span className="font-medium">{d.libelle}</span>
+            <span className="truncate font-medium" title={d.libelle}>{d.libelle}</span>
             <span className="text-xs text-muted-foreground">{d.jours_signes ?? 0} j × {formatEuro(d.jours_signes ? d.montant_total / d.jours_signes : 0)} · {d.base_journee ?? 7}h/j</span>
           </div>
         </TableCell>
@@ -322,7 +322,7 @@ export default function DevisPage() {
             <div className="flex justify-between gap-2 text-xs">
               <span className={r.pctH >= 80 ? "text-warning" : "text-muted-foreground"}>Reste {formatHeures(Math.max(0, r.cap - r.attr))}</span>
               {d.statut === "signe" && !r.cloture && (
-                <button type="button" className="text-success hover:underline" onClick={() => { setCloture(d); setClotureDate(todayIso()); }}>Clôturer</button>
+                <button type="button" className="text-success hover:underline" onClick={(e) => { e.stopPropagation(); setCloture(d); setClotureDate(todayIso()); }}>Clôturer</button>
               )}
             </div>
           </div>
@@ -490,7 +490,7 @@ export default function DevisPage() {
                     <TableHeader>
                       <TableRow>
                         <TableHead>Projet</TableHead>
-                        <TableHead>Devis</TableHead>
+                        <TableHead className="max-w-[16rem]">Devis</TableHead>
                         <TableHead>Statut</TableHead>
                         <TableHead className="text-right">Montant</TableHead>
                         <TableHead className="w-48">Heures</TableHead>

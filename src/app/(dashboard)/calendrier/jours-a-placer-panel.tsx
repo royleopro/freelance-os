@@ -4,7 +4,7 @@ import { Pencil, Plus } from "lucide-react";
 import { SidePanel } from "@/components/side-panel";
 import { Button } from "@/components/ui/button";
 import { posesProjetMois, type EngagementMois, type JourCalendrier } from "@/lib/calendrier";
-import type { Engagement, ProjetCalendrier } from "@/lib/calendrier-data";
+import { projetPlacable, type Engagement, type ProjetCalendrier } from "@/lib/calendrier-data";
 
 function libelleMois(iso: string) {
   return new Date(iso + "T12:00:00Z").toLocaleDateString("fr-FR", { month: "short", year: "numeric", timeZone: "UTC" });
@@ -29,7 +29,7 @@ export function JoursAPlacerPanel({ open, onOpenChange, projets, engagements, li
         {engagements.length === 0 && (
           <p className="text-sm text-muted-foreground">Aucun jour à placer pour l&apos;instant.</p>
         )}
-        {engagements.map((e) => {
+        {engagements.filter((e) => projetPlacable(projets.find((p) => p.id === e.projet_id))).map((e) => {
           const nom = projets.find((p) => p.id === e.projet_id)?.nom ?? "Projet supprimé";
           const mois = lignes.filter((l) => l.engagement_id === e.id).map((l) => l.mois);
           const poses = mois.reduce((s, m) => s + posesProjetMois(entrees, e.projet_id, m), 0);
