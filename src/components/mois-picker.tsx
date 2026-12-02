@@ -36,9 +36,9 @@ export function MoisPicker({ id, value, onChange, anneeMin, anneeMax, invalid, c
   }
 
   return (
-    <div id={id} className={cn("flex items-center gap-2", className)}>
+    <div id={id} className={cn("flex flex-col gap-2", className)}>
       <Select value={mois ? String(Number(mois)) : ""} onValueChange={(v) => changer(annee || annees[3] || String(anneeCourante), v ?? "")}>
-        <SelectTrigger className={cn("min-w-0 flex-1", invalid && "border-destructive")} aria-label="Mois">
+        <SelectTrigger className={cn("w-full", invalid && "border-destructive")} aria-label="Mois">
           <SelectValue placeholder="Mois" />
         </SelectTrigger>
         <SelectContent>
@@ -48,7 +48,7 @@ export function MoisPicker({ id, value, onChange, anneeMin, anneeMax, invalid, c
         </SelectContent>
       </Select>
       <Select value={annee} onValueChange={(v) => changer(v ?? "", mois || "1")}>
-        <SelectTrigger className={cn("w-28", invalid && "border-destructive")} aria-label="Année">
+        <SelectTrigger className={cn("w-full", invalid && "border-destructive")} aria-label="Année">
           <SelectValue placeholder="Année" />
         </SelectTrigger>
         <SelectContent>
