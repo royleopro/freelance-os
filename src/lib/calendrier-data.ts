@@ -42,3 +42,41 @@ export async function chargerPeriode(debut: string, fin: string): Promise<{ jour
     conges: (congesRes.data as Conge[]) ?? [],
   };
 }
+
+// ── Google Agenda (phase B) : appels aux routes serveur /api/calendrier/google/* ──
+
+export type RaisonGoogle = "non_connecte" | "expire" | "erreur";
+
+export interface EtatGoogle {
+  connecte: boolean;
+  raison?: RaisonGoogle;
+}
+
+export interface EvenementGoogle {
+  id: string;
+  date: string;
+  heure: string | null;
+  titre: string;
+}
+
+export async function etatGoogle(): Promise<EtatGoogle> {
+  const r = await fetch("/api/calendrier/google/status", { cache: "no-store" });
+  if (!r.ok) return { connecte: false, raison: "erreur" };
+  return (await r.json()) as EtatGoogle;
+}
+
+export async function evenementsGoogle(debut: string, fin: string): Promise<EvenementGoogle[]> {
+  const r = await fetch(`/api/calendrier/google/events?debut=${debut}&fin=${fin}`, { cache: "no-store" });
+  if (!r.ok) throw new Error(`Google ${r.status}`);
+  return ((await r.json()) as { evenements: EvenementGoogle[] }).evenements;
+}
+
+export async function synchroniserGoogle(debut: string, fin: string): Promise<{ crees: number; misesAJour: number; supprimes: number }> {
+  const r = await fetch("/api/calendrier/google/sync", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ debut, fin }),
+  });
+  if (!r.ok) throw new Error(`Google ${r.status}`);
+  return r.json();
+}

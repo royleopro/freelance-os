@@ -5,6 +5,8 @@ import {
   ajouterJours,
   bornesMois,
   bornesTrimestre,
+  corpsEvenement,
+  doitBloquer,
   grilleMois,
   lundiDe,
   conflitCreneau,
@@ -140,4 +142,21 @@ test("trimestre : mois, bornes et libellé", () => {
   assert.equal(t.fin, "2026-12-31");
   assert.equal(t.libelle, "T4 2026");
   assert.equal(bornesTrimestre("2026-02-03").libelle, "T1 2026");
+});
+
+test("règle de blocage : présentiel toujours, distance seulement si coché", () => {
+  assert.equal(doitBloquer({ lieu: "presentiel", bloque_agenda: false }), true);
+  assert.equal(doitBloquer({ lieu: "distance", bloque_agenda: true }), true);
+  assert.equal(doitBloquer({ lieu: "distance", bloque_agenda: false }), false);
+});
+
+test("événement Google : journée entière, ou demi-journée à Paris sans la note", () => {
+  const jour = corpsEvenement({ date: "2026-12-07", creneau: "jour", lieu: "presentiel" }, "Suriia");
+  assert.deepEqual(jour.start, { date: "2026-12-07" });
+  assert.deepEqual(jour.end, { date: "2026-12-08" });
+  assert.equal(jour.summary, "Occupé · Suriia");
+  const matin = corpsEvenement({ date: "2026-12-07", creneau: "matin", lieu: "distance" }, "Suriia");
+  assert.deepEqual(matin.start, { dateTime: "2026-12-07T09:00:00", timeZone: "Europe/Paris" });
+  assert.deepEqual(matin.end, { dateTime: "2026-12-07T13:00:00", timeZone: "Europe/Paris" });
+  assert.ok(!JSON.stringify(matin).includes("note"));
 });

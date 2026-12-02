@@ -13,6 +13,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ErrorState } from "@/components/states";
 import QontoPage from "./qonto/page";
+import { GoogleAgendaCard } from "@/components/google-agenda-card";
 import ImportPage from "./import/page";
 import { PageHeader } from "@/components/layout/page-header";
 import { toast } from "sonner";
@@ -201,19 +202,7 @@ export default function ParametresPage() {
         </TabsContent>
 
         <TabsContent value="integrations" className="mt-4 flex flex-col gap-4">
-          <Card>
-            <CardHeader>
-              <CardTitle>Google Agenda</CardTitle>
-              <CardDescription>
-                Phase B du calendrier : lecture des événements (informatif) et blocage des jours en présentiel.
-                La connexion sera ajoutée après validation de la méthode.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="flex items-center justify-between gap-3">
-              <span className="text-sm text-muted-foreground">Non connecté</span>
-              <Button disabled>Connecter Google Agenda</Button>
-            </CardContent>
-          </Card>
+          <GoogleAgendaCard />
         </TabsContent>
 
         <TabsContent value="donnees" className="mt-4 flex flex-col gap-4">

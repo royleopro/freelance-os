@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { DatePicker } from "@/components/date-picker";
 import { Segmented } from "@/components/segmented";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
 import { createClient } from "@/lib/supabase/client";
 import {
   conflitCreneau,
@@ -45,10 +46,12 @@ interface Props {
   /** Date pré-remplie à la création. */
   dateDefaut?: string;
   creneauDefaut?: Creneau;
+  /** Google Agenda connecté : affiche l'interrupteur « Bloquer dans Google Agenda ». */
+  googleConnecte?: boolean;
   onSaved: () => void;
 }
 
-export function JourPanel({ open, onOpenChange, projets, entrees, conges, entree, dateDefaut, creneauDefaut, onSaved }: Props) {
+export function JourPanel({ open, onOpenChange, projets, entrees, conges, entree, dateDefaut, creneauDefaut, googleConnecte, onSaved }: Props) {
   const modification = !!entree;
   // Projets proposés : en cours et prospection. Le projet de l'entrée modifiée reste visible même s'il est clôturé.
   const projetsPlanifiables = projets.filter(
@@ -61,17 +64,19 @@ export function JourPanel({ open, onOpenChange, projets, entrees, conges, entree
   const [date, setDate] = useState(entree?.date ?? dateDefaut ?? new Date().toISOString().slice(0, 10));
   const [jusqua, setJusqua] = useState("");
   const [note, setNote] = useState(entree?.note ?? "");
+  const [bloque, setBloque] = useState(entree?.bloque_agenda ?? false);
   const [saving, setSaving] = useState(false);
 
   const dateValide = !!date;
   const plageValide = !jusqua || jusqua >= date;
+  // §5 : le présentiel bloque toujours ; la distance seulement si l'interrupteur est activé.
+  const bloqueAgenda = lieu === "presentiel" || bloque;
 
   async function enregistrer(e: React.FormEvent) {
     e.preventDefault();
     if (!projetId || !dateValide || !plageValide) return;
     setSaving(true);
     const supabase = createClient();
-    const bloque_agenda = lieu === "presentiel"; // présentiel = toujours bloquant (phase B)
 
     if (modification && entree) {
       if (conflitCreneau(entrees, date, creneau, entree.id)) {
@@ -84,7 +89,7 @@ export function JourPanel({ open, onOpenChange, projets, entrees, conges, entree
       }
       const { error } = await supabase
         .from("calendrier_jours")
-        .update({ projet_id: projetId, date, creneau, lieu, bloque_agenda, note: note.trim(), updated_at: new Date().toISOString() })
+        .update({ projet_id: projetId, date, creneau, lieu, bloque_agenda: bloqueAgenda, note: note.trim(), updated_at: new Date().toISOString() })
         .eq("id", entree.id);
       setSaving(false);
       if (error) return toast.error("Impossible de modifier ce jour.");
@@ -109,7 +114,7 @@ export function JourPanel({ open, onOpenChange, projets, entrees, conges, entree
       date: d,
       creneau,
       lieu,
-      bloque_agenda,
+      bloque_agenda: bloqueAgenda,
       note: note.trim(),
     }));
     const { error } = await supabase.from("calendrier_jours").insert(lignes);
@@ -177,6 +182,23 @@ export function JourPanel({ open, onOpenChange, projets, entrees, conges, entree
           <Label>Lieu *</Label>
           <Segmented label="Lieu" value={lieu} onChange={setLieu} options={LIEUX} fill />
         </div>
+
+        {googleConnecte && (
+          <div className="flex items-start justify-between gap-3 rounded-xl border border-border p-3">
+            <span className="flex flex-col gap-0.5">
+              <span className="text-sm font-medium">Bloquer dans Google Agenda</span>
+              <span className="text-xs text-muted-foreground">
+                {lieu === "presentiel" ? "Présentiel : toujours bloqué dans Google Agenda." : "Crée un événement « Occupé » dans ton agenda principal."}
+              </span>
+            </span>
+            <Switch
+              checked={bloqueAgenda}
+              disabled={lieu === "presentiel"}
+              onCheckedChange={(v) => setBloque(Boolean(v))}
+              aria-label="Bloquer dans Google Agenda"
+            />
+          </div>
+        )}
 
         <div className="grid grid-cols-2 gap-3">
           <div className="flex flex-col gap-1.5">

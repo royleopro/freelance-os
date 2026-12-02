@@ -13,6 +13,8 @@ export interface JourCalendrier {
   lieu: Lieu;
   bloque_agenda: boolean;
   note: string;
+  /** Identifiant de l'événement Google « Occupé » créé par la synchronisation, s'il existe. */
+  google_event_id?: string | null;
 }
 
 export interface Conge {
@@ -186,4 +188,31 @@ export function bornesTrimestre(iso: string): { debut: string; fin: string; mois
     mois,
     libelle: `T${Math.floor((m - 1) / 3) + 1} ${y}`,
   };
+}
+
+/** Règle §5 : le présentiel bloque toujours dans Google Agenda ; la distance seulement si l'interrupteur est activé. */
+export function doitBloquer(j: { lieu: Lieu; bloque_agenda: boolean }): boolean {
+  return j.lieu === "presentiel" || j.bloque_agenda;
+}
+
+/** Corps d'un événement Google « Occupé » pour une entrée. La note privée n'est jamais envoyée. */
+export function corpsEvenement(j: { date: string; creneau: Creneau; lieu: Lieu }, nomProjet: string) {
+  const base = {
+    summary: `Occupé · ${nomProjet}`,
+    description: `Freelance OS · ${libelleLieu(j.lieu)}`,
+    transparency: "opaque" as const,
+  };
+  if (j.creneau === "jour") {
+    return { ...base, start: { date: j.date }, end: { date: ajouterJours(j.date, 1) } };
+  }
+  const [debut, fin] = CRENEAU_HORAIRES[j.creneau];
+  return {
+    ...base,
+    start: { dateTime: `${j.date}T${debut}:00`, timeZone: "Europe/Paris" },
+    end: { dateTime: `${j.date}T${fin}:00`, timeZone: "Europe/Paris" },
+  };
+}
+
+function libelleLieu(lieu: Lieu): string {
+  return lieu === "presentiel" ? "Présentiel" : "À distance";
 }

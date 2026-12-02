@@ -1,14 +1,16 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { toast } from "sonner";
-import { CalendarPlus, ChevronLeft, ChevronRight, Pencil, Plus, Share2, Umbrella } from "lucide-react";
+import { CalendarPlus, ChevronLeft, ChevronRight, Pencil, Plus, RefreshCw, Share2, Umbrella } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Segmented } from "@/components/segmented";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
 import { CongeBande, CreneauBande, couleurProjet } from "@/components/calendrier-bandes";
 import {
   ajouterJours,
@@ -24,7 +26,16 @@ import {
   type Creneau,
   type JourCalendrier,
 } from "@/lib/calendrier";
-import { chargerPeriode, chargerProjets, type ProjetCalendrier } from "@/lib/calendrier-data";
+import {
+  chargerPeriode,
+  chargerProjets,
+  etatGoogle,
+  evenementsGoogle,
+  synchroniserGoogle,
+  type EtatGoogle,
+  type EvenementGoogle,
+  type ProjetCalendrier,
+} from "@/lib/calendrier-data";
 import { JourPanel } from "./jour-panel";
 import { CongesPanel } from "./conges-panel";
 import { PartagePanel } from "./partage-panel";
@@ -67,6 +78,13 @@ export default function CalendrierPage() {
   const [jours, setJours] = useState<JourCalendrier[]>([]);
   const [conges, setConges] = useState<Conge[]>([]);
   const [chargement, setChargement] = useState(true);
+
+  // Google Agenda (phase B) : affichage informatif des événements, synchronisation des créneaux bloquants.
+  const [google, setGoogle] = useState<EtatGoogle | null>(null);
+  const [evenementsG, setEvenementsG] = useState<EvenementGoogle[]>([]);
+  const [afficherGoogle, setAfficherGoogle] = useState(true);
+  const [synchronisation, setSynchronisation] = useState(false);
+  const googleConnecte = google?.connecte === true;
 
   const [jourPanel, setJourPanel] = useState<{ entree?: JourCalendrier | null; date?: string; creneau?: Creneau } | null>(null);
   const [congesOpen, setCongesOpen] = useState(false);
@@ -128,11 +146,43 @@ export default function CalendrierPage() {
     } finally {
       setChargement(false);
     }
-  }, [debutGrille, finGrille]);
+    if (googleConnecte) {
+      try {
+        setEvenementsG(await evenementsGoogle(debutGrille, finGrille));
+      } catch {
+        setGoogle({ connecte: false, raison: "expire" });
+      }
+    }
+  }, [debutGrille, finGrille, googleConnecte]);
 
   useEffect(() => {
     recharger();
   }, [recharger]);
+
+  useEffect(() => {
+    let annule = false;
+    etatGoogle().then((e) => { if (!annule) setGoogle(e); });
+    return () => { annule = true; };
+  }, []);
+
+  /** Synchronise la période affichée avec Google (si connecté), puis recharge. */
+  const synchroniser = useCallback(async (afficherResultat: boolean) => {
+    if (!googleConnecte) return recharger();
+    setSynchronisation(true);
+    try {
+      const r = await synchroniserGoogle(debutGrille, finGrille);
+      if (afficherResultat) {
+        const total = r.crees + r.misesAJour + r.supprimes;
+        toast.success(total ? `Google Agenda à jour · ${r.crees} créé${r.crees > 1 ? "s" : ""}, ${r.misesAJour} mis à jour, ${r.supprimes} supprimé${r.supprimes > 1 ? "s" : ""}` : "Google Agenda déjà à jour");
+      }
+    } catch {
+      setGoogle({ connecte: false, raison: "expire" });
+      toast.error("Synchronisation Google impossible. Reconnecte-toi dans Paramètres.");
+    } finally {
+      setSynchronisation(false);
+    }
+    await recharger();
+  }, [googleConnecte, debutGrille, finGrille, recharger]);
 
   const indexProjet = useMemo(() => new Map(projets.map((p, i) => [p.id, i])), [projets]);
   const nomProjet = useCallback((id: string) => projets.find((p) => p.id === id)?.nom ?? "Projet supprimé", [projets]);
@@ -149,6 +199,7 @@ export default function CalendrierPage() {
 
   const entreesDuJour = jourDetail ? joursFiltres.filter((j) => j.date === jourDetail) : [];
   const congeDuJour = jourDetail ? conges.find((c) => c.date_debut <= jourDetail && jourDetail <= c.date_fin) : undefined;
+  const googleDuJour = (date: string) => (afficherGoogle ? evenementsG.filter((e) => e.date === date) : []);
 
   function decaler(sens: -1 | 1) {
     setAncre((a) => {
@@ -170,6 +221,12 @@ export default function CalendrierPage() {
       />
 
       <div className="flex flex-col gap-4">
+        {google?.raison === "expire" && (
+          <p className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
+            Connexion Google expirée. <Link href="/parametres" className="underline">Reconnecter dans Paramètres › Intégrations</Link>.
+          </p>
+        )}
+
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="outline" size="icon" aria-label="Précédent" onClick={() => decaler(-1)}>
             <ChevronLeft className="size-4" />
@@ -190,6 +247,18 @@ export default function CalendrierPage() {
               {projets.map((p) => <SelectItem key={p.id} value={p.id}>{p.nom}</SelectItem>)}
             </SelectContent>
           </Select>
+          {googleConnecte && (
+            <>
+              <label className="flex items-center gap-2 text-sm text-muted-foreground">
+                <Switch checked={afficherGoogle} onCheckedChange={(v) => setAfficherGoogle(Boolean(v))} aria-label="Afficher les événements Google" />
+                Événements Google
+              </label>
+              <Button variant="outline" onClick={() => synchroniser(true)} disabled={synchronisation}>
+                <RefreshCw data-icon="inline-start" className={synchronisation ? "animate-spin" : ""} />
+                {synchronisation ? "Synchronisation…" : "Synchroniser"}
+              </Button>
+            </>
+          )}
           <div className="ml-auto">
             <Segmented
               label="Vue"
@@ -253,6 +322,7 @@ export default function CalendrierPage() {
                       {semaine.map((date) => {
                         const dansMois = vue === "semaine" || date.slice(0, 7) === ancre.slice(0, 7);
                         const entrees = joursFiltres.filter((j) => j.date === date);
+                        const evtsG = googleDuJour(date);
                         const conge = conges.find((c) => c.date_debut <= date && date <= c.date_fin);
                         const weekend = estWeekend(date);
                         const estAujourdhui = date === aujourdhui();
@@ -290,6 +360,15 @@ export default function CalendrierPage() {
                                 note={e.note}
                                 compact={vue === "mois"}
                               />
+                            ))}
+                            {evtsG.length > 0 && (vue === "mois" ? (
+                              <span className="truncate text-[10px] text-muted-foreground">{evtsG.length} évén. Google</span>
+                            ) : (
+                              evtsG.slice(0, 4).map((e) => (
+                                <span key={e.id} className="truncate text-[11px] text-muted-foreground">
+                                  {e.heure ? `${e.heure} ` : ""}{e.titre}
+                                </span>
+                              ))
                             ))}
                           </div>
                         );
@@ -334,6 +413,14 @@ export default function CalendrierPage() {
                 </Button>
               </div>
             ))}
+            {jourDetail && googleDuJour(jourDetail).length > 0 && (
+              <div className="flex flex-col gap-1 border-t border-border pt-3">
+                <p className="text-xs text-muted-foreground">Événements Google · informatif, ne bloque rien</p>
+                {googleDuJour(jourDetail).map((e) => (
+                  <p key={e.id} className="text-sm text-muted-foreground">{e.heure ? `${e.heure} · ` : ""}{e.titre}</p>
+                ))}
+              </div>
+            )}
             {congeDuJour && (
               <Button
                 variant="outline"
@@ -366,7 +453,8 @@ export default function CalendrierPage() {
         entree={jourPanel?.entree ?? null}
         dateDefaut={jourPanel?.date}
         creneauDefaut={jourPanel?.creneau}
-        onSaved={recharger}
+        googleConnecte={googleConnecte}
+        onSaved={() => synchroniser(false)}
       />
 
       <CongesPanel
