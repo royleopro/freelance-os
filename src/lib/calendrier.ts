@@ -177,16 +177,26 @@ export function grilleMois(iso: string): string[][] {
   return semaines;
 }
 
-/** Trimestre civil contenant la date : ses trois mois, sa première et sa dernière date, et son libellé (T4 2026). */
+/**
+ * Vue trimestre : trois mois consécutifs à partir du mois de la date (glissante, mois par mois).
+ * Libellé « octobre – décembre 2026 », ou « novembre 2026 – janvier 2027 » si l'année change.
+ */
 export function bornesTrimestre(iso: string): { debut: string; fin: string; mois: string[]; libelle: string } {
   const [y, m] = iso.split("-").map(Number);
-  const premierMois = Math.floor((m - 1) / 3) * 3 + 1;
-  const mois = [0, 1, 2].map((k) => `${y}-${String(premierMois + k).padStart(2, "0")}-01`);
+  const mois = [0, 1, 2].map((k) => {
+    const d = new Date(Date.UTC(y, m - 1 + k, 1));
+    return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}-01`;
+  });
+  const nomMois = (iso1: string, annee: boolean) =>
+    new Date(iso1 + "T12:00:00Z").toLocaleDateString("fr-FR", { month: "long", ...(annee ? { year: "numeric" } : {}), timeZone: "UTC" });
+  const premier = mois[0];
+  const dernier = mois[2];
+  const memeAnnee = premier.slice(0, 4) === dernier.slice(0, 4);
   return {
-    debut: mois[0],
-    fin: bornesMois(mois[2]).fin,
+    debut: premier,
+    fin: bornesMois(dernier).fin,
     mois,
-    libelle: `T${Math.floor((m - 1) / 3) + 1} ${y}`,
+    libelle: `${nomMois(premier, !memeAnnee)} – ${nomMois(dernier, true)}`,
   };
 }
 

@@ -136,13 +136,19 @@ test("grille du mois : semaines complètes lun→dim contenant tout le mois", ()
   assert.ok(tous.includes("2026-12-01") && tous.includes("2026-12-31"));
 });
 
-test("trimestre : mois, bornes et libellé", () => {
-  const t = bornesTrimestre("2026-12-15");
+test("trimestre glissant : trois mois à partir du mois courant", () => {
+  const t = bornesTrimestre("2026-10-15");
   assert.deepEqual(t.mois, ["2026-10-01", "2026-11-01", "2026-12-01"]);
   assert.equal(t.debut, "2026-10-01");
   assert.equal(t.fin, "2026-12-31");
-  assert.equal(t.libelle, "T4 2026");
-  assert.equal(bornesTrimestre("2026-02-03").libelle, "T1 2026");
+  assert.equal(t.libelle, "octobre – décembre 2026");
+});
+
+test("trimestre glissant : un mois de plus fait glisser la fenêtre, et l'année change", () => {
+  const t = bornesTrimestre("2026-12-15");
+  assert.deepEqual(t.mois, ["2026-12-01", "2027-01-01", "2027-02-01"]);
+  assert.equal(t.fin, "2027-02-28");
+  assert.equal(t.libelle, "décembre 2026 – février 2027");
 });
 
 test("règle de blocage : présentiel toujours, distance seulement si coché", () => {

@@ -203,8 +203,8 @@ export default function CalendrierPage() {
 
   function decaler(sens: -1 | 1) {
     setAncre((a) => {
-      if (vue === "mois") return moisDecale(a, sens);
-      if (vue === "trimestre") return moisDecale(a, 3 * sens);
+      // Mois et trimestre glissent d'un mois ; la semaine d'une semaine.
+      if (vue === "mois" || vue === "trimestre") return moisDecale(a, sens);
       return ajouterJours(a, 7 * sens);
     });
   }
