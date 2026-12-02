@@ -5,6 +5,7 @@ import Link from "next/link";
 import { toast } from "sonner";
 import { CalendarPlus, ChevronLeft, ChevronRight, Pencil, Plus, RefreshCw, Share2, Umbrella } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
+import { KpiCard, KpiGrid } from "@/components/kpi-card";
 import { Segmented } from "@/components/segmented";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -329,35 +330,33 @@ export default function CalendrierPage() {
           </div>
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-3">
-          <Card size="sm">
-            <CardHeader>
-              <CardDescription>Jours consacrés</CardDescription>
-              <CardTitle className="text-2xl tabular-nums">{formatJours(stats.consacres + resteVue)}</CardTitle>
-              <CardDescription>
+        <KpiGrid className="xl:grid-cols-3">
+          <KpiCard
+            label="Jours consacrés"
+            value={formatJours(stats.consacres + resteVue)}
+            footer={
+              <>
                 dont {formatJours(stats.consacresAVenir)} à venir
                 {resteVue > 0 && <> · {formatJours(resteVue)} à placer</>}
-              </CardDescription>
-            </CardHeader>
-          </Card>
-          <Card size="sm">
-            <CardHeader>
-              <CardDescription>Congés</CardDescription>
-              <CardTitle className="text-2xl tabular-nums">{formatJours(stats.congesJours)}</CardTitle>
-              <CardDescription>{stats.congesJours > 0 ? "jours ouvrés de congé posés" : "aucun congé posé"}</CardDescription>
-            </CardHeader>
-          </Card>
-          <Card size="sm">
-            <CardHeader>
-              <CardDescription>Jours libres</CardDescription>
-              <CardTitle className={`text-2xl tabular-nums ${libreAffiche < 0 ? "text-destructive" : ""}`}>{formatJours(libreAffiche)}</CardTitle>
-              <CardDescription>
+              </>
+            }
+          />
+          <KpiCard
+            label="Congés"
+            value={formatJours(stats.congesJours)}
+            footer={stats.congesJours > 0 ? "jours ouvrés de congé posés" : "aucun congé posé"}
+          />
+          <KpiCard
+            label="Jours libres"
+            value={<span className={libreAffiche < 0 ? "text-destructive" : undefined}>{formatJours(libreAffiche)}</span>}
+            footer={
+              <>
                 {libreAffiche < 0 ? "plus de jours à placer que de jours libres" : "à partir d'aujourd'hui"}
                 {resteVue > 0 && <> · après {formatJours(resteVue)} à placer</>}
-              </CardDescription>
-            </CardHeader>
-          </Card>
-        </div>
+              </>
+            }
+          />
+        </KpiGrid>
 
         <Card>
           <CardContent className="p-3">

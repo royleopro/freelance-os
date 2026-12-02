@@ -31,7 +31,10 @@ interface Props {
 
 export function PartagePanel({ open, onOpenChange, projets, onSaved }: Props) {
   const [aConfirmer, setAConfirmer] = useState<{ projet: ProjetCalendrier; action: "regenerer" | "desactiver" } | null>(null);
-  const partageables = projets.filter((p) => p.type !== "interne");
+  // Seuls les projets clients actifs ou en prospection peuvent être partagés.
+  const partageables = projets.filter(
+    (p) => p.type === "client" && (p.statut === "en_cours" || p.statut === "prospection")
+  );
 
   async function definirToken(projet: ProjetCalendrier, token: string | null) {
     const supabase = createClient();

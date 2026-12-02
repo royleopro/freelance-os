@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { bornesMois, estWeekend, formatJours, grilleMois } from "@/lib/calendrier";
+import { bornesMois, formatJours, grilleMois } from "@/lib/calendrier";
 
 type Creneau = "jour" | "matin" | "apres_midi";
 type Lieu = "presentiel" | "distance";
@@ -26,7 +26,7 @@ interface ReponseDispo {
   indisponibles: IndispoClient[];
 }
 
-const JOURS_SEMAINE = ["lun.", "mar.", "mer.", "jeu.", "ven.", "sam.", "dim."];
+const JOURS_SEMAINE = ["lun.", "mar.", "mer.", "jeu.", "ven."];
 
 function moisValide(valeur: string | undefined): string {
   if (valeur && /^\d{4}-\d{2}$/.test(valeur)) return `${valeur}-01`;
@@ -91,15 +91,15 @@ export default async function DispoPage({
       </ul>
 
       <section className="rounded-xl border border-border p-3">
-        <div className="mb-2 grid grid-cols-7 gap-2 text-xs text-muted-foreground">
+        {/* Week-ends masqués : seuls les jours ouvrés sont affichés. */}
+        <div className="mb-2 grid grid-cols-5 gap-2 text-xs text-muted-foreground">
           {JOURS_SEMAINE.map((j) => <span key={j} className="px-1">{j}</span>)}
         </div>
         <div className="flex flex-col gap-2">
           {grille.map((semaine) => (
-            <div key={semaine[0]} className="grid grid-cols-7 gap-2">
-              {semaine.map((date) => {
+            <div key={semaine[0]} className="grid grid-cols-5 gap-2">
+              {semaine.slice(0, 5).map((date) => {
                 const dansMois = date.slice(0, 7) === debutMois.slice(0, 7);
-                const weekend = estWeekend(date);
                 const journee = mesJours.find((j) => j.date === date && j.creneau === "jour");
                 const matin = mesJours.find((j) => j.date === date && j.creneau === "matin");
                 const apresMidi = mesJours.find((j) => j.date === date && j.creneau === "apres_midi");
@@ -109,7 +109,7 @@ export default async function DispoPage({
                     key={date}
                     className={[
                       "flex min-h-20 flex-col gap-1 rounded-lg border p-1.5",
-                      weekend ? "border-dashed border-border/60" : "border-border",
+                      "border-border",
                       !dansMois && "opacity-40",
                     ].join(" ")}
                   >
