@@ -21,10 +21,11 @@ import { ErrorState } from "@/components/states";
 import { SidePanel } from "@/components/side-panel";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { AddHeuresForm } from "@/components/forms/add-heures-form";
-import { NouveauPaiementDialog } from "./nouveau-paiement-dialog";
+import { PaiementPanel, type TransactionEdition } from "./paiement-panel";
 import { DevisDialog } from "./devis-dialog";
 import { ProjetDialog } from "../projet-dialog";
 import { GererPaiementsDialog } from "@/components/gerer-paiements-dialog";
+import { PaiementsDevis } from "./paiements-devis";
 import { getEtiquette } from "@/lib/etiquettes";
 import { cn } from "@/lib/utils";
 
@@ -59,6 +60,7 @@ export default function ProjetDetailPage() {
   const [editingDevis, setEditingDevis] = useState<Devis | null>(null);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
   const [paiementDialogOpen, setPaiementDialogOpen] = useState(false);
+  const [edition, setEdition] = useState<TransactionEdition | null>(null);
   const [paiementDevisId, setPaiementDevisId] = useState<string | null>(null);
   const [paiementsDevis, setPaiementsDevis] = useState<Devis | null>(null);
   const [openDevisId, setOpenDevisId] = useState<string | null>(null);
@@ -180,7 +182,15 @@ export default function ProjetDetailPage() {
     signe: txAnnee.filter((t) => t.statut === "signe").reduce((s, t) => s + t.montant, 0),
   };
   const caAnnee = caStatut.paye + caStatut.attente + caStatut.signe;
-  const caParHeure = heuresAnnee > 0 && caAnnee > 0 ? caAnnee / heuresAnnee : null;
+  // Client : CA total toutes années (et heures totales) ; sinon année en cours
+  const estClient = projet?.type === "client";
+  const caTotalProjet = transactions
+    .filter((t) => ["paye", "en_attente", "signe"].includes(t.statut))
+    .reduce((s, t) => s + t.montant, 0);
+  const heuresTotal = sessions.reduce((s, x) => s + x.duree, 0);
+  const caAffiche = estClient ? caTotalProjet : caAnnee;
+  const heuresAffiche = estClient ? heuresTotal : heuresAnnee;
+  const caParHeure = heuresAffiche > 0 && caAffiche > 0 ? caAffiche / heuresAffiche : null;
 
   const totalPaye = projet?.montant_paye ?? 0;
   const totalSigne = projet?.montant_signe ?? 0;
@@ -221,7 +231,7 @@ export default function ProjetDetailPage() {
   const pageActions = [
     { label: "Ajouter des heures", icon: Clock, onSelect: () => setPanel("heures") },
     { label: "Nouveau devis", icon: FileText, onSelect: () => setDevisDialogOpen(true) },
-    { label: "Modifier le projet", icon: Plus, onSelect: () => setEditDialogOpen(true) },
+    { label: "Modifier le projet", icon: Pencil, onSelect: () => setEditDialogOpen(true) },
   ];
 
   return (
@@ -238,7 +248,7 @@ export default function ProjetDetailPage() {
         </div>
 
         <KpiGrid>
-          <KpiCard label={`CA ${year}`} value={<Amount value={caAnnee} />} footer={<span>Payé et facturé sur l&apos;année</span>} />
+          <KpiCard label={estClient ? "CA total" : `CA ${year}`} value={<Amount value={caAffiche} />} footer={<span>{estClient ? "Payé et facturé, toutes années" : "Payé et facturé sur l'année"}</span>} />
           <KpiCard label="Reste à facturer" value={<Amount value={resteAFacturer} />} footer={<span>Payé : <Amount value={totalPaye} /></span>} />
           <KpiCard label={`Heures ${year}`} value={formatHeures(heuresAnnee)} footer={<span>{sessionsAnnee.length} session{sessionsAnnee.length > 1 ? "s" : ""}</span>} />
           <KpiCard label="CA par heure" value={caParHeure !== null ? <Amount value={caParHeure} /> : "—"} footer={<span>{caParHeure !== null ? "Sur les heures de l'année" : "Pas encore de CA sur l'année"}</span>} />
@@ -339,69 +349,16 @@ export default function ProjetDetailPage() {
               <CardTitle className="font-heading text-xl font-medium">Devis et facturation</CardTitle>
               <CardDescription>{devisList.length === 0 ? "Aucun devis" : `${devisList.length} devis · barre d'heures par devis`}</CardDescription>
             </CardHeader>
-            <CardContent className="flex flex-col gap-3">
-              {devisList.length === 0 && <p className="text-sm text-muted-foreground">Ce projet n&apos;a pas encore de devis.</p>}
-              {devisList.map((d) => {
-                const devisTransactions = transactions.filter((t) => t.devis_id === d.id);
-                const totalPayeDevis = devisTransactions.filter((t) => t.statut === "paye").reduce((s, t) => s + t.montant, 0);
-                const capacite = devisCapacityHeures(d);
-                const attribuees = heuresAttribueesParDevis[d.id] ?? 0;
-                const pct = capacite > 0 ? (attribuees / capacite) * 100 : 0;
-                const tone = progressTone(pct);
-                const closed = d.statut_heures === "cloture";
-                const open = openDevisId === d.id;
-                return (
-                  <div key={d.id} className="rounded-xl border border-border">
-                    <button type="button" aria-expanded={open} onClick={() => setOpenDevisId(open ? null : d.id)} className="flex w-full flex-col gap-2 rounded-xl p-4 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
-                      <div className="flex items-center justify-between gap-3">
-                        <span className="min-w-0 truncate font-medium">{d.libelle}</span>
-                        <span className="flex shrink-0 items-center gap-2 text-sm">
-                          <span className="tabular-nums"><Amount value={d.montant_total} /></span>
-                          <ChevronDown className={cn("size-4 text-muted-foreground transition-transform", open && "rotate-180")} />
-                        </span>
-                      </div>
-                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-                        <span>{d.statut === "signe" ? "Signé" : d.statut === "refuse" ? "Refusé" : "En cours"}</span>
-                        <span>{closed ? "Clôturé" : "Heures en cours"}</span>
-                        <span className={cn("tabular-nums", tone.text)}>{formatHeures(attribuees)} / {formatHeures(capacite)}</span>
-                        <span>Payé : <Amount value={totalPayeDevis} /></span>
-                      </div>
-                      <div className="h-2 overflow-hidden rounded-full bg-secondary"><div className={cn("h-full rounded-full", tone.bar)} style={{ width: `${Math.min(100, pct)}%` }} /></div>
-                    </button>
-                    {open && (
-                      <div className="flex flex-col gap-3 border-t border-border p-4">
-                        <div className="flex flex-wrap gap-2">
-                          <Button variant="secondary" size="sm" onClick={() => setEditingDevis(d)}><Pencil /> Modifier</Button>
-                          <Button variant="secondary" size="sm" onClick={() => { setPaiementDevisId(d.id); setPaiementDialogOpen(true); }}>Ajouter un paiement</Button>
-                          <Button variant="secondary" size="sm" onClick={() => setPaiementsDevis(d)}>Gérer les paiements</Button>
-                          {closed ? (
-                            <Button variant="secondary" size="sm" onClick={() => handleReouvrirDevis(d.id)}>Rouvrir</Button>
-                          ) : (
-                            <Button variant="secondary" size="sm" onClick={() => setConfirm({ title: "Clôturer ce devis ?", description: "Les heures ne seront plus attribuées à ce devis.", run: () => handleCloturerDevis(d.id) })}>Clôturer</Button>
-                          )}
-                          <Button variant="ghost" size="sm" className="text-destructive hover:text-destructive" onClick={() => setConfirm({ title: "Supprimer ce devis ?", description: "Le devis sera supprimé. Cette action est irréversible.", run: () => handleDeleteDevis(d.id) })}>
-                            <Trash2 /> Supprimer
-                          </Button>
-                        </div>
-                        <p className="text-sm text-muted-foreground">{d.jours_signes ?? 0} jours signés · base {d.base_journee ?? 7} h / jour</p>
-                        {devisTransactions.length > 0 && (
-                          <ul className="flex flex-col gap-2 text-sm">
-                            {devisTransactions.map((t) => (
-                              <li key={t.id} className="flex items-center justify-between gap-3 rounded-lg bg-secondary/50 px-3 py-2">
-                                <span className="text-muted-foreground">{formatDate(t.date_paiement ?? t.date)} · {t.statut === "paye" ? "Payé" : "En attente"}</span>
-                                <span className="flex items-center gap-2">
-                                  <Amount value={t.montant} />
-                                  <Button variant="ghost" size="icon-sm" aria-label="Supprimer le paiement" onClick={() => setConfirm({ title: "Supprimer ce paiement ?", description: "Le paiement sera supprimé définitivement.", run: () => handleDeleteTransaction(t.id) })}><Trash2 /></Button>
-                                </span>
-                              </li>
-                            ))}
-                          </ul>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
+            <CardContent className="flex flex-col gap-4">
+              <PaiementsDevis
+                devisList={devisList}
+                transactions={transactions}
+                heuresParDevis={heuresAttribueesParDevis}
+                capacite={devisCapacityHeures}
+                onChanged={fetchData}
+                onAddPayment={(devisId) => { setPaiementDevisId(devisId); setPaiementDialogOpen(true); }}
+                onEdit={(t, ids) => setEdition({ id: t.id, montant: t.montant, date: t.date, statut: t.statut, devis_id: t.devis_id, libelle: t.libelle, note: t.note, serieIds: ids.length > 0 ? ids : [t.id] })}
+              />
               {unlinkedQontoDevis.length > 0 && (
                 <div className="flex flex-col gap-2 rounded-xl border border-dashed border-border p-4">
                   <p className="text-sm font-medium">Devis Qonto non rattachés</p>
@@ -424,7 +381,26 @@ export default function ProjetDetailPage() {
       <ConfirmDialog open={confirm !== null} onOpenChange={(o) => { if (!o) setConfirm(null); }} title={confirm?.title ?? ""} description={confirm?.description} confirmLabel="Confirmer" destructive onConfirm={() => { confirm?.run(); setConfirm(null); }} />
       <DevisDialog projetId={projet.id} open={devisDialogOpen} onOpenChange={setDevisDialogOpen} onSaved={fetchData} />
       <DevisDialog projetId={projet.id} devis={editingDevis} open={!!editingDevis} onOpenChange={(o) => { if (!o) setEditingDevis(null); }} onSaved={fetchData} />
-      <NouveauPaiementDialog projetId={projet.id} devisId={paiementDevisId} open={paiementDialogOpen} onOpenChange={setPaiementDialogOpen} onCreated={fetchData} />
+      <PaiementPanel
+        key={`ajout-${paiementDevisId ?? "sans-devis"}-${paiementDialogOpen ? "o" : "f"}`}
+        projetId={projet.id}
+        devisId={paiementDevisId}
+        devisOptions={devisList.map((d) => ({ id: d.id, libelle: d.libelle, montant: d.montant_total, statut: d.statut, reste: Math.max(0, d.montant_total - transactions.filter((t) => t.devis_id === d.id).reduce((s, t) => s + t.montant, 0)) }))}
+        open={paiementDialogOpen}
+        onOpenChange={setPaiementDialogOpen}
+        onSaved={fetchData}
+      />
+      {edition && (
+        <PaiementPanel
+          key={edition.id}
+          projetId={projet.id}
+          devisOptions={devisList.map((d) => ({ id: d.id, libelle: d.libelle, montant: d.montant_total, statut: d.statut, reste: Math.max(0, d.montant_total - transactions.filter((t) => t.devis_id === d.id).reduce((s, t) => s + t.montant, 0)) }))}
+          edition={edition}
+          open={edition !== null}
+          onOpenChange={(o) => { if (!o) setEdition(null); }}
+          onSaved={fetchData}
+        />
+      )}
       {paiementsDevis && (
         <GererPaiementsDialog devisId={paiementsDevis.id} devisLibelle={paiementsDevis.libelle} projetId={projet.id} open={!!paiementsDevis} onOpenChange={(o) => { if (!o) setPaiementsDevis(null); }} onChanged={fetchData} />
       )}

@@ -7,6 +7,7 @@ Rappel : changements additifs, rétrocompatibles, idempotents. La base est parta
 | Lot | Fichier | Statut |
 |---|---|---|
 | 9 | `supabase/20261127-regime-impot-par-annee.sql` | ⏸️ reporté par Léo (non exécuté, à reprendre plus tard) |
+| fiche projet | `supabase/20261202-statut-previsionnel.sql` | ⏳ à exécuter (statut `previsionnel` dans la contrainte) |
 
 ## Changement prévu : régime d'impôt par année (lot 9)
 
@@ -57,3 +58,13 @@ Pourquoi : la maquette projets.html affiche le contact et la source du contact ;
 Fichier : `supabase/20261127-projets-contact-source.sql`
 Retour arrière : `alter table projets drop column if exists contact, drop column if exists source;`
 Code qui en dépend : affichage et édition du contact / de la source dans la fiche projet (non branché tant que non confirmé).
+
+## Entrée — paiements prévisionnels (fiche projet)
+
+Pourquoi : la contrainte `transactions_ca_statut_check` n'accepte que `paye`, `signe`, `en_attente`. Le statut `previsionnel` (paiements sans devis ou sur devis non signé, et échéances récurrentes) serait refusé à l'insertion.
+⚠️ À exécuter manuellement dans Supabase SQL Editor
+Fichier : `supabase/20261202-statut-previsionnel.sql`
+Retour arrière : voir le commentaire en tête du fichier.
+Code qui en dépend : `paiement-panel.tsx` (statut forcé à « Prévisionnel » sans devis ou devis non signé), `paiements-devis.tsx`.
+
+À confirmer : si le statut `previsionnel` a déjà été ajouté à la base à la main, ce SQL n'est pas nécessaire (il est idempotent).
