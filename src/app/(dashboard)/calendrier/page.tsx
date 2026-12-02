@@ -430,10 +430,16 @@ export default function CalendrierPage() {
                             ].join(" ")}
                           >
                             <InfoBulle contenu={<DetailJour date={date} entrees={entrees} evenements={evtsG} nomProjet={nomProjet} />}>
-                              <span className="flex items-center text-xs tabular-nums">
-                                <span className={estAujourdhui ? "rounded-full bg-primary px-1.5 text-primary-foreground" : "text-muted-foreground"}>
+                              <span className="flex min-w-0 items-center gap-1 text-xs tabular-nums">
+                                <span className={estAujourdhui ? "shrink-0 rounded-full bg-primary px-1.5 text-primary-foreground" : "shrink-0 text-muted-foreground"}>
                                   {Number(date.slice(8, 10))}
                                 </span>
+                                {evtsG.length === 1 && (
+                                  <span className="min-w-0 truncate text-[10px] text-muted-foreground">{evtsG[0].titre}</span>
+                                )}
+                                {evtsG.length > 1 && (
+                                  <span className="shrink-0 text-[10px] text-muted-foreground">{evtsG.length} évén.</span>
+                                )}
                               </span>
                             </InfoBulle>
                             {conge && (
@@ -454,44 +460,9 @@ export default function CalendrierPage() {
                                 nomProjet={nomProjet}
                                 indexProjet={indexProjet}
                                 weekend={weekend}
+                                onEditer={(e) => ouvrirJour({ entree: e })}
                               />
                             )}
-                            {!conge && vue === "semaine" && entrees.length === 0 && !weekend && (
-                              <div className="flex-1 rounded-md border border-dashed border-border/60" />
-                            )}
-                            {!conge && vue === "semaine" && entrees.map((e) => (
-                              <InfoBulle
-                                key={e.id}
-                                contenu={
-                                  <DetailJour
-                                    date={date}
-                                    entrees={entrees}
-                                    evenements={evtsG}
-                                    nomProjet={nomProjet}
-                                    moitie={e.creneau === "jour" ? undefined : e.creneau === "matin" ? "AM" : "PM"}
-                                  />
-                                }
-                              >
-                                <CreneauBande
-                                  creneau={e.creneau}
-                                  lieu={e.lieu}
-                                  projet={nomProjet(e.projet_id)}
-                                  couleur={couleurProjet(indexProjet.get(e.projet_id) ?? 0)}
-                                  note={e.note}
-                                  compact={false}
-                                  onClick={(ev) => { ev.stopPropagation(); ouvrirJour({ entree: e }); }}
-                                />
-                              </InfoBulle>
-                            ))}
-                            {evtsG.length > 0 && (vue === "mois" ? (
-                              <span className="truncate text-[10px] text-muted-foreground">{evtsG.length} évén. Google</span>
-                            ) : (
-                              evtsG.slice(0, 4).map((e) => (
-                                <span key={e.id} className="truncate text-[11px] text-muted-foreground">
-                                  {e.heure ? `${e.heure} ` : ""}{e.titre}
-                                </span>
-                              ))
-                            ))}
                           </div>
                         );
                       })}

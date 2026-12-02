@@ -211,9 +211,11 @@ export function CongeBande({
   );
 }
 
+
 /**
- * Deux petits blocs AM (haut) et PM (bas) sous le numéro du jour : colorés par projet si réservés, discrets sinon.
- * Survol : détail de la moitié (réservations et événements Google). Ne réserve ni ne modifie rien.
+ * Plages de la journée, en vue mois et semaine : le nom du projet est écrit sur la plage.
+ * Une journée entière, ou un matin et un après-midi du même projet, forment un seul bloc.
+ * Survol : détail (réservations et événements Google). Clic : modifier la réservation.
  */
 export function DemiJournees({
   date,
@@ -222,6 +224,7 @@ export function DemiJournees({
   nomProjet,
   indexProjet,
   weekend,
+  onEditer,
 }: {
   date: string;
   entrees: JourCalendrier[];
@@ -229,27 +232,42 @@ export function DemiJournees({
   nomProjet: (id: string) => string;
   indexProjet: Map<string, number>;
   weekend: boolean;
+  onEditer: (entree: JourCalendrier) => void;
 }) {
-  if (weekend && entrees.length === 0 && evenements.length === 0) return null;
+  if (entrees.length === 0) return null;
+  void weekend;
   const jourComplet = entrees.find((e) => e.creneau === "jour");
-  const matin = jourComplet ?? entrees.find((e) => e.creneau === "matin");
-  const apres = jourComplet ?? entrees.find((e) => e.creneau === "apres_midi");
-  const bloc = (entree: JourCalendrier | undefined, moitie: "AM" | "PM") => (
+  const matin = entrees.find((e) => e.creneau === "matin");
+  const apres = entrees.find((e) => e.creneau === "apres_midi");
+
+  const bloc = (entree: JourCalendrier, moitie: "AM" | "PM" | undefined, hauteur: string) => (
     <InfoBulle
-      key={moitie}
-      className="flex-1"
+      key={entree.id + (moitie ?? "")}
+      className={hauteur}
       contenu={<DetailJour date={date} entrees={entrees} evenements={evenements} nomProjet={nomProjet} moitie={moitie} />}
     >
-      <span
-        className={cn("min-h-2 w-full flex-1 rounded-sm", entree ? teinteProjet(indexProjet.get(entree.projet_id) ?? 0) : "bg-secondary/50")}
-        aria-label={`${moitie === "AM" ? "Matin" : "Après-midi"} ${entree ? "réservé" : "libre"}`}
-      />
+      <button
+        type="button"
+        onClick={(ev) => { ev.stopPropagation(); onEditer(entree); }}
+        className={cn(
+          "flex min-h-5 w-full flex-1 items-center rounded-sm border-l-2 px-1.5 text-left text-[11px] hover:brightness-110",
+          couleurProjet(indexProjet.get(entree.projet_id) ?? 0)
+        )}
+        aria-label={`${nomProjet(entree.projet_id)}, ${libelleCreneauLong(entree.creneau)}`}
+      >
+        <span className="truncate font-medium">{nomProjet(entree.projet_id)}</span>
+      </button>
     </InfoBulle>
   );
+
+  if (jourComplet) return <div className="flex min-h-6 flex-1 flex-col">{bloc(jourComplet, undefined, "flex-1")}</div>;
+  if (matin && apres && matin.projet_id === apres.projet_id) {
+    return <div className="flex min-h-6 flex-1 flex-col">{bloc(matin, undefined, "flex-1")}</div>;
+  }
   return (
     <div className="flex min-h-6 flex-1 flex-col gap-0.5">
-      {bloc(matin, "AM")}
-      {bloc(apres, "PM")}
+      {matin && bloc(matin, "AM", "flex-1")}
+      {apres && bloc(apres, "PM", "flex-1")}
     </div>
   );
 }
