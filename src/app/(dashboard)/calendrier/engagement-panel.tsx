@@ -218,7 +218,7 @@ export function EngagementPanel({ open, onOpenChange, projets, engagements, entr
             </div>
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="eng-fin">Au (mois) *</Label>
-              <MoisPicker id="eng-fin" value={fin} onChange={setFin} invalid={!!debut && !!fin && fin < debut} />
+              <MoisPicker id="eng-fin" value={fin} onChange={setFin} min={debut || undefined} invalid={!!debut && !!fin && fin < debut} />
             </div>
           </div>
 
