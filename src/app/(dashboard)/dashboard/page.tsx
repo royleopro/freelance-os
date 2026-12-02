@@ -4,6 +4,7 @@ import { useEffect, useState, useCallback, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import type { Projet, Devis, TransactionCA, SessionHeureAvecProjet, Parametre, Objectif, Provision } from "@/lib/types";
+import { SemaineCalendrierCard } from "./semaine-calendrier-card";
 import { formatEuro, formatHeures } from "@/lib/format";
 import { Amount } from "@/components/amount";
 import { Button } from "@/components/ui/button";
@@ -824,6 +825,8 @@ export default function DashboardPage() {
           </Card>
         </div>
       </div>
+
+      <SemaineCalendrierCard />
 
       <SidePanel open={panel === "heures"} onOpenChange={(o) => setPanel(o ? "heures" : null)} title="Ajouter des heures" description="Une session de travail sur un projet.">
         <AddHeuresForm projets={projetOptions} onSaved={() => { setPanel(null); fetchData(); }} />

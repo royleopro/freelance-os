@@ -13,6 +13,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ErrorState } from "@/components/states";
 import QontoPage from "./qonto/page";
+import { GoogleAgendaCard } from "@/components/google-agenda-card";
 import ImportPage from "./import/page";
 import { PageHeader } from "@/components/layout/page-header";
 import { toast } from "sonner";
@@ -147,6 +148,7 @@ export default function ParametresPage() {
         <TabsList>
           <TabsTrigger value="fiscalite">Fiscalité</TabsTrigger>
           <TabsTrigger value="qonto">Qonto</TabsTrigger>
+          <TabsTrigger value="integrations">Intégrations</TabsTrigger>
           <TabsTrigger value="donnees">Données</TabsTrigger>
         </TabsList>
 
@@ -197,6 +199,10 @@ export default function ParametresPage() {
 
         <TabsContent value="qonto" className="mt-4 flex flex-col gap-4">
           <QontoPage embedded />
+        </TabsContent>
+
+        <TabsContent value="integrations" className="mt-4 flex flex-col gap-4">
+          <GoogleAgendaCard />
         </TabsContent>
 
         <TabsContent value="donnees" className="mt-4 flex flex-col gap-4">

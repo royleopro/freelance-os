@@ -18,7 +18,7 @@ Légende SQL : 🗄️ = changement possible, à signaler (voir protocole dans l
 ## Lot 1 — Fondations et composants partagés
 **Branche** : `refonte/lot-1-fondations` · **Maquettes** : toutes (surtout `dashboard`, `etats`)
 - **Tokens** (`globals.css`) — règle « tokens uniquement » du README, avec contrôle grep avant chaque PR : nouveau vert de marque comme `primary` (remplace l'ancien `#0ACF83`), fonds, rayons, ombres. Dark par défaut. Polices : Satoshi pour les titres, Work Sans pour le texte.
-- **Layout** : sidebar en verre (flou + halo lumineux derrière), liste plate sans titres de section : Dashboard, Projets, Devis, Statistiques, Heures, Trésorerie, Objectifs ; en bas Paramètres (icône engrenage) puis bloc profil (avatar initiales, nom, déconnexion). Bouton menu dans le header sur desktop ; sur mobile, menu plein écran ouvert par « Plus » (pas de bouton menu dans le header).
+- **Layout** : sidebar en verre (flou + halo lumineux derrière), liste plate sans titres de section : Dashboard, Projets, Devis, Statistiques, Heures, Calendrier, Trésorerie, Objectifs ; en bas Paramètres (icône engrenage) puis bloc profil (avatar initiales, nom, déconnexion). Bouton menu dans le header sur desktop ; sur mobile, menu plein écran ouvert par « Plus » (pas de bouton menu dans le header).
 - **Structure mobile** (voir « Mobile » du README) : barre de navigation du bas, header 1 ligne + feuille Filtres, bouton + flottant (actions rapides), panneaux en feuilles du bas, tableaux en cartes. Mutualisée dans le layout et les composants (`SidePanel` devient une feuille du bas sous 860 px).
 - **Header collant** : titre à gauche ; filtres globaux (année…) et bouton « masquer les montants » à droite ; actions de la page en dessous.
 - **Composants** : `SidePanel` (Sheet), `DetailDialog`, `ConfirmDialog` (AlertDialog), `DatePicker` personnalisé (calendrier en français, lundi en premier, bornes min/max), `DurationInput` (heures + minutes, raccourcis 0h30 · 1h · 2h · 4h · 7h), `Amount` (masquage par flou), `Tabs` et `Segmented` avec état sélectionné bien visible, `Select` avec chevron correct, cartes KPI responsive (4 → 2×2 → 1), toasts, `Skeleton`, `EmptyState`, `ErrorState`.
@@ -30,7 +30,7 @@ Légende SQL : 🗄️ = changement possible, à signaler (voir protocole dans l
 **Branche** : `refonte/lot-2-dashboard` · **Maquette** : `dashboard.html`
 - Sélecteur d'année global qui pilote toute la page. Cartes : CA (barre par statut, objectif), Salaire mensuel net (dialog de détail avec onglets 6 mois / année / depuis le début ; pour une année passée : moyenne de l'année, sans onglets), Solde Qonto (année en cours seulement), Heures de travail (2026 : Jour / Semaine / Mois avec détail par étiquette au survol et drill-down ; années passées : barres par mois).
 - Actions rapides, chacune ouvre un panneau : **Ajouter des heures**, **Créer un devis**, **Exporter un rapport** (réutilisé au lot 8), **Simuler mon URSSAF** (dialog, remplace la page Simulateur).
-- Retirer les blocs Tâches et Agenda.
+- Retirer les blocs Tâches et Agenda (l'ancien). La carte **« Cette semaine »** (aperçu de la semaine du calendrier) est ajoutée au **lot 10**, pas ici.
 - Les formulaires « Ajouter des heures » et « Créer un devis » sont des composants partagés, réutilisés dans Heures, Projets et Devis.
 **SQL** : 🗄️ aucun attendu.
 
@@ -79,10 +79,18 @@ Légende SQL : 🗄️ = changement possible, à signaler (voir protocole dans l
 - Brancher le régime par année dans : Dashboard (salaire net), Trésorerie, simulateur URSSAF.
 **SQL** : 🗄️ **oui probable** — voir `SQL-A-FAIRE.md` (clé `regime_impot_<année>` dans `parametres`, sans changement de structure si on garde la table clé/valeur).
 
-## Lot 10 — Connexion, états, nettoyage final
-**Branche** : `refonte/lot-10-finitions` · **Maquettes** : `connexion.html`, `etats.html`
+## Lot 10 — Calendrier + aperçu de la semaine du Dashboard
+**Branche** : `refonte/lot-10-calendrier` · **Maquettes** : `calendrier.html`, `dashboard.html` (carte « Cette semaine ») · **Spec complète** : `CALENDRIER.md` · **Prompt** : `PROMPT-CALENDRIER.md`
+- **Phase A (ce lot)** : tables et logique (`src/lib/calendrier.ts` testé), page `/calendrier` (vues Semaine / Mois / Trimestre, 3 cartes Jours consacrés / Congés / Jours libres, filtre client, dialog du jour, panneaux Ajouter un jour / Congés / Partager), page client publique `/dispo/[token]` (lecture seule), carte « Cette semaine » du Dashboard, entrée « Calendrier » dans la navigation.
+- **Phase B (lot 10b, après validation)** : Google Agenda (lecture informative, événements « occupé » selon les règles de blocage).
+- **Phase C (à discuter)** : cal.com. Points techniques non vérifiés, voir `PROMPT-CALENDRIER.md`.
+- Règles clés : week-ends posables mais hors « Jours libres » ; pas de jours fériés ; pas de demandes de jours par les clients ; présentiel = toujours bloquant dans Google, distance = au choix (interrupteur, défaut off) ; les événements Google affichés ne bloquent jamais rien.
+**SQL** : 🗄️ **oui** — voir `SQL-A-FAIRE.md` (nouvelles tables, additif, aucun changement des tables existantes).
+
+## Lot 11 — Connexion, états, nettoyage final
+**Branche** : `refonte/lot-11-finitions` · **Maquettes** : `connexion.html`, `etats.html`
 - Page de connexion (Supabase email + mot de passe), états de chargement / vide / erreur / 404 appliqués partout, remplacement des `loading.tsx`.
-- Nettoyage : **ne rien supprimer**. Tâches, Calendrier, Simulateur, Rapport et Notion sortent de la navigation et ne sont plus liés nulle part, mais leur code reste en place (pages, API, composants, hooks, tables). Le simple retrait des liens suffit ; une suppression éventuelle se décide plus tard, hors refonte.
+- Nettoyage : **ne rien supprimer**. Tâches, Simulateur, Rapport et Notion sortent de la navigation et ne sont plus liés nulle part, mais leur code reste en place (pages, API, composants, hooks, tables). Le simple retrait des liens suffit ; une suppression éventuelle se décide plus tard, hors refonte.
 - Revue d'accessibilité (focus, contraste, clavier), mobile 390 px sur toutes les pages (chaque lot doit déjà l'avoir validé). Corriger notamment le débordement horizontal connu sur Heures et Projets.
 **SQL** : aucun. Aucune table ni colonne n'est supprimée.
 

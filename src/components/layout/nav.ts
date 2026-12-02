@@ -1,4 +1,5 @@
 import {
+  CalendarDays,
   Clock,
   FileText,
   FolderKanban,
@@ -27,6 +28,7 @@ export const NAV_ITEMS: NavItem[] = [
   { label: "Devis", href: "/devis", icon: FileText },
   { label: "Statistiques", href: "/statistiques", icon: ChartColumn },
   { label: "Heures", href: "/heures", icon: Clock },
+  { label: "Calendrier", href: "/calendrier", icon: CalendarDays },
   { label: "Trésorerie", href: "/tresorerie", icon: Wallet },
   { label: "Objectifs", href: "/objectifs", icon: Target },
 ];

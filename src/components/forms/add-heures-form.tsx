@@ -153,7 +153,7 @@ export function AddHeuresForm({
         Facturable
       </label>
 
-      <div className="flex items-center justify-between gap-2 pt-2">
+      <div className="sticky bottom-0 -mx-6 -mb-6 mt-2 flex items-center justify-between gap-2 border-t border-border bg-card px-6 py-4 max-desk:-mx-4 max-desk:-mb-6 max-desk:px-4">
         {session && onDelete ? (
           <Button type="button" variant="ghost" className="text-destructive hover:text-destructive" onClick={onDelete}>
             Supprimer

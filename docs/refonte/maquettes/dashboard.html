@@ -1,3 +1,4 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 
 <title>Freelance OS Dashboard V2</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -296,6 +297,12 @@ svg text { fill: var(--muted-foreground); font-family: var(--font-sans); font-si
 .fld:focus-visible, .btn-p:focus-visible, .btn-d:focus-visible, .eyebtn:focus-visible, .x:focus-visible, .btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 textarea.fld { min-height: 130px; resize: vertical; }
 .panel .dfoot { margin-top: auto; padding-top: 16px; }
+.hsubrow { display: flex; align-items: center; gap: 6px; margin-top: 2px; }
+.hnavb { display: inline-grid; place-items: center; width: 32px; height: 32px; padding: 0; color: var(--foreground); background: var(--secondary); border: 0; border-radius: var(--radius-lg); cursor: pointer; }
+.hnavb:hover:not(:disabled) { background: var(--secondary-hover); color: var(--foreground); }
+.hnavb:disabled { opacity: .35; cursor: default; }
+.hnavb:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.hnavb[hidden] { display: none; }
 .crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 14px; color: var(--muted-foreground); }
 .crumbs[hidden] { display: none; }
 .crumbs button { font: inherit; color: var(--foreground); background: var(--secondary); border: 0; border-radius: var(--radius-md); padding: 4px 10px; cursor: pointer; }
@@ -439,6 +446,7 @@ select:not([multiple]):focus-visible { outline: 2px solid var(--primary); outlin
 .tabs button[aria-pressed="true"] { background: var(--background); color: var(--foreground); box-shadow: var(--shadow-sm); outline: 1px solid var(--border); outline-offset: -1px; }
 .seg button[aria-pressed="true"] { background: var(--secondary); color: var(--foreground); box-shadow: var(--shadow-sm); outline: 1px solid var(--border); outline-offset: -1px; }
 .tabs button:focus-visible, .seg button:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+[hidden] { display: none !important; }
 /* ===== MOBILE (≤860px) : barre du bas, header 1 ligne, bouton +, feuilles du bas, tables en cartes ===== */
 #bnav, #fab, .msh, #mfBtn { display: none; }
 @media (max-width: 860px) {
@@ -498,6 +506,43 @@ select:not([multiple]):focus-visible { outline: 2px solid var(--primary); outlin
 }
 @media (min-width: 861px) { #bnav, #fab, .msh, #mfBtn { display: none !important; } }
 @media (prefers-reduced-motion: reduce) { .msp, .ov.side .panel { animation: none; } }
+.s12 { grid-column: span 12; }
+.wknav { display:flex; align-items:center; gap:4px; }
+.wknav .hnavb { width:36px; height:36px; display:grid; place-items:center; background:var(--secondary); border:0; border-radius:var(--radius-lg); color:var(--foreground); cursor:pointer; }
+.wktoday { font:inherit; font-size:14px; height:36px; padding:0 12px; background:var(--secondary); color:var(--foreground); border:0; border-radius:var(--radius-lg); cursor:pointer; }
+.wknav button:hover, .wklink:hover { background:var(--secondary-hover); }
+.wklink { text-decoration:none; color:var(--foreground); display:inline-flex; align-items:center; height:36px; padding:0 12px; border-radius:var(--radius-lg); }
+.wkgrid { display:grid; grid-template-columns:repeat(var(--n,5),minmax(0,1fr)); gap:10px; }
+.wkd { display:flex; flex-direction:column; gap:6px; min-width:0; }
+.wkh { display:flex; align-items:center; min-height:26px; gap:6px; font-size:14px; color:var(--muted-foreground); padding:0 2px; }
+.wkh b { font-weight:500; font-size:16px; color:var(--foreground); }
+.wkd.today .wkh b { background:var(--primary); color:var(--primary-foreground,#0a0a0a); border-radius:var(--radius-full); min-width:26px; height:26px; display:inline-grid; place-items:center; padding:0 6px; }
+.wkd.today .wkh { color:var(--foreground); }
+.wkcol { display:flex; flex-direction:column; gap:6px; min-height:128px; }
+.wks { flex:1; min-height:60px; border-radius:var(--radius-lg); padding:8px 10px; display:flex; flex-direction:column; justify-content:center; gap:2px; min-width:0; background:color-mix(in srgb,var(--c) 18%,var(--card)); box-shadow:inset 3px 0 0 var(--c); }
+.wks b { font-weight:500; font-size:14px; display:flex; align-items:center; gap:6px; min-width:0; }
+.wks b span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.wks small { font-size:12px; color:var(--muted-foreground); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.wks .bi { width:14px; height:14px; flex:none; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+.wks.free { background:none; border:1px dashed var(--border); box-shadow:none; color:var(--muted-foreground); font-size:13px; align-items:flex-start; }
+.wks.lv { background:repeating-linear-gradient(135deg,var(--secondary) 0 6px,transparent 6px 12px); box-shadow:none; color:var(--muted-foreground); font-size:13px; }
+.wks.full { flex:2; }
+.wkev { display:flex; flex-direction:column; gap:4px; }
+.wkev span { font-size:12px; color:var(--muted-foreground); background:var(--secondary); border-radius:var(--radius-md); padding:3px 8px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.wkev span i { font-style:normal; font-variant-numeric:tabular-nums; margin-right:6px; opacity:.8; }
+.wkfoot { display:flex; flex-wrap:wrap; gap:6px 20px; font-size:14px; color:var(--muted-foreground); border-top:1px solid var(--border); padding-top:12px; }
+.wkfoot b { color:var(--foreground); font-weight:500; }
+.wkfoot i { display:inline-block; width:10px; height:10px; border-radius:var(--radius-sm); margin-right:6px; background:var(--c); }
+@media (max-width:860px){
+  .s12 { grid-column: span 12; }
+  .wkgrid { grid-template-columns:minmax(0,1fr); gap:14px; }
+  .wkcol { flex-direction:row; min-height:0; }
+  .wkcol .wks { flex:1; min-height:56px; }
+  .wkd .wkh { padding-bottom:2px; }
+  #wkCard .hdr-actions { flex-wrap:wrap; width:100%; }
+  .wklink { flex:1 1 100%; justify-content:center; min-width:0; white-space:nowrap; }
+  .wknav { flex:1 1 100%; } .wknav .wktoday { flex:1; }
+}
 </style>
 
 <div class="app">
@@ -506,7 +551,7 @@ select:not([multiple]):focus-visible { outline: 2px solid var(--primary); outlin
     <div class="stickyhead" id="sh"><div class="head">
       <div class="ttlwrap"><h1>Dashboard</h1></div>
       <div class="right">
-        <select class="select" id="yearSel" aria-label="Année"><option>2026</option><option>2025</option><option>2024</option></select>
+        <select class="select" id="yearSel" aria-label="Année"><option>2027</option><option selected>2026</option><option>2025</option><option>2024</option></select>
         <button class="iconbtn" id="eye" aria-label="Masquer les montants" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
       </div>
     </div>
@@ -516,7 +561,7 @@ select:not([multiple]):focus-visible { outline: 2px solid var(--primary); outlin
     <div class="layout">
       <section class="card s7">
         <div class="ch">
-          <div><h2 class="ct">Heures de travail</h2><div class="cs" id="hSub">Semaine</div></div>
+          <div><h2 class="ct">Heures de travail</h2><div class="hsubrow"><button type="button" class="hnavb" id="hPrev" aria-label="Période précédente"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button><div class="cs" id="hSub" aria-live="polite">Semaine</div><button type="button" class="hnavb" id="hNext" aria-label="Période suivante"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></div></div>
           <div class="seg" id="hSeg" role="group" aria-label="Vue"><button aria-pressed="false" data-p="jour">Jour</button><button aria-pressed="true" data-p="semaine">Semaine</button><button aria-pressed="false" data-p="mois">Mois</button></div>
           
         </div>
@@ -549,6 +594,22 @@ select:not([multiple]):focus-visible { outline: 2px solid var(--primary); outlin
           <div class="kfoot"><div><span class="kl" id="salL1">Avec prévisionnel</span><span class="kv priv" id="salV1">1 316€</span></div><div><span class="kl">Objectif</span><span class="kv" id="salV2">2 787€</span></div></div>
         </section>
       </div>
+
+<section class="card s12 wkc" id="wkCard" aria-labelledby="wkT">
+  <div class="ch">
+    <div><h2 class="ct" id="wkT">Cette semaine</h2><div class="cs" id="wkSub"></div></div>
+    <div class="hdr-actions">
+      <div class="wknav" role="group" aria-label="Semaine">
+        <button type="button" class="hnavb" id="wkPrev" aria-label="Semaine précédente"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button>
+        <button type="button" class="wktoday" id="wkNow">Aujourd'hui</button>
+        <button type="button" class="hnavb" id="wkNext" aria-label="Semaine suivante"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button>
+      </div>
+      <a class="btn wklink" id="wkOpen" href="https://claude.ai/artifact/36yLrTfuZJJKGytnzJBk5Y" target="_blank" rel="noopener">Ouvrir le calendrier</a>
+    </div>
+  </div>
+  <div class="wkgrid" id="wkGrid"></div>
+  <div class="wkfoot" id="wkFoot"></div>
+</section>
 
     </div>
   </main>
@@ -613,7 +674,7 @@ const IC={
  Youtube:'<rect x="2" y="6" width="14" height="12" rx="2"/><path d="m16 10 6-3v10l-6-3"/>',
  "Paramètres":'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>'
 };
-const MENU=[[null,["Dashboard"]],["Activité",["Projets","Devis","Statistiques","Heures"]],["Finances",["Trésorerie","Objectifs"]]];
+const MENU=[[null,["Dashboard"]],["Activité",["Projets","Devis","Statistiques","Heures","Calendrier"]],["Finances",["Trésorerie","Objectifs"]]];
 document.getElementById("nav").innerHTML=MENU.map(([g,items])=>(g?`<div class="grp">${g}</div>`:"")+items.map(i=>`<a href="#" onclick="return false" class="${i==="Dashboard"?"on":""}"><svg class="ic" viewBox="0 0 24 24">${IC[i]}</svg>${i}</a>`).join("")).join("")
  +`<div style="flex:1"></div><a href="#" onclick="return false" style="margin-top:24px"><svg class="ic" viewBox="0 0 24 24">${IC["Paramètres"]}</svg>Paramètres</a>`;
 
@@ -666,7 +727,8 @@ function donut(root,vals,seed,title){
 const HY={
  2026:[[38,20,10,12],[42,24,12,10],[40,30,6,14],[36,34,0,12],[44,22,14,8],[40,26,10,10],[28,12,6,18],[10,6,2,20],[46,28,16,12],[52,32,14,16],[48,30,12,14],null],
  2024:[[34,0,0,16],[30,0,0,18],[38,0,0,12],[42,0,0,14],[36,0,0,20],[40,0,0,10],[28,0,0,16],[12,0,0,14],[44,0,0,12],[48,0,0,10],[46,0,0,14],[26,0,0,12]],
- 2025:[[30,0,0,20],[26,0,0,24],[40,0,0,18],[44,0,0,22],[38,0,0,16],[50,0,0,14],[36,0,0,20],[18,0,0,12],[52,10,0,16],[60,22,0,14],[58,36,0,12],[30,40,0,10]]
+ 2025:[[30,0,0,20],[26,0,0,24],[40,0,0,18],[44,0,0,22],[38,0,0,16],[50,0,0,14],[36,0,0,20],[18,0,0,12],[52,10,0,16],[60,22,0,14],[58,36,0,12],[30,40,0,10]],
+ 2027:Array(12).fill(null)
 };
 const MN=["Janv","Févr","Mars","Avr","Mai","Juin","Juil","Août","Sept","Oct","Nov","Déc"];
 let hMode="semaine";
@@ -713,7 +775,15 @@ const LBL={jour:"Jour",semaine:"Semaine",mois:"Mois"};
 function modePath(mode){const wk=getWeeks("2026",10),cw=wk.findIndex(w=>w.days.some(x=>x.d===26)),cd=wk[cw].days.findIndex(x=>x.d===26);return mode==="mois"?[10]:mode==="semaine"?[10,cw]:[10,cw,cd];}
 // Une seule logique de lecture : année → mois (barres par semaine) → semaine (barres par jour) → jour (donut, identique à la vue Jour).
 // Année en cours : Jour / Semaine / Mois sont des points d'entrée sur ce même parcours.
-function renderHeures(p){
+function renderHeures(p){_rh(p);hNavUpd();}
+function hList(){const y=$("yearSel").value,live=y==="2026",k=hPath.length,out=[];
+  for(let m=0;m<12;m++){if(live&&m>10)break;if(k===1){out.push([m]);continue;}const wk=getWeeks(y,m);wk.forEach((w,i)=>{if(live&&m===10&&w.days[0].d>26)return;if(k===2)out.push([m,i]);else w.days.forEach((x,j)=>{if(live&&m===10&&x.d>26)return;out.push([m,i,j]);});});}
+  return out;}
+function hNavIdx(l){return l.findIndex(q=>q.length===hPath.length&&q.every((v,i)=>v===hPath[i]));}
+function hNavUpd(){const ok=hPath.length>0&&!(+$("yearSel").value>2026),pv=$("hPrev"),nx=$("hNext");pv.hidden=nx.hidden=!ok;if(!ok)return;const l=hList(),i=hNavIdx(l);pv.disabled=i<=0;nx.disabled=i<0||i>=l.length-1;}
+function hNavGo(d){const l=hList(),i=hNavIdx(l);if(i<0||!l[i+d])return;hPath=l[i+d];renderHeures();}
+document.getElementById("hPrev").onclick=()=>hNavGo(-1);document.getElementById("hNext").onclick=()=>hNavGo(1);
+function _rh(p){
   if(typeof p==="string"){hMode=p;hPath=modePath(p);}
   const y=$("yearSel").value,live=y==="2026",root=$("hChart");
   if(live&&hPath.length===0)hPath=modePath(hMode);
@@ -733,6 +803,7 @@ function renderHeures(p){
   }
   setCrumbs(crumbs.map((c,i)=>({label:c.label,fn:i<crumbs.length-1?go(c.path):null})));
   const isNow=wk=>live&&wk.days.some(x=>x.d===26);
+  if(m==null&&+y>2026){root.innerHTML='<p class="empty">Pas encore d\'heures saisies : l\'année '+y+' n\'a pas commencé.</p>';$("hTotal").hidden=true;$("hLegend").hidden=true;set("Année "+y,0,"");return;}
   if(m==null){ // année passée : 12 mois
     const items=HY[y].map((r,i)=>({label:MN[i],title:cap(LONGM[i])+" "+y,vals:r||[0,0,0,0],go:r?go([i]):null})),totals=items.map(i=>sum(i.vals)),done=totals.filter(t=>t>0),nn=nice(Math.max(...totals));
     drawBars(root,items,{max:nn.max,step:nn.step,avg:done.length?sum(done)/done.length:0,aria:"Heures par mois en "+y});
@@ -749,7 +820,7 @@ function renderHeures(p){
   const tot=sum(dx.vals);
   if(tot>0){donut(root,dx.vals,'d'+m+'-'+dx.d,DOW[dx.dow]+' '+dx.d+' '+MN[m].toLowerCase());root.classList.add("donut");$("hTotal").hidden=true;}
   else root.innerHTML='<p class="empty">Aucune heure ce jour-là.</p>';
-  set(live&&hMode==="jour"?"Aujourd'hui":cap(DOWL[dx.dow])+" "+dx.d+" "+LONGM[m]+(live?"":" "+y),tot,"");
+  set(live&&dx.d===26&&m===10?"Aujourd'hui":cap(DOWL[dx.dow])+" "+dx.d+" "+LONGM[m]+(live?"":" "+y),tot,"");
 }
 document.querySelectorAll("#hSeg button").forEach(b=>b.onclick=()=>renderHeures(b.dataset.p));
 function applyYear(){const cur=document.getElementById("yearSel").value==="2026";document.querySelector('[data-d="solde"]').closest("section").hidden=!cur;document.querySelector('[data-d="salaire"]').closest("section").classList.toggle("full",!cur);renderSal();}
@@ -760,12 +831,13 @@ const SEG=[["CA payé","var(--chart-1)"],["Facturé en attente","var(--chart-2)"
 // CA par année sélectionnée (données d'exemple). Année passée : pas de repère "année écoulée".
 const CAY={
  2026:{annee:{sub:"Cumul annuel",parts:[13875,3900,3200,2100],goal:46800,mark:91.5},mois:{sub:"Novembre",parts:[2000,0,900,0],goal:3900,mark:86.7}},
+ 2027:{annee:{sub:"Projection annuelle · 2027",parts:[0,1800,11000,28300],goal:49400,mark:null,fut:true},mois:{sub:"Janvier 2027",parts:[0,1800,2300,0],goal:4400,mark:null,fut:true}},
  2025:{annee:{sub:"Cumul annuel · 2025",parts:[18400,0,0,0],goal:36000,mark:null},mois:{sub:"Décembre 2025",parts:[1900,0,0,0],goal:3000,mark:null}},
  2024:{annee:{sub:"Cumul annuel · 2024",parts:[34200,0,0,0],goal:29900,mark:null},mois:{sub:"Décembre 2024",parts:[3100,0,0,0],goal:2500,mark:null}}
 };
 let caMode="annee";
 const AMBER="var(--warning)",pct=(n,d)=>Math.round(n/d*100)+" %";
-function renderCA(p){if(p)caMode=p;p=caMode;const c=CAY[document.getElementById("yearSel").value][p],tot=sum(c.parts),past=c.mark==null,over=past&&tot>c.goal;
+function renderCA(p){if(p)caMode=p;p=caMode;const c=CAY[document.getElementById("yearSel").value][p],tot=sum(c.parts),fut=!!c.fut,past=c.mark==null&&!fut,over=past&&tot>c.goal;
   document.getElementById("caSub").textContent=c.sub;document.getElementById("caVal").textContent=eur(tot);
   const mk=document.getElementById("caMark"),bd=document.getElementById("caBadge");
   let html="";
@@ -776,7 +848,8 @@ function renderCA(p){if(p)caMode=p;p=caMode;const c=CAY[document.getElementById(
     bd.hidden=false;bd.className="cabadge over";bd.textContent="+"+eur(tot-c.goal)+" au-dessus de l'objectif ("+pct(tot-c.goal,c.goal)+")";
   }else{
     html=c.parts.map((v,i)=>`<i style="width:${v/c.goal*100}%;background:${SEG[i][1]}"></i>`).join("");
-    if(past){mk.style.display="none";bd.hidden=false;bd.className="cabadge";bd.textContent="Il manquait "+eur(c.goal-tot)+" ("+pct(c.goal-tot,c.goal)+" de l'objectif)";}
+    if(fut){mk.style.display="none";bd.hidden=false;bd.className="cabadge";bd.textContent="Acquis (payé, facturé, signé) : "+eur(sum(c.parts.slice(0,3)))+" · "+pct(sum(c.parts.slice(0,3)),c.goal)+" de l'objectif";}
+    else if(past){mk.style.display="none";bd.hidden=false;bd.className="cabadge";bd.textContent="Il manquait "+eur(c.goal-tot)+" ("+pct(c.goal-tot,c.goal)+" de l'objectif)";}
     else{mk.style.display="";mk.style.left=Math.min(c.mark,99)+"%";bd.hidden=true;}
   }
   document.getElementById("caBar").innerHTML=html;
@@ -801,21 +874,21 @@ const URS=.256,FRAIS_M=115;
 const netM=ca=>Math.round((ca*(1-URS)-FRAIS_M*12)/12);
 const SAL={"2024":2068,"2025":1755};
 function salModel(y){const c=CAY[y].annee;
-  if(y==="2026"){const sec=sum(c.parts.slice(0,3)),all=sum(c.parts);return{cur:true,ca:[sec,all],net:[netM(sec),netM(all)],goal:netM(c.goal),goalCA:c.goal};}
+  if(y>="2026"){const sec=sum(c.parts.slice(0,3)),all=sum(c.parts);return{cur:true,ca:[sec,all],net:[netM(sec),netM(all)],goal:netM(c.goal),goalCA:c.goal};}
   return{cur:false,net:[SAL[y]],goal:netM(c.goal),goalCA:c.goal,ca:[sum(c.parts)]};}
 function salaireBody(){const y=$("yearSel").value,m=salModel(y),g=m.goal;
   if(m.cur){const row=(l,f,cls)=>`<tr${cls?` class="${cls}"`:""}><td>${l}</td><td>${f(0)}</td><td>${f(1)}</td></tr>`;
-    $("dlgBody").innerHTML=`<table class="dt"><thead><tr><th>Sur l'année 2026</th><th>Hors prév.</th><th>Avec prév.</th></tr></thead><tbody>${row("CA de l'année",i=>eur(m.ca[i]))}${row("URSSAF (25,6 %)",i=>`<span class="neg">${eur(-Math.round(m.ca[i]*URS))}</span>`)}${row("Frais (12 mois)",i=>`<span class="neg">${eur(-FRAIS_M*12)}</span>`)}${row("Net sur l'année",i=>eur(Math.round(m.ca[i]*(1-URS))-FRAIS_M*12))}${row("Net par mois",i=>eur(m.net[i]),"total")}<tr><td style="color:var(--muted-foreground)">Objectif (${eur(m.goalCA)} de CA)</td><td colspan="2" style="color:var(--muted-foreground)">${eur(g)} / mois</td></tr></tbody></table><p class="cs" style="margin-top:12px;font-size: 14px">Hors prévisionnel : payé, facturé et signé. Avec prévisionnel : on ajoute les paiements non signés.</p>`;}
+    $("dlgBody").innerHTML=`<table class="dt"><thead><tr><th>Sur l'année ${y}</th><th>Hors prév.</th><th>Avec prév.</th></tr></thead><tbody>${row("CA de l'année",i=>eur(m.ca[i]))}${row("URSSAF (25,6 %)",i=>`<span class="neg">${eur(-Math.round(m.ca[i]*URS))}</span>`)}${row("Frais (12 mois)",i=>`<span class="neg">${eur(-FRAIS_M*12)}</span>`)}${row("Net sur l'année",i=>eur(Math.round(m.ca[i]*(1-URS))-FRAIS_M*12))}${row("Net par mois",i=>eur(m.net[i]),"total")}<tr><td style="color:var(--muted-foreground)">Objectif (${eur(m.goalCA)} de CA)</td><td colspan="2" style="color:var(--muted-foreground)">${eur(g)} / mois</td></tr></tbody></table><p class="cs" style="margin-top:12px;font-size: 14px">Hors prévisionnel : payé, facturé et signé. Avec prévisionnel : on ajoute les paiements non signés.</p>`;}
   else{const d=m.net[0]-g;$("dlgBody").innerHTML=`<table class="dt"><thead><tr><th>Titre</th><th>Montant</th></tr></thead><tbody><tr><td>CA de l'année</td><td>${eur(m.ca[0])}</td></tr><tr><td>Salaire net moyen par mois</td><td>${eur(m.net[0])}</td></tr><tr class="total"><td>Net équivalent à l'objectif</td><td>${eur(g)}</td></tr><tr><td>Écart</td><td class="${d<0?"neg":""}">${d>0?"+":""}${eur(d)} / mois</td></tr></tbody></table>`;}}
 function renderSal(){const y=$("yearSel").value,m=salModel(y),g=m.goal,d=m.net[0]-g;
-  $("salSub").textContent=m.cur?"Projection 2026 · 12 mois":"Moyenne sur l'année "+y+", définitive";
+  $("salSub").textContent=m.cur?"Projection "+y+" · 12 mois":"Moyenne sur l'année "+y+", définitive";
   $("salVal").textContent=eur(m.net[0]);
   const v1=$("salV1");
   if(m.cur){$("salL1").textContent="Avec prévisionnel";v1.textContent=eur(m.net[1]);v1.className="kv priv";}
   else{$("salL1").textContent="Écart vs objectif";v1.textContent=(d>0?"+":"")+eur(d)+" / mois";v1.className="kv priv"+(d>0?" over":"");}
   $("salV2").textContent=eur(g);}
 const DET={
- salaire:{t:"Salaire mensuel net",get s(){return $("yearSel").value==="2026"?"Projection sur l'année, nette d'URSSAF et de frais.":"Moyenne mensuelle sur l'année "+$("yearSel").value+", définitive.";},f:()=>salaireBody()},
+ salaire:{t:"Salaire mensuel net",get s(){return $("yearSel").value>="2026"?"Projection sur l'année, nette d'URSSAF et de frais.":"Moyenne mensuelle sur l'année "+$("yearSel").value+", définitive.";},f:()=>salaireBody()},
  ca:{get t(){return "Chiffre d'affaire "+document.getElementById("yearSel").value;},s:"Répartition du cumul annuel par statut.",f:()=>{const c=CAY[document.getElementById("yearSel").value].annee,pp=c.parts,tt=sum(pp),past=c.mark==null;$("dlgBody").innerHTML=`<table class="dt"><thead><tr><th>Statut</th><th>Montant</th></tr></thead><tbody><tr><td>CA payé</td><td>${eur(pp[0])}</td></tr><tr><td>Facturé en attente</td><td>${eur(pp[1])}</td></tr><tr><td>Signé</td><td>${eur(pp[2])}</td></tr><tr><td>Prévisionnel</td><td>${eur(pp[3])}</td></tr><tr class="total"><td>Cumul annuel</td><td>${eur(tt)}</td></tr><tr><td class="mut" style="color:var(--muted-foreground)">Objectif annuel</td><td style="color:var(--muted-foreground)">${eur(c.goal)}</td></tr>${past?`<tr><td>${tt>c.goal?"Dépassement":"Écart à l'objectif"}</td><td class="${tt>c.goal?"":"neg"}">${eur(tt-c.goal)}</td></tr>`:""}</tbody></table>`;}},
  solde:{t:"Solde Qonto",s:"Ce qui reste une fois les provisions mises de côté.",f:()=>{$("dlgBody").innerHTML=`<table class="dt"><thead><tr><th>Titre</th><th>Montant</th></tr></thead><tbody><tr><td>Solde du compte</td><td>${eur(4561.34)}</td></tr><tr><td>Provisions URSSAF</td><td class="neg">${eur(-1120)}</td></tr><tr class="total"><td>Solde disponible</td><td>${eur(3441.34)}</td></tr></tbody></table>`;}}
 };
@@ -885,8 +958,67 @@ $("btnUrssaf").onclick=()=>{renderUs();openOverlay($("ovUrssaf"),"#usIn");};
 document.getElementById("ovUrssaf").addEventListener("mousedown",e=>{if(e.target===e.currentTarget)closeOverlay();});
 renderHeures();renderCA("annee");applyYear();
 </script><script>
-document.addEventListener("DOMContentLoaded",function(){var nav=document.getElementById("nav");if(!nav)return;var B="";
-var U={"Dashboard":"BXczavBWMJiC5nLbSWccXg","Heures":"9S8ztZwFeUZuxK36WbJZwB","Projets":"91Gppzo7dMGK3TLduVd2LR","Statistiques":"Diq54ZqxeBFwHRN4uwPYK4","Trésorerie":"VB1AiGfxqQ7cBD55mS9qUx","Objectifs":"PUQqUxmxphcE6KXRicr2hS","Devis":"79M5EHdYpiFEGsu6Fu8jyD","Paramètres":"Mn4BYcf3gKzBvpJcV9dJyy"};
+(function(){
+const PR={gid:["Get It Done","Get It Done","var(--chart-2)",true],streetnav:["StreetNav","StreetNav","var(--chart-4)",true],suriia:["Suriia","Suriia","var(--chart-3)",true],com:["Com freelance","Interne","var(--muted-foreground)",false]};
+const SL={day:"Journée",am:"Matin",pm:"Après-midi"};
+let E=[],nid=1;
+[["gid","day","2026-11-02","2026-11-03","2026-11-04"],["gid","am","2026-11-05"],["streetnav","pm","2026-11-05"],["streetnav","day","2026-11-06","2026-11-09","2026-11-10"],["suriia","day","2026-11-12","2026-11-13"],["com","am","2026-11-17"],["gid","pm","2026-11-17"],["gid","day","2026-11-18","2026-11-19"],["suriia","day","2026-11-23","2026-11-24"],["streetnav","am","2026-11-25"],["suriia","pm","2026-11-25"],["gid","day","2026-11-26"],["streetnav","day","2026-11-27"],["gid","am","2026-11-30"],["gid","day","2026-12-01"],["suriia","day","2026-12-02","2026-12-03"],["streetnav","am","2026-12-04"],["gid","day","2026-12-07","2026-12-08"],["suriia","am","2026-12-09"],["com","pm","2026-12-09"],["streetnav","day","2026-12-10","2026-12-11","2026-12-14"],["gid","day","2026-12-15","2026-12-16","2026-12-17"],["suriia","day","2026-12-18"]].forEach(r=>r.slice(2).forEach(d=>E.push({id:"e"+nid++,d,slot:r[1],p:r[0],note:""})));
+E.forEach(e=>{e.mode=e.p==="streetnav"||["2026-11-26","2026-12-15","2026-12-16"].includes(e.d)?"site":"remote";});
+E.find(e=>e.d==="2026-11-26").note="Atelier de cadrage phase 4";
+E.forEach(e=>{e.blk=e.mode==="remote"&&e.p==="suriia"&&["2026-11-12","2026-11-13","2026-12-02"].includes(e.d);});
+const GE=[["2026-11-23","09:30","10:00","Point hebdo équipe","Pro"],["2026-11-24","12:30","14:00","Déjeuner Camille","Perso"],["2026-11-25","18:00","19:00","Rdv banque","Perso"],["2026-11-26","17:00","17:45","Call Alexander","Pro"],["2026-11-26","19:30","21:00","Sport","Perso"],["2026-11-27","16:00","17:00","Livraison maquettes","Pro"],["2026-11-28","10:00","12:00","Marché","Perso"],["2026-11-30","11:00","12:00","Comptable","Pro"],["2026-12-01","18:30","20:00","Cinéma","Perso"],["2026-12-02","10:00","10:30","Point Suriia","Pro"],["2026-12-02","14:00","14:30","Relance factures","Pro"],["2026-12-02","19:00","20:30","Sport","Perso"],["2026-12-03","15:00","16:00","Call Sophie","Pro"],["2026-12-04","12:30","14:00","Déjeuner Camille","Perso"],["2026-12-08","09:00","09:30","Point hebdo équipe","Pro"],["2026-12-10","17:30","18:30","Atelier design system","Pro"],["2026-12-15","19:00","22:00","Dîner de fin d'année","Perso"],["2026-12-17","11:00","12:00","Comptable","Pro"]].map((r,i)=>({id:"g"+i,d:r[0],a:r[1],b:r[2],t:r[3],cal:r[4]}));
+const evOf=ds=>showEv?GE.filter(g=>g.d===ds).sort((x,y)=>x.a<y.a?-1:1):[];
+const L=[{id:"l1",from:"2026-11-20",to:"2026-11-20",type:"Congés",label:"Rendez-vous perso"},{id:"l2",from:"2026-12-21",to:"2027-01-03",type:"Congés",label:"Vacances de fin d'année"}];
+const FER={};
+
+const TODAY="2026-12-02";
+const isBlk=e=>e.mode==="site"||!!e.blk;
+const pad=n=>String(n).padStart(2,"0"),iso=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const prs=s=>{const[a,b,c]=s.split("-").map(Number);return new Date(a,b-1,c)};
+const DJ=["dim.","lun.","mar.","mer.","jeu.","ven.","sam."],MS=["janv.","févr.","mars","avr.","mai","juin","juil.","août","sept.","oct.","nov.","déc."];
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const MI=m=>m==="site"?'<svg class="bi" viewBox="0 0 24 24" role="img" aria-label="Présentiel"><title>Présentiel</title><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/></svg>':'<svg class="bi" viewBox="0 0 24 24" role="img" aria-label="À distance"><title>À distance</title><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M2 20h20"/></svg>';
+const leave=ds=>L.find(l=>ds>=l.from&&ds<=l.to);
+const monday=d=>{const x=new Date(d);x.setDate(x.getDate()-((x.getDay()+6)%7));return x};
+let off=0;
+function draw(){
+  const m=monday(prs(TODAY));m.setDate(m.getDate()+off*7);
+  const days=[];for(let i=0;i<7;i++){const d=new Date(m);d.setDate(m.getDate()+i);days.push(d)}
+  const vis=days.filter((d,i)=>i<5||E.some(e=>e.d===iso(d)));
+  const f=vis[0],l=vis[vis.length-1];
+  document.getElementById("wkSub").textContent=(f.getMonth()===l.getMonth()?f.getDate():f.getDate()+" "+MS[f.getMonth()])+" – "+l.getDate()+" "+MS[l.getMonth()]+" "+l.getFullYear();
+  const grid=document.getElementById("wkGrid");grid.style.setProperty("--n",vis.length);
+  const per={};let ded=0,free=0;
+  grid.innerHTML=vis.map(d=>{
+    const ds=iso(d),we=d.getDay()===0||d.getDay()===6,lv=leave(ds),es=E.filter(e=>e.d===ds);
+    let body;
+    if(lv){body=`<div class="wks lv full">${esc(lv.type)}<small>${esc(lv.label)}</small></div>`;}
+    else{
+      const dayE=es.find(x=>x.slot==="day");
+      const one=e=>`<div class="wks${dayE?" full":""}" style="--c:${PR[e.p][2]}"><b>${MI(e.mode)}<span>${esc(PR[e.p][0])}</span></b>${e.note?`<small>${esc(e.note)}</small>`:""}</div>`;
+      if(dayE){body=one(dayE);ded+=1;per[dayE.p]=(per[dayE.p]||0)+1;}
+      else{
+        body=["am","pm"].map(sl=>{const e=es.find(x=>x.slot===sl);if(e){ded+=.5;per[e.p]=(per[e.p]||0)+.5;return one(e);}return `<div class="wks free">${we?"":"Libre"}</div>`}).join("");
+      }
+    }
+    const ev=GE.filter(g=>g.d===ds).sort((a,b)=>a.a.localeCompare(b.a));
+    const evh=ev.length?`<div class="wkev">${ev.map(g=>`<span title="${esc(g.t)} · ${g.a}–${g.b}"><i>${g.a.replace(":","h")}</i>${esc(g.t)}</span>`).join("")}</div>`:"";
+    return `<div class="wkd${ds===TODAY?" today":""}"><div class="wkh"><span>${DJ[d.getDay()]}</span><b>${d.getDate()}</b></div><div class="wkcol">${body}</div>${evh}</div>`;
+  }).join("");
+  // free halves: count properly (weekdays, not leave)
+  free=0;vis.forEach(d=>{const ds=iso(d);if(d.getDay()===0||d.getDay()===6||leave(ds))return;const es=E.filter(e=>e.d===ds);free+=es.some(e=>e.slot==="day")?0:(2-es.length)*.5;});
+  const fmt=n=>String(n).replace(".",",");
+  const chips=Object.keys(per).map(p=>`<span><i style="--c:${PR[p][2]}"></i>${esc(PR[p][0])} <b>${fmt(per[p])} j</b></span>`).join("");
+  document.getElementById("wkFoot").innerHTML=`<span><b>${fmt(ded)} j</b> consacrés</span><span><b>${fmt(free)} j</b> libres</span>${chips}`;
+}
+document.getElementById("wkPrev").onclick=()=>{off--;draw()};
+document.getElementById("wkNext").onclick=()=>{off++;draw()};
+document.getElementById("wkNow").onclick=()=>{off=0;draw()};
+draw();
+})();
+</script><script>
+document.addEventListener("DOMContentLoaded",function(){var nav=document.getElementById("nav");if(!nav)return;var B="https://claude.ai/artifact/";
+var U={"Calendrier":"36yLrTfuZJJKGytnzJBk5Y","Dashboard":"BXczavBWMJiC5nLbSWccXg","Heures":"9S8ztZwFeUZuxK36WbJZwB","Projets":"91Gppzo7dMGK3TLduVd2LR","Statistiques":"Diq54ZqxeBFwHRN4uwPYK4","Trésorerie":"VB1AiGfxqQ7cBD55mS9qUx","Objectifs":"PUQqUxmxphcE6KXRicr2hS","Devis":"79M5EHdYpiFEGsu6Fu8jyD","Paramètres":"Mn4BYcf3gKzBvpJcV9dJyy"};
 Array.prototype.forEach.call(nav.querySelectorAll("a"),function(a){var n=a.textContent.trim();a.removeAttribute("onclick");
  if(a.classList.contains("on")){a.setAttribute("aria-current","page");a.style.cursor="default";a.addEventListener("click",function(e){e.preventDefault();});return;}
  if(U[n]){a.href=B+U[n];a.target="_blank";a.rel="noopener";}
@@ -900,7 +1032,7 @@ var set=document.createElement("a");set.href="#";set.id="sbSet";set.setAttribute
 set.innerHTML='<svg class="ic" viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>Paramètres';
 nav.appendChild(set);if(/Paramètres/.test(document.title)){set.classList.add("on");}
 var u=document.createElement("div");u.className="sbuser";
-u.innerHTML='<span class="sbav" aria-hidden="true">LR</span><span class="sbun"><b>Léo Roy</b><small>Freelance</small></span><a class="sblo" id="sbLo" href="connexion.html" target="_blank" rel="noopener" aria-label="Se déconnecter" title="Se déconnecter"><svg class="ic" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg></a>';
+u.innerHTML='<span class="sbav" aria-hidden="true">LR</span><span class="sbun"><b>Léo Roy</b><small>Freelance</small></span><a class="sblo" id="sbLo" href="https://claude.ai/artifact/BRLQoYcBaq7EBgSjT4Hj6k" target="_blank" rel="noopener" aria-label="Se déconnecter" title="Se déconnecter"><svg class="ic" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg></a>';
 sb.appendChild(u);})();
 </script>
 <script>
@@ -1000,7 +1132,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 </script>
 <script>
 /* masquage des montants (toutes les pages) + rappel de sauvegarde */
-window.FOS_SETTINGS_URL="parametres.html";
+window.FOS_SETTINGS_URL="https://claude.ai/artifact/Mn4BYcf3gKzBvpJcV9dJyy";
 (function(){var sh=document.getElementById("sh");if(!sh)return;var KEY="fos-pv";
 var EYE='<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',OFF='<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.9 4.2A10 10 0 0 1 12 4c6.5 0 10 8 10 8a17 17 0 0 1-2.4 3.5M6.6 6.6A16.6 16.6 0 0 0 2 12s3.5 8 10 8a9.7 9.7 0 0 0 5.4-1.6M2 2l20 20M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
 function on(){return document.body.classList.contains("pv-on");}
@@ -1056,7 +1188,7 @@ document.addEventListener("DOMContentLoaded",function(){
   fl.forEach(function(c){c.addEventListener("change",sum);});var lb=document.getElementById("rLbl");if(lb)new MutationObserver(sum).observe(lb,{childList:true,characterData:true,subtree:true});
   fs.addEventListener("transitionend",sum);}
  /* bouton + flottant */
- var acts=[];Array.prototype.forEach.call(document.querySelectorAll(".qa button, #addP, #addD, #addH, #exBtn"),function(b){if(acts.indexOf(b)<0)acts.push(b);});
+ var acts=[];Array.prototype.forEach.call(document.querySelectorAll(".qa button, #addP, #addD, #addH, #addL, #shBtn, #exBtn"),function(b){if(acts.indexOf(b)<0)acts.push(b);});
  if(acts.length){var fab=mk('<button type="button" id="fab" aria-label="Actions rapides" aria-haspopup="dialog">'+I.plus+'</button>');document.body.appendChild(fab);
   var as=sheet("faSheet","Actions rapides"),ab=as.querySelector(".msb");ab.className="msb mlist";
   acts.forEach(function(b){var ic=b.querySelector("svg");var it=mk('<button type="button" class="mact"></button>');it.innerHTML=(ic?'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">'+ic.innerHTML+'</svg>':I.plus)+'<span></span>';it.lastChild.textContent=b.textContent.trim();
@@ -1069,3 +1201,5 @@ document.addEventListener("DOMContentLoaded",function(){
 });
 })();
 </script>
+
+</body></html>
