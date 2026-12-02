@@ -237,3 +237,127 @@ export function corpsEvenementConge(c: { type: TypeConge; date_debut: string; da
     end: { date: ajouterJours(c.date_fin, 1) },
   };
 }
+
+// ── Jours à placer (§2 bis) : engagements de jours sans date, répartis par mois ──
+
+export interface EngagementMois {
+  engagement_id: string;
+  projet_id: string;
+  /** Premier jour du mois, « AAAA-MM-01 ». */
+  mois: string;
+  jours: number;
+}
+
+/** Premier jour du mois contenant la date. */
+export function premierDuMois(iso: string): string {
+  return bornesMois(iso).debut;
+}
+
+/** Vrai si le mois est entièrement passé (son dernier jour est avant aujourd'hui). */
+export function moisPasse(mois: string, aujourdhui: string): boolean {
+  return bornesMois(mois).fin < aujourdhui;
+}
+
+/** Jours posés pour un projet dans un mois (valeurs 1 / 0,5). */
+export function posesProjetMois(entrees: JourCalendrier[], projetId: string, mois: string): number {
+  const { debut, fin } = bornesMois(mois);
+  return entrees
+    .filter((e) => e.projet_id === projetId && e.date >= debut && e.date <= fin)
+    .reduce((s, e) => s + valeurCreneau(e.creneau), 0);
+}
+
+/** reste(M) = max(0, prévus − posés). */
+export function resteMois(prevus: number, poses: number): number {
+  return Math.max(0, prevus - poses);
+}
+
+export interface ResteEngagement {
+  engagement_id: string;
+  projet_id: string;
+  prevus: number;
+  poses: number;
+  reste: number;
+}
+
+/**
+ * Reste à placer, par engagement, pour un mois. Les mois entièrement passés sont ignorés (pas de reste).
+ * `projetId` restreint le calcul à un projet (filtre du bandeau).
+ */
+export function restesDuMois(
+  lignes: EngagementMois[],
+  entrees: JourCalendrier[],
+  mois: string,
+  aujourdhui: string,
+  projetId?: string
+): ResteEngagement[] {
+  if (moisPasse(mois, aujourdhui)) return [];
+  return lignes
+    .filter((l) => l.mois === mois && (!projetId || l.projet_id === projetId))
+    .map((l) => {
+      const poses = posesProjetMois(entrees, l.projet_id, mois);
+      return { engagement_id: l.engagement_id, projet_id: l.projet_id, prevus: l.jours, poses, reste: resteMois(l.jours, poses) };
+    });
+}
+
+/** Total des restes sur une liste de mois (mois passés exclus). */
+export function resteSurMois(
+  lignes: EngagementMois[],
+  entrees: JourCalendrier[],
+  mois: string[],
+  aujourdhui: string
+): number {
+  return mois.reduce(
+    (s, m) => s + restesDuMois(lignes, entrees, m, aujourdhui).reduce((t, r) => t + r.reste, 0),
+    0
+  );
+}
+
+/** Jours libres après déduction des jours à placer : peut être négatif (plus de jours à placer que de libres). */
+export function soldeLibres(libres: number, resteAPlacer: number): number {
+  return libres - resteAPlacer;
+}
+
+/**
+ * Répartit un total sur n mois, au pas de 0,5. Le reste va aux premiers mois.
+ * Ex. 40 j sur 6 mois → [7, 7, 6.5, 6.5, 6.5, 6.5].
+ */
+export function repartitionEquitable(total: number, n: number): number[] {
+  if (n <= 0) return [];
+  const unites = Math.round(total * 2);
+  const base = Math.floor(unites / n);
+  const reste = unites - base * n;
+  return Array.from({ length: n }, (_, i) => (base + (i < reste ? 1 : 0)) / 2);
+}
+
+/** Vrai si deux plages de mois se recouvrent (mois de début et de fin inclus). */
+export function plagesSeChevauchent(a: { debut: string; fin: string }, b: { debut: string; fin: string }): boolean {
+  return a.debut <= b.fin && b.debut <= a.fin;
+}
+
+/** Valide une répartition : pas de 0,5, valeurs positives, au moins 1 jour au total. */
+export function repartitionValide(valeurs: number[]): string | null {
+  if (valeurs.some((v) => v < 0 || Math.round(v * 2) !== v * 2)) return "Les jours se saisissent par pas de 0,5, sans valeur négative.";
+  if (valeurs.reduce((s, v) => s + v, 0) <= 0) return "Il faut au moins 1 jour à placer.";
+  return null;
+}
+
+/**
+ * Premier jour ouvré entièrement libre (ni réservation, ni congé) à partir d'aujourd'hui, dans le mois.
+ * Renvoie null s'il n'en reste pas.
+ */
+export function premierJourLibreDuMois(
+  mois: string,
+  aujourdhui: string,
+  entrees: JourCalendrier[],
+  conges: Conge[]
+): string | null {
+  const { debut, fin } = bornesMois(mois);
+  const depart = aujourdhui > debut ? aujourdhui : debut;
+  for (const d of plageDates(depart, fin)) {
+    if (estWeekend(d)) continue;
+    if (entrees.some((e) => e.date === d)) continue;
+    if (estEnConge(conges, d)) continue;
+    return d;
+  }
+  return null;
+}

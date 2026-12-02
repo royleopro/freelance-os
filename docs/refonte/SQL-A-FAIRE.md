@@ -9,7 +9,7 @@ Rappel : changements additifs, rétrocompatibles, idempotents. La base est parta
 | 9 | `supabase/20261127-regime-impot-par-annee.sql` | ⏸️ reporté par Léo (non exécuté, à reprendre plus tard) |
 | fiche projet | `supabase/20261202-statut-previsionnel.sql` | ⏳ à exécuter (statut `previsionnel` dans la contrainte) |
 | 10 | `supabase/20261202-calendrier.sql` puis `supabase/20261203-calendrier-acces.sql` | ⏳ à exécuter dans cet ordre |
-| 10c | `supabase/20261202-jours-a-placer.sql` (brouillon, non relu) | ⏳ à valider avant exécution |
+| 10c | `supabase/20261202-jours-a-placer.sql` | ✅ exécuté par Léo |
 
 ## Entrée — jours à placer (lot 10c, §2 bis)
 

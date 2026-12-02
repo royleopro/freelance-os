@@ -8,6 +8,13 @@ import {
   corpsEvenement,
   corpsEvenementConge,
   doitBloquer,
+  restesDuMois,
+  resteSurMois,
+  soldeLibres,
+  repartitionEquitable,
+  plagesSeChevauchent,
+  repartitionValide,
+  premierJourLibreDuMois,
   grilleMois,
   lundiDe,
   conflitCreneau,
@@ -174,4 +181,61 @@ test("événement Google d'un congé : journées entières, sans libellé privé
   assert.deepEqual(corps.start, { date: "2026-12-21" });
   assert.deepEqual(corps.end, { date: "2026-12-24" });
   assert.equal(corpsEvenementConge({ type: "indisponible", date_debut: "2026-12-21", date_fin: "2026-12-21" }).summary, "Indisponible");
+});
+
+// ── Jours à placer ──
+const ligne = (projet: string, mois: string, jours: number) => ({ engagement_id: `e-${projet}`, projet_id: projet, mois, jours });
+
+test("reste par mois : prévus − posés, plancher à 0, demi-journées comptées", () => {
+  const lignes = [ligne("p1", "2027-01-01", 3)];
+  const entrees = [entree("a", "2027-01-05", "matin", "p1"), entree("b", "2027-01-06", "matin", "p1")];
+  const r = restesDuMois(lignes, entrees, "2027-01-01", "2026-12-01");
+  assert.equal(r[0].poses, 1);
+  assert.equal(r[0].reste, 2);
+  const trop = restesDuMois([ligne("p1", "2027-01-01", 0.5)], [entree("a", "2027-01-05", "jour", "p1")], "2027-01-01", "2026-12-01");
+  assert.equal(trop[0].reste, 0);
+});
+
+test("mois entièrement passés ignorés : ni reste, ni déduction", () => {
+  const lignes = [ligne("p1", "2026-11-01", 5)];
+  assert.deepEqual(restesDuMois(lignes, [], "2026-11-01", "2026-12-02"), []);
+  assert.equal(resteSurMois(lignes, [], ["2026-11-01"], "2026-12-02"), 0);
+});
+
+test("le mois en cours compte en entier (aujourd'hui dans le mois)", () => {
+  const r = restesDuMois([ligne("p1", "2026-12-01", 4)], [], "2026-12-01", "2026-12-15");
+  assert.equal(r[0].reste, 4);
+});
+
+test("jours libres peuvent devenir négatifs", () => {
+  assert.equal(soldeLibres(2, 5), -3);
+  assert.equal(soldeLibres(10, 4), 6);
+});
+
+test("répartition équitable au pas de 0,5 : 40 j sur 6 mois", () => {
+  const v = repartitionEquitable(40, 6);
+  assert.deepEqual(v, [7, 7, 6.5, 6.5, 6.5, 6.5]);
+  assert.equal(v.reduce((s, x) => s + x, 0), 40);
+  assert.deepEqual(repartitionEquitable(3, 2), [1.5, 1.5]);
+});
+
+test("chevauchement de plages de mois détecté (bornes incluses)", () => {
+  assert.equal(plagesSeChevauchent({ debut: "2027-01-01", fin: "2027-03-01" }, { debut: "2027-03-01", fin: "2027-05-01" }), true);
+  assert.equal(plagesSeChevauchent({ debut: "2027-01-01", fin: "2027-02-01" }, { debut: "2027-03-01", fin: "2027-05-01" }), false);
+});
+
+test("validation de répartition : pas de 0,5, pas de négatif, au moins 1 jour", () => {
+  assert.equal(repartitionValide([1, 0.5]), null);
+  assert.ok(repartitionValide([0.3]));
+  assert.ok(repartitionValide([-1, 2]));
+  assert.ok(repartitionValide([0, 0]));
+});
+
+test("premier jour libre du mois : saute week-ends, réservations et congés", () => {
+  // 2027-01-01 vendredi réservé, 02-03 week-end, 04 lundi réservé, 05 mardi congé, 06 mercredi libre
+  const entrees = [entree("a", "2027-01-01", "jour", "p1"), entree("b", "2027-01-04", "jour", "p1")];
+  const conges = [{ id: "c", type: "conges" as const, date_debut: "2027-01-05", date_fin: "2027-01-05", libelle: "" }];
+  assert.equal(premierJourLibreDuMois("2027-01-01", "2026-12-01", entrees, conges), "2027-01-06");
+  // À partir d'aujourd'hui : 8 janvier 2027 est un vendredi libre
+  assert.equal(premierJourLibreDuMois("2027-01-01", "2027-01-08", [], []), "2027-01-08");
 });
