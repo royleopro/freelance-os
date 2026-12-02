@@ -71,11 +71,10 @@ export async function evenementsGoogle(debut: string, fin: string): Promise<Even
   return ((await r.json()) as { evenements: EvenementGoogle[] }).evenements;
 }
 
-export async function synchroniserGoogle(debut: string, fin: string): Promise<{ crees: number; misesAJour: number; supprimes: number }> {
+export async function synchroniserGoogle(): Promise<{ crees: number; misesAJour: number; supprimes: number }> {
   const r = await fetch("/api/calendrier/google/sync", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ debut, fin }),
   });
   if (!r.ok) throw new Error(`Google ${r.status}`);
   return r.json();

@@ -170,7 +170,7 @@ export default function CalendrierPage() {
     if (!googleConnecte) return recharger();
     setSynchronisation(true);
     try {
-      const r = await synchroniserGoogle(debutGrille, finGrille);
+      const r = await synchroniserGoogle();
       if (afficherResultat) {
         const total = r.crees + r.misesAJour + r.supprimes;
         toast.success(total ? `Google Agenda à jour · ${r.crees} créé${r.crees > 1 ? "s" : ""}, ${r.misesAJour} mis à jour, ${r.supprimes} supprimé${r.supprimes > 1 ? "s" : ""}` : "Google Agenda déjà à jour");
@@ -463,7 +463,7 @@ export default function CalendrierPage() {
         onOpenChange={setCongesOpen}
         congeInitial={congeEdition}
         dateDefaut={jourDetail ?? undefined}
-        onSaved={recharger}
+        onSaved={() => synchroniser(false)}
       />
 
       <PartagePanel open={partageOpen} onOpenChange={setPartageOpen} projets={projets} onSaved={recharger} />

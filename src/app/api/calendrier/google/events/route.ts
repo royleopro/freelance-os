@@ -25,7 +25,7 @@ export async function GET(request: NextRequest) {
     });
 
     const evenements = (res.data.items ?? [])
-      .filter((e) => e.status !== "cancelled" && e.start && !e.extendedProperties?.private?.freelanceOsEntryId)
+      .filter((e) => e.status !== "cancelled" && e.start && !e.extendedProperties?.private?.freelanceOs && !e.extendedProperties?.private?.freelanceOsEntryId)
       .map((e) => {
         const journee = !!e.start?.date;
         const date = journee

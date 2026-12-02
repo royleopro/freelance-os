@@ -6,6 +6,7 @@ import {
   bornesMois,
   bornesTrimestre,
   corpsEvenement,
+  corpsEvenementConge,
   doitBloquer,
   grilleMois,
   lundiDe,
@@ -159,4 +160,12 @@ test("événement Google : journée entière, ou demi-journée à Paris sans la 
   assert.deepEqual(matin.start, { dateTime: "2026-12-07T09:00:00", timeZone: "Europe/Paris" });
   assert.deepEqual(matin.end, { dateTime: "2026-12-07T13:00:00", timeZone: "Europe/Paris" });
   assert.ok(!JSON.stringify(matin).includes("note"));
+});
+
+test("événement Google d'un congé : journées entières, sans libellé privé", () => {
+  const corps = corpsEvenementConge({ type: "conges", date_debut: "2026-12-21", date_fin: "2026-12-23" });
+  assert.equal(corps.summary, "Congés");
+  assert.deepEqual(corps.start, { date: "2026-12-21" });
+  assert.deepEqual(corps.end, { date: "2026-12-24" });
+  assert.equal(corpsEvenementConge({ type: "indisponible", date_debut: "2026-12-21", date_fin: "2026-12-21" }).summary, "Indisponible");
 });

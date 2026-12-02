@@ -216,3 +216,14 @@ export function corpsEvenement(j: { date: string; creneau: Creneau; lieu: Lieu }
 function libelleLieu(lieu: Lieu): string {
   return lieu === "presentiel" ? "Présentiel" : "À distance";
 }
+
+/** Événement Google d'une période de congés : journée(s) entière(s), sans libellé privé. */
+export function corpsEvenementConge(c: { type: TypeConge; date_debut: string; date_fin: string }) {
+  return {
+    summary: c.type === "conges" ? "Congés" : "Indisponible",
+    description: "Freelance OS",
+    transparency: "opaque" as const,
+    start: { date: c.date_debut },
+    end: { date: ajouterJours(c.date_fin, 1) },
+  };
+}
