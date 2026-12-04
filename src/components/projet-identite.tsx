@@ -41,9 +41,8 @@ export const ICONE_PAR_DEFAUT: Record<ProjetType, string> = {
   interne: "building",
 };
 
-export function iconeProjet(projet: { icone?: string | null; type: ProjetType }): LucideIcon {
-  const cle = projet.icone && ICONES_PROJET[projet.icone] ? projet.icone : ICONE_PAR_DEFAUT[projet.type];
-  return ICONES_PROJET[cle].Icon;
+export function cleIconeProjet(projet: { icone?: string | null; type: ProjetType }): string {
+  return projet.icone && ICONES_PROJET[projet.icone] ? projet.icone : ICONE_PAR_DEFAUT[projet.type];
 }
 
 /** Pastille colorée avec l'icône du projet. */
@@ -56,7 +55,7 @@ export function ProjetPastille({
   taille?: "sm" | "md";
   className?: string;
 }) {
-  const Icon = iconeProjet(projet);
+  const { Icon } = ICONES_PROJET[cleIconeProjet(projet)];
   const dim = taille === "sm" ? "size-6" : "size-8";
   return (
     <span
