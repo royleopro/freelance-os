@@ -20,6 +20,7 @@ import { Segmented } from "@/components/segmented";
 import { EmptyState, ErrorState, LoadingState } from "@/components/states";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { ProjetDialog } from "./projet-dialog";
+import { ProjetPastille } from "@/components/projet-identite";
 import { cn } from "@/lib/utils";
 
 const TYPES_PROJET: { value: ProjetType; label: string }[] = [
@@ -42,7 +43,6 @@ const statutTone: Record<ProjetStatut, string> = {
   prospection: "bg-warning",
 };
 
-const PALETTE = ["var(--chart-1)", "var(--chart-2)", "var(--chart-3)", "var(--chart-4)", "var(--chart-5)"];
 
 type SortField = "activite" | "nom" | "ca" | "heures";
 type ViewMode = "cartes" | "tableau";
@@ -54,9 +54,8 @@ const sortLabel: Record<SortField, string> = {
   heures: "Heures décroissantes",
 };
 
-function ProjetCard({ projet, color, ca, caLabel, heures, facture, derniere, onEdit }: {
+function ProjetCard({ projet, ca, caLabel, heures, facture, derniere, onEdit }: {
   projet: Projet;
-  color: string;
   ca: number;
   caLabel: string;
   heures: number;
@@ -70,7 +69,7 @@ function ProjetCard({ projet, color, ca, caLabel, heures, facture, derniere, onE
       <div className="pointer-events-none flex items-start justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-1">
           <div className="flex items-center gap-2">
-            <span className="size-2.5 shrink-0 rounded-full" style={{ background: color }} aria-hidden />
+            <ProjetPastille projet={projet} taille="sm" />
             <span className="truncate font-heading text-lg font-medium">{projet.nom}</span>
           </div>
           <p className="truncate text-sm text-muted-foreground">{projet.client || "—"}</p>
@@ -159,8 +158,9 @@ export default function ProjetsPage() {
         }
         return { data: all, error: null };
       }
-      const [projetsRes, sessionsRes, txRes] = await Promise.all([
+      const [projetsRes, identitesRes, sessionsRes, txRes] = await Promise.all([
         supabase.from("projets_with_ca").select("*").order("created_at", { ascending: false }),
+        supabase.from("projets").select("id, couleur, icone"),
         fetchAllSessionRows(),
         supabase.from("transactions_ca").select("projet_id, montant, statut, date, date_paiement"),
       ]);
@@ -169,7 +169,9 @@ export default function ProjetsPage() {
         toast.error("Erreur de chargement", { description: projetsRes.error.message });
         return;
       }
-      setProjets((projetsRes.data as Projet[]) ?? []);
+      // Couleur et icône viennent de la table projets (la vue ne les contient pas)
+      const identites = new Map((identitesRes.data ?? []).map((i) => [i.id as string, i]));
+      setProjets(((projetsRes.data as Projet[]) ?? []).map((p) => ({ ...p, couleur: identites.get(p.id)?.couleur ?? null, icone: identites.get(p.id)?.icone ?? null })));
 
       const heures: Record<string, number> = {};
       const derniere: Record<string, string> = {};
@@ -254,7 +256,6 @@ export default function ProjetsPage() {
     setDeleteTarget(null);
   }
 
-  const colorOf = (id: string) => PALETTE[projets.findIndex((p) => p.id === id) % PALETTE.length];
   const factureOf = (p: Projet) => (p.montant_total > 0 ? ((p.montant_paye ?? 0) / p.montant_total) * 100 : 0);
 
   if (loading) {
@@ -336,7 +337,6 @@ export default function ProjetsPage() {
               <ProjetCard
                 key={p.id}
                 projet={p}
-                color={colorOf(p.id)}
                 ca={caDe(p)}
                 caLabel={p.type === "client" ? "CA total" : `CA ${year}`}
                 heures={heuresAnnee[p.id] ?? 0}
@@ -364,7 +364,7 @@ export default function ProjetsPage() {
                 <TableBody>
                   {filtered.map((p) => (
                     <TableRow key={p.id}>
-                      <TableCell><Link href={`/projets/${p.id}`} className="font-medium hover:underline">{p.nom}</Link></TableCell>
+                      <TableCell><span className="flex items-center gap-2.5"><ProjetPastille projet={p} taille="sm" /><Link href={`/projets/${p.id}`} className="font-medium hover:underline">{p.nom}</Link></span></TableCell>
                       <TableCell className="text-muted-foreground">{p.client || "—"}</TableCell>
                       <TableCell><Badge variant="outline">{statutLabel[p.statut]}</Badge></TableCell>
                       <TableCell className="text-right tabular-nums"><Amount value={caDe(p)} /></TableCell>

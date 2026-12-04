@@ -16,6 +16,8 @@ export interface PageAction {
 
 export interface PageHeaderProps {
   title: string;
+  /** Élément affiché avant le titre, ex. la pastille d'un projet. */
+  leading?: ReactNode;
   /** Filtres globaux (année, période…). Dans le header sur bureau, dans la feuille « Filtres » sur mobile. */
   filters?: ReactNode;
   /** Valeur affichée sur le bouton Filtres mobile, ex. « Novembre 2026 ». */
@@ -32,7 +34,7 @@ export interface PageHeaderProps {
  * - Bureau : bouton menu, titre, filtres, œil ; actions en dessous.
  * - Mobile (≤ 860 px) : une seule ligne (titre · Filtres · œil), pas de bouton menu, bouton + flottant.
  */
-export function PageHeader({ title, filters, filtersSummary, actions = [] }: PageHeaderProps) {
+export function PageHeader({ title, leading, filters, filtersSummary, actions = [] }: PageHeaderProps) {
   const compact = useCompactLayout();
   const { sidebarOpen, toggleSidebar } = useAppShell();
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -57,6 +59,7 @@ export function PageHeader({ title, filters, filtersSummary, actions = [] }: Pag
             </Button>
           )}
 
+          {leading}
           <h1 className="min-w-0 flex-1 truncate font-heading text-2xl font-semibold tracking-tight max-desk:text-xl">
             {title}
           </h1>

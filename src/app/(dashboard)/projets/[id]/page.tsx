@@ -27,6 +27,7 @@ import { ProjetDialog } from "../projet-dialog";
 import { GererPaiementsDialog } from "@/components/gerer-paiements-dialog";
 import { PaiementsDevis } from "./paiements-devis";
 import { getEtiquette } from "@/lib/etiquettes";
+import { ProjetPastille } from "@/components/projet-identite";
 import { cn } from "@/lib/utils";
 
 const MOIS = ["Jan", "Fév", "Mar", "Avr", "Mai", "Juin", "Juil", "Août", "Sep", "Oct", "Nov", "Déc"];
@@ -72,8 +73,9 @@ export default function ProjetDetailPage() {
   const fetchData = useCallback(async () => {
     try {
       const supabase = createClient();
-      const [projetRes, sessionsRes, transactionsRes, devisRes, qontoDevisRes] = await Promise.all([
+      const [projetRes, identiteRes, sessionsRes, transactionsRes, devisRes, qontoDevisRes] = await Promise.all([
         supabase.from("projets_with_ca").select("*").eq("id", params.id).single(),
+        supabase.from("projets").select("couleur, icone").eq("id", params.id).single(),
         supabase.from("sessions_heures").select("*", { count: "exact" }).eq("projet_id", params.id).order("date", { ascending: false }).limit(5000),
         supabase.from("transactions_ca").select("*").eq("projet_id", params.id).order("date", { ascending: false }),
         supabase.from("devis").select("*").eq("projet_id", params.id).order("created_at", { ascending: false }),
@@ -84,7 +86,7 @@ export default function ProjetDetailPage() {
         toast.error("Erreur de chargement", { description: projetRes.error.message });
         return;
       }
-      setProjet(projetRes.data as Projet | null);
+      setProjet(projetRes.data ? { ...(projetRes.data as Projet), couleur: identiteRes.data?.couleur ?? null, icone: identiteRes.data?.icone ?? null } : null);
       setSessions((sessionsRes.data as SessionHeure[]) ?? []);
       setTransactions((transactionsRes.data as TransactionCA[]) ?? []);
       setDevisList((devisRes.data as Devis[]) ?? []);
@@ -237,7 +239,7 @@ export default function ProjetDetailPage() {
 
   return (
     <>
-      <PageHeader title={projet.nom} actions={pageActions} />
+      <PageHeader title={projet.nom} leading={<ProjetPastille projet={projet} />} actions={pageActions} />
 
       <div className="flex flex-col gap-6">
         <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">

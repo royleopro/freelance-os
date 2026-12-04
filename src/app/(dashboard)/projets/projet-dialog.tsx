@@ -8,6 +8,7 @@ import { SidePanel } from "@/components/side-panel";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { CouleurPicker, IconePicker } from "@/components/projet-identite";
 import {
   Select,
   SelectContent,
@@ -31,6 +32,8 @@ const emptyForm = {
   tjm: "",
   date_debut: "",
   deadline: "",
+  couleur: null as string | null,
+  icone: null as string | null,
 };
 
 function projetToForm(p: Projet) {
@@ -42,6 +45,8 @@ function projetToForm(p: Projet) {
     tjm: p.tjm ? String(p.tjm) : "",
     date_debut: p.date_debut ?? "",
     deadline: p.deadline ?? "",
+    couleur: p.couleur ?? null,
+    icone: p.icone ?? null,
   };
 }
 
@@ -67,6 +72,10 @@ export function ProjetDialog({
     setForm((prev) => ({ ...prev, [field]: value }));
   }
 
+  function setIdentite(field: "couleur" | "icone", value: string | null) {
+    setForm((prev) => ({ ...prev, [field]: value }));
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!form.nom.trim()) return;
@@ -82,6 +91,8 @@ export function ProjetDialog({
       tjm: parseFloat(form.tjm) || 0,
       date_debut: form.date_debut || null,
       deadline: form.deadline || null,
+      couleur: form.couleur,
+      icone: form.icone,
     };
 
     const { error } = isEdit
@@ -173,6 +184,16 @@ export function ProjetDialog({
                 </SelectContent>
               </Select>
             </div>
+          </div>
+
+          <div className="space-y-2">
+            <Label>Couleur</Label>
+            <CouleurPicker value={form.couleur} type={form.type} onChange={(c) => setIdentite("couleur", c)} />
+          </div>
+
+          <div className="space-y-2">
+            <Label>Icône</Label>
+            <IconePicker value={form.icone} type={form.type} onChange={(i) => setIdentite("icone", i)} />
           </div>
 
           <div className="space-y-2">
