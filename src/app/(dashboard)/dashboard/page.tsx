@@ -650,7 +650,6 @@ export default function DashboardPage() {
             <p className="text-center text-sm text-muted-foreground">
               {level === "annee" && "Clique sur un mois pour voir le détail par semaine."}
               {level === "mois" && "Clique sur une semaine pour voir le détail par jour."}
-              {level === "semaine" && "Clique sur un jour pour voir sa répartition."}
               {level === "jour" && "Répartition par projet pour ce jour."}
             </p>
             {level !== "jour" && legendeHeures.length > 0 && (
