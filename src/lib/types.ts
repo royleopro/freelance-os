@@ -84,7 +84,7 @@ export interface SessionHeure {
 }
 
 export interface SessionHeureAvecProjet extends SessionHeure {
-  projets: { nom: string; type?: string } | null;
+  projets: { nom: string; type?: string; couleur?: string | null; icone?: string | null } | null;
 }
 
 export type TransactionStatut = "paye" | "signe" | "en_attente" | "previsionnel";

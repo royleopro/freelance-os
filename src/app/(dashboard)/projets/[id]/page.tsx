@@ -28,6 +28,7 @@ import { GererPaiementsDialog } from "@/components/gerer-paiements-dialog";
 import { PaiementsDevis } from "./paiements-devis";
 import { getEtiquette } from "@/lib/etiquettes";
 import { ProjetPastille } from "@/components/projet-identite";
+import { varCouleurProjet } from "@/lib/projet-couleur";
 import { cn } from "@/lib/utils";
 
 const MOIS = ["Jan", "Fév", "Mar", "Avr", "Mai", "Juin", "Juil", "Août", "Sep", "Oct", "Nov", "Déc"];
@@ -273,7 +274,7 @@ export default function ProjetDetailPage() {
                     <XAxis dataKey="label" tick={{ fill: "var(--muted-foreground)", fontSize: 12 }} axisLine={false} tickLine={false} />
                     <YAxis tick={{ fill: "var(--muted-foreground)", fontSize: 12 }} axisLine={false} tickLine={false} />
                     <Tooltip cursor={{ fill: "var(--secondary)" }} formatter={(v) => formatHeures(Number(v))} contentStyle={{ background: "var(--popover)", border: "1px solid var(--border)", borderRadius: 8 }} />
-                    <Bar dataKey="value" fill="var(--chart-1)" radius={4} />
+                    <Bar dataKey="value" fill={varCouleurProjet(projet)} radius={4} />
                   </BarChart>
                 </ResponsiveContainer>
               )}

@@ -27,8 +27,8 @@ export const ETAT_SUIVANT: Partial<Record<TransactionStatut, TransactionStatut>>
 
 const ETAT_STYLE: Record<string, string> = {
   previsionnel: "bg-secondary text-secondary-foreground",
-  signe: "bg-chart-2/20 text-foreground",
-  en_attente: "bg-chart-4/20 text-foreground",
+  signe: "bg-[var(--state-signed)]/20 text-foreground",
+  en_attente: "bg-chart-2/20 text-foreground",
 };
 
 type Filtre = "tous" | "retard" | "en_attente" | "signe" | "previsionnel";

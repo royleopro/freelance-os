@@ -3,7 +3,8 @@
 import { useEffect, useState, useCallback, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import type { Projet, Devis, TransactionCA, SessionHeureAvecProjet, Parametre, Objectif, Provision } from "@/lib/types";
+import type { Projet, ProjetType, Devis, TransactionCA, SessionHeureAvecProjet, Parametre, Objectif, Provision } from "@/lib/types";
+import { varCouleurProjet } from "@/lib/projet-couleur";
 import { SemaineCalendrierCard } from "./semaine-calendrier-card";
 import { formatEuro, formatHeures } from "@/lib/format";
 import { Amount } from "@/components/amount";
@@ -90,7 +91,7 @@ export default function DashboardPage() {
         for (;;) {
           const { data, error } = await supabase
             .from("sessions_heures")
-            .select("*, projets(nom, type)")
+            .select("*, projets(nom, type, couleur, icone)")
             .order("date", { ascending: false })
             .range(from, from + PAGE - 1);
           if (error) return { data: null, error };
@@ -322,7 +323,12 @@ export default function DashboardPage() {
     const max = Math.max(pas, Math.ceil((mx * 1.05) / pas) * pas);
     return { pas, max, graduations: Array.from({ length: max / pas + 1 }, (_, i) => i * pas) };
   })();
-  const couleurProjet = (nom: string) => `var(--chart-${(legendeHeures.indexOf(nom) % 5) + 1})`;
+  // Couleur de chaque projet, lue sur ses sessions (table projets)
+  const projetParNom = new Map(sessionsAnnee.flatMap((s) => (s.projets ? [[s.projets.nom, s.projets] as const] : [])));
+  const couleurProjet = (nom: string) => {
+    const p = projetParNom.get(nom);
+    return p ? varCouleurProjet({ couleur: p.couleur ?? null, type: (p.type as ProjetType) ?? "client" }) : "var(--muted-foreground)";
+  };
 
   // Navigation ‹ › : bornes de l'année (janvier → aujourd'hui pour l'année en cours, sinon décembre)
   const premierJour = new Date(year, 0, 1);
@@ -424,7 +430,7 @@ export default function DashboardPage() {
     const base = [
       { label: "CA payé", value: caPaye, className: "bg-chart-1", detail: detailParProjet("paye") },
       { label: "Facturé en attente", value: caAttente, className: "bg-chart-2", detail: detailParProjet("en_attente") },
-      { label: "Signé", value: caSigne, className: "bg-chart-4", detail: detailParProjet("signe") },
+      { label: "Signé", value: caSigne, className: "bg-[var(--state-signed)]", detail: detailParProjet("signe") },
       { label: "Prévisionnel", value: caPrevu, className: "", detail: detailParProjet("previsionnel") },
     ];
     // Au-delà de l'objectif : les segments sont coupés à l'objectif
@@ -587,7 +593,7 @@ export default function DashboardPage() {
                   <ResponsiveContainer width="100%" height="100%">
                     <PieChart>
                       <Pie data={dayByProject} dataKey="value" nameKey="name" innerRadius="55%" outerRadius="90%" stroke="none">
-                        {dayByProject.map((d, i) => <Cell key={d.name} fill={`var(--chart-${(i % 5) + 1})`} />)}
+                        {dayByProject.map((d) => <Cell key={d.name} fill={couleurProjet(d.name)} />)}
                       </Pie>
                       <Tooltip formatter={(v) => formatHeures(Number(v))} contentStyle={{ background: "var(--popover)", border: "1px solid var(--border)", borderRadius: 8 }} />
                     </PieChart>

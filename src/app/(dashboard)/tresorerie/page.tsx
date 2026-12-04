@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
-import type { Abonnement, Parametre, TransactionCA } from "@/lib/types";
+import type { Abonnement, Parametre, ProjetType, TransactionCA } from "@/lib/types";
+import { varCouleurProjet } from "@/lib/projet-couleur";
 import { formatEuro } from "@/lib/format";
 import { Amount } from "@/components/amount";
 import { Button } from "@/components/ui/button";
@@ -20,7 +21,7 @@ import { Eye, Pencil, Plus, Trash2 } from "lucide-react";
 import { AbonnementPanel } from "./abonnement-panel";
 import { TresorerieProjection, type ProjetCouleur } from "./tresorerie-projection";
 import { TresorerieEncaissements, ETAT_LABEL, ETAT_SUIVANT, echeanceAujourdhui } from "./tresorerie-encaissements";
-import { TresorerieFrais, couleurCategorie } from "./tresorerie-frais";
+import { TresorerieFrais } from "./tresorerie-frais";
 import {
   HORIZON,
   caASigner,
@@ -42,7 +43,7 @@ export default function TresoreriePage() {
   const [abonnements, setAbonnements] = useState<Abonnement[]>([]);
   const [transactions, setTransactions] = useState<TransactionCA[]>([]);
   const [parametres, setParametres] = useState<Parametre[]>([]);
-  const [projets, setProjets] = useState<{ id: string; nom: string }[]>([]);
+  const [projets, setProjets] = useState<{ id: string; nom: string; couleur: string | null; type: ProjetType; icone: string | null }[]>([]);
   const [devisNoms, setDevisNoms] = useState<Record<string, string>>({});
 
   const [salaire, setSalaire] = useState(2000);
@@ -61,7 +62,7 @@ export default function TresoreriePage() {
     try {
       const supabase = createClient();
       const [projRes, devisRes, aboRes, txRes, paramRes] = await Promise.all([
-        supabase.from("projets").select("id, nom"),
+        supabase.from("projets").select("id, nom, couleur, type, icone"),
         supabase.from("devis").select("id, libelle"),
         supabase.from("abonnements").select("*").order("created_at", { ascending: true }),
         supabase.from("transactions_ca").select("*"),
@@ -72,7 +73,7 @@ export default function TresoreriePage() {
         setError("Impossible de charger la trésorerie.");
         return;
       }
-      setProjets((projRes.data as { id: string; nom: string }[]) ?? []);
+      setProjets((projRes.data as { id: string; nom: string; couleur: string | null; type: ProjetType; icone: string | null }[]) ?? []);
       setDevisNoms(Object.fromEntries(((devisRes.data as { id: string; libelle: string }[]) ?? []).map((d) => [d.id, d.libelle])));
       setAbonnements((aboRes.data as Abonnement[]) ?? []);
       setTransactions((txRes.data as TransactionCA[]) ?? []);
@@ -102,7 +103,7 @@ export default function TresoreriePage() {
   const categories = useMemo(() => categoriesFrais(abonnements), [abonnements]);
 
   const projetsCouleur: ProjetCouleur[] = useMemo(
-    () => projets.map((p, i) => ({ id: p.id, nom: p.nom, couleur: couleurCategorie(i) })),
+    () => projets.map((p) => ({ id: p.id, nom: p.nom, couleur: varCouleurProjet(p) })),
     [projets]
   );
 
