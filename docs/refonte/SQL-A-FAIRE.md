@@ -10,6 +10,20 @@ Rappel : changements additifs, rétrocompatibles, idempotents. La base est parta
 | fiche projet | `supabase/20261202-statut-previsionnel.sql` | ⏳ à exécuter (statut `previsionnel` dans la contrainte) |
 | 10 | `supabase/20261202-calendrier.sql` puis `supabase/20261203-calendrier-acces.sql` | ⏳ à exécuter dans cet ordre |
 | 10c | `supabase/20261202-jours-a-placer.sql` | ✅ exécuté par Léo |
+| couleur/logo projet | `supabase/20261204-projet-couleur-logo.sql` | ⏳ à exécuter (3 colonnes sur `projets`, bucket `projet-logos`, vue `projets_with_ca` recréée) |
+
+## Entrée — couleur, icône et logo par projet
+
+Pourquoi : chaque projet a une couleur (palette dédiée, distincte des états), une icône par défaut selon le type, et un logo optionnel.
+⚠️ À exécuter manuellement dans Supabase SQL Editor (après validation de Léo)
+Fichier : `supabase/20261204-projet-couleur-logo.sql`
+Retour arrière : en commentaire en fin de fichier.
+Code qui en dépend : sélecteur de couleur et d'icône dans le dialog projet, logo sur la liste et la fiche projet, couleurs des graphiques par projet.
+
+Points de décision :
+- Vérifier avant exécution que la vue `projets_with_ca` en base correspond à `supabase/create-vue-projets-with-ca.sql` (commande dans l'en-tête du fichier).
+- Le bucket `projet-logos` est privé : l'app affiche les logos par URL signée.
+- Pas de contrainte `check` sur `couleur` : la liste des couleurs vit dans le code, pour pouvoir la faire évoluer sans migration.
 
 ## Entrée — jours à placer (lot 10c, §2 bis)
 
