@@ -188,6 +188,21 @@
   --brand-border: var(--border);
   --brand-text: var(--foreground);
 
+  /* États : couleur = message (vert payé, rouge retard seulement) */
+  --state-signed: oklch(80% 0.13 195);
+
+  /* Projets : palette dédiée, jamais utilisée pour un état. Clé stockée en base. */
+  --project-rose: oklch(74% 0.14 355);
+  --project-corail: oklch(72% 0.15 50);
+  --project-citron: oklch(84% 0.14 108);
+  --project-turquoise: oklch(78% 0.12 185);
+  --project-cyan: oklch(78% 0.12 215);
+  --project-fuchsia: oklch(72% 0.18 325);
+  --project-ardoise: oklch(66% 0.035 250);
+  --project-sauge: oklch(70% 0.05 150);
+  --project-sable: oklch(74% 0.05 75);
+  --project-taupe: oklch(62% 0.03 35);
+
   color-scheme: dark;
 }
 

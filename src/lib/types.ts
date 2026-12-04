@@ -40,6 +40,8 @@ export interface Projet {
   date_debut: string | null;
   deadline: string | null;
   description: string | null;
+  couleur: string | null; // clé de palette, voir lib/projet-couleur.ts ; null = couleur du type
+  icone: string | null;   // nom d'icône lucide ; null = icône du type
   created_at: string;
   updated_at: string;
   // Computed from projets_with_ca view
