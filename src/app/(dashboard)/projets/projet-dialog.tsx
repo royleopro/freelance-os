@@ -8,7 +8,7 @@ import { SidePanel } from "@/components/side-panel";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { CouleurPicker, IconePicker } from "@/components/projet-identite";
+import { CouleurChoix, IconeChoix } from "@/components/projet-identite";
 import {
   Select,
   SelectContent,
@@ -186,14 +186,9 @@ export function ProjetDialog({
             </div>
           </div>
 
-          <div className="space-y-2">
-            <Label>Couleur</Label>
-            <CouleurPicker value={form.couleur} type={form.type} onChange={(c) => setIdentite("couleur", c)} />
-          </div>
-
-          <div className="space-y-2">
-            <Label>Icône</Label>
-            <IconePicker value={form.icone} type={form.type} onChange={(i) => setIdentite("icone", i)} />
+          <div className="space-y-4">
+            <CouleurChoix value={form.couleur} type={form.type} onChange={(c) => setIdentite("couleur", c)} />
+            <IconeChoix value={form.icone} type={form.type} onChange={(i) => setIdentite("icone", i)} />
           </div>
 
           <div className="space-y-2">

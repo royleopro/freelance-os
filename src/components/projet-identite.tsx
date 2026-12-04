@@ -1,8 +1,10 @@
 "use client";
 
+import { useState } from "react";
 import {
   Briefcase,
   Building2,
+  ChevronDown,
   Code2,
   Laptop,
   Megaphone,
@@ -41,6 +43,7 @@ export const ICONE_PAR_DEFAUT: Record<ProjetType, string> = {
   interne: "building",
 };
 
+/** Clé d'icône effective : celle choisie, sinon celle du type. */
 export function cleIconeProjet(projet: { icone?: string | null; type: ProjetType }): string {
   return projet.icone && ICONES_PROJET[projet.icone] ? projet.icone : ICONE_PAR_DEFAUT[projet.type];
 }
@@ -68,8 +71,50 @@ export function ProjetPastille({
   );
 }
 
-/** Choix de la couleur : une pastille par couleur, la couleur par défaut est indiquée. */
-export function CouleurPicker({
+/**
+ * Choix replié par défaut : une ligne avec la valeur, un clic ouvre le panneau,
+ * un clic sur une valeur la choisit et referme.
+ */
+function ChoixReplie({
+  libelle,
+  apercu,
+  ouvert,
+  onToggle,
+  children,
+}: {
+  libelle: string;
+  apercu: React.ReactNode;
+  ouvert: boolean;
+  onToggle: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="space-y-2">
+      <span className="text-sm font-medium">{libelle}</span>
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-expanded={ouvert}
+        className={cn(
+          "flex h-10 w-full items-center gap-3 rounded-lg border bg-transparent px-3 text-left text-sm transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+          ouvert ? "border-muted-foreground" : "border-input hover:border-muted-foreground",
+        )}
+      >
+        {apercu}
+        <ChevronDown
+          className={cn("ml-auto size-4 text-muted-foreground transition-transform", ouvert && "rotate-180")}
+          aria-hidden
+        />
+      </button>
+      {ouvert && (
+        <div className="rounded-xl border bg-popover p-3 shadow-md">{children}</div>
+      )}
+    </div>
+  );
+}
+
+/** Couleur : palette selon le type (vives pour client/prospect, sourdes pour interne). */
+export function CouleurChoix({
   value,
   type,
   onChange,
@@ -78,49 +123,52 @@ export function CouleurPicker({
   type: ProjetType;
   onChange: (couleur: ProjetCouleur | null) => void;
 }) {
+  const [ouvert, setOuvert] = useState(false);
   const effective = couleurProjet({ couleur: value, type });
   const defaut = COULEUR_PAR_DEFAUT[type];
-  const groupes: { titre: string; cles: readonly ProjetCouleur[] }[] = [
-    { titre: "Externes", cles: PROJET_COULEURS.externes },
-    { titre: "Internes", cles: PROJET_COULEURS.internes },
-  ];
+  const palette = type === "interne" ? PROJET_COULEURS.internes : PROJET_COULEURS.externes;
+
   return (
-    <div className="space-y-3">
-      {groupes.map((g) => (
-        <div key={g.titre} className="space-y-1.5">
-          <p className="text-xs text-muted-foreground">{g.titre}</p>
-          <div className="flex flex-wrap gap-2">
-            {g.cles.map((cle) => {
-              const actif = effective === cle;
-              return (
-                <button
-                  key={cle}
-                  type="button"
-                  onClick={() => onChange(cle === defaut ? null : cle)}
-                  aria-label={PROJET_COULEUR_LABELS[cle]}
-                  aria-pressed={actif}
-                  title={PROJET_COULEUR_LABELS[cle]}
-                  className={cn(
-                    "size-10 rounded-full border-2 transition-transform hover:scale-105",
-                    actif ? "border-foreground" : "border-transparent",
-                  )}
-                  style={{ background: `var(--project-${cle})` }}
-                />
-              );
-            })}
-          </div>
-        </div>
-      ))}
-      <p className="text-xs text-muted-foreground">
-        Couleur : {PROJET_COULEUR_LABELS[effective]}
-        {value === null && " (par défaut pour ce type)"}
-      </p>
-    </div>
+    <ChoixReplie
+      libelle="Couleur"
+      ouvert={ouvert}
+      onToggle={() => setOuvert((o) => !o)}
+      apercu={
+        <>
+          <span className="size-4 shrink-0 rounded-full" style={{ background: `var(--project-${effective})` }} aria-hidden />
+          <span>{PROJET_COULEUR_LABELS[effective]}</span>
+        </>
+      }
+    >
+      <div className="flex flex-wrap gap-2.5">
+        {palette.map((cle) => {
+          const actif = effective === cle;
+          return (
+            <button
+              key={cle}
+              type="button"
+              aria-label={PROJET_COULEUR_LABELS[cle]}
+              aria-pressed={actif}
+              title={PROJET_COULEUR_LABELS[cle]}
+              onClick={() => {
+                onChange(cle === defaut ? null : cle);
+                setOuvert(false);
+              }}
+              className={cn(
+                "size-9 rounded-full transition-transform hover:scale-105 outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+                actif && "ring-2 ring-foreground ring-offset-2 ring-offset-popover",
+              )}
+              style={{ background: `var(--project-${cle})` }}
+            />
+          );
+        })}
+      </div>
+    </ChoixReplie>
   );
 }
 
-/** Choix de l'icône, « Par défaut » quand rien n'est choisi. */
-export function IconePicker({
+/** Icône : grille de 4 colonnes, icône du type par défaut. */
+export function IconeChoix({
   value,
   type,
   onChange,
@@ -129,28 +177,49 @@ export function IconePicker({
   type: ProjetType;
   onChange: (icone: string | null) => void;
 }) {
-  const effective = value && ICONES_PROJET[value] ? value : ICONE_PAR_DEFAUT[type];
+  const [ouvert, setOuvert] = useState(false);
+  const effective = cleIconeProjet({ icone: value, type });
+  const defaut = ICONE_PAR_DEFAUT[type];
+  const { label, Icon: IconeEffective } = ICONES_PROJET[effective];
+
   return (
-    <div className="flex flex-wrap gap-2">
-      {Object.entries(ICONES_PROJET).map(([cle, { label, Icon }]) => {
-        const actif = effective === cle;
-        return (
-          <button
-            key={cle}
-            type="button"
-            onClick={() => onChange(cle === ICONE_PAR_DEFAUT[type] ? null : cle)}
-            aria-label={label}
-            aria-pressed={actif}
-            title={label}
-            className={cn(
-              "flex size-10 items-center justify-center rounded-lg border transition-colors",
-              actif ? "border-foreground bg-secondary" : "border-border text-muted-foreground hover:bg-secondary",
-            )}
-          >
-            <Icon className="size-4" />
-          </button>
-        );
-      })}
-    </div>
+    <ChoixReplie
+      libelle="Icône"
+      ouvert={ouvert}
+      onToggle={() => setOuvert((o) => !o)}
+      apercu={
+        <>
+          <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-md bg-secondary">
+            <IconeEffective className="size-3.5" />
+          </span>
+          <span>{label}</span>
+        </>
+      }
+    >
+      <div className="grid grid-cols-4 gap-1.5">
+        {Object.entries(ICONES_PROJET).map(([cle, { label: libelle, Icon }]) => {
+          const actif = effective === cle;
+          return (
+            <button
+              key={cle}
+              type="button"
+              aria-label={libelle}
+              aria-pressed={actif}
+              title={libelle}
+              onClick={() => {
+                onChange(cle === defaut ? null : cle);
+                setOuvert(false);
+              }}
+              className={cn(
+                "flex size-10 items-center justify-center rounded-lg text-muted-foreground transition-colors outline-none hover:bg-secondary hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50",
+                actif && "bg-secondary text-foreground ring-1 ring-foreground",
+              )}
+            >
+              <Icon className="size-4" />
+            </button>
+          );
+        })}
+      </div>
+    </ChoixReplie>
   );
 }
