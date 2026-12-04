@@ -6,6 +6,11 @@ export async function updateSession(request: NextRequest) {
     request,
   })
 
+  // Routes du plugin Mac : authentifiées par token (PLUGIN_API_TOKEN), pas par session Supabase.
+  if (request.nextUrl.pathname.startsWith('/api/plugin/')) {
+    return supabaseResponse
+  }
+
   // With Fluid compute, don't put this client in a global environment
   // variable. Always create a new one on each request.
   const supabase = createServerClient(
