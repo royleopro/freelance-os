@@ -20,7 +20,7 @@ import { CreateDevisForm } from "@/components/forms/create-devis-form";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
-import { Bar, BarChart, CartesianGrid, Cell, LabelList, Pie, PieChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Calculator, ChevronLeft, ChevronRight, Clock, Download, Eye, ExternalLink, FileText, RefreshCw } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -251,11 +251,14 @@ export default function DashboardPage() {
     for (let d = lundiDe(first); d <= last; d.setDate(d.getDate() + 7)) keys.push(iso(d));
     return keys.map((key) => {
       const start = new Date(key + "T00:00:00");
+      // Seuls les jours du mois affiché : une semaine à cheval sur deux mois ne compte pas les jours voisins
       const days = Array.from({ length: 7 }, (_, i) => {
         const d = new Date(start);
         d.setDate(start.getDate() + i);
-        return iso(d);
-      });
+        return d;
+      })
+        .filter((d) => d.getMonth() === hMonth)
+        .map((d) => iso(d));
       const total = sessionsAnnee.filter((s) => days.includes(s.date)).reduce((sum, s) => sum + s.duree, 0);
       return { key, days, total };
     });
@@ -611,7 +614,7 @@ export default function DashboardPage() {
                       }}
                     />
                     <YAxis domain={[0, echelleHeures.max]} ticks={echelleHeures.graduations} tickFormatter={(v) => `${v}h`} tick={{ fill: "var(--muted-foreground)", fontSize: 12 }} axisLine={false} tickLine={false} />
-                    <Tooltip shared={false} cursor={{ fill: "var(--secondary)" }} content={(props: unknown) => <TooltipHeures {...(props as TooltipHeuresProps)} />} />
+                    <Tooltip cursor={{ fill: "var(--secondary)" }} content={(props: unknown) => <TooltipHeures {...(props as TooltipHeuresProps)} />} />
                     {level === "annee" && moyenneMensuelle > 0 && (
                       <ReferenceLine
                         y={moyenneMensuelle}
@@ -637,23 +640,7 @@ export default function DashboardPage() {
                           else if (level === "mois") { setHWeek(key); setLevel("semaine"); }
                           else if (level === "semaine") { setHDay(key); setLevel("jour"); }
                         }}
-                      >
-                        {i === legendeHeures.length - 1 && (
-                          <LabelList
-                            position="top"
-                            content={(props: unknown) => {
-                              const p = props as { x?: number; y?: number; width?: number; index?: number };
-                              const row = heuresRows[p.index ?? -1];
-                              if (!row || Number(row.total) <= 0) return null;
-                              return (
-                                <text x={(p.x ?? 0) + (p.width ?? 0) / 2} y={(p.y ?? 0) - 6} textAnchor="middle" fill="var(--foreground)" fontSize={12}>
-                                  {formatHeures(Number(row.total))}
-                                </text>
-                              );
-                            }}
-                          />
-                        )}
-                      </Bar>
+                      />
                     ))}
                   </BarChart>
                 </ResponsiveContainer>
@@ -663,7 +650,6 @@ export default function DashboardPage() {
             <p className="text-center text-sm text-muted-foreground">
               {level === "annee" && "Clique sur un mois pour voir le détail par semaine."}
               {level === "mois" && "Clique sur une semaine pour voir le détail par jour."}
-              {level === "semaine" && "Clique sur un jour pour voir sa répartition."}
               {level === "jour" && "Répartition par projet pour ce jour."}
             </p>
             {level !== "jour" && legendeHeures.length > 0 && (
@@ -910,14 +896,15 @@ export default function DashboardPage() {
 interface TooltipHeuresProps {
   active?: boolean;
   label?: string;
-  payload?: { dataKey?: string | number; name?: string; value?: number | string; color?: string; fill?: string }[];
+  payload?: { dataKey?: string | number; name?: string; value?: number | string; color?: string; fill?: string; payload?: { total?: number } }[];
 }
 
-/** Tooltip des heures : seules les catégories non nulles de la colonne survolée sont listées. */
+/** Tooltip des heures : détail de toute la barre survolée (un segment par projet) + total de la barre. */
 function TooltipHeures({ active, label, payload }: TooltipHeuresProps) {
   if (!active || !payload) return null;
   const lignes = payload.filter((p) => Number(p.value ?? 0) > 0);
   if (lignes.length === 0) return null;
+  const total = Number(payload[0]?.payload?.total ?? lignes.reduce((s, p) => s + Number(p.value ?? 0), 0));
   return (
     <div className="rounded-lg border border-border bg-popover px-3 py-2 text-sm text-popover-foreground shadow-md">
       {label && <p className="mb-1 font-medium">{label}</p>}
@@ -932,6 +919,10 @@ function TooltipHeures({ active, label, payload }: TooltipHeuresProps) {
           </li>
         ))}
       </ul>
+      <div className="mt-1.5 flex items-center justify-between gap-4 border-t border-border pt-1.5 font-medium">
+        <span>Total</span>
+        <span className="tabular-nums">{formatHeures(total)}</span>
+      </div>
     </div>
   );
 }
