@@ -10,7 +10,7 @@ Rappel : changements additifs, rétrocompatibles, idempotents. La base est parta
 | fiche projet | `supabase/20261202-statut-previsionnel.sql` | ⏳ à exécuter (statut `previsionnel` dans la contrainte) |
 | 10 | `supabase/20261202-calendrier.sql` puis `supabase/20261203-calendrier-acces.sql` | ⏳ à exécuter dans cet ordre |
 | 10c | `supabase/20261202-jours-a-placer.sql` | ✅ exécuté par Léo |
-| couleur/icône projet | `supabase/20261204-projet-couleur-logo.sql` | ⏳ à exécuter (2 colonnes sur `projets`, rien d'autre) |
+| couleur/icône projet | `supabase/20261204-projet-couleur-logo.sql` | ✅ exécuté par Léo (2 colonnes sur `projets`, rien d'autre) |
 | logo projet | `supabase/20261205-projet-logo.sql` | ✅ exécuté par Léo (1 colonne `logo_path`, bucket public `projet-logos`, 4 règles sur `storage.objects`) |
 
 ## Entrée — logo par projet
