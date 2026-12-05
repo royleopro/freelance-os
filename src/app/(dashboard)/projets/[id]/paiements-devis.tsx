@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils";
 /** Les quatre états de paiement, dans l'ordre de la maquette (prévisionnel → signé → facturé → payé). */
 export const ETATS: { value: TransactionStatut; label: string; couleur: string }[] = [
   { value: "previsionnel", label: "Prévisionnel", couleur: "color-mix(in oklab, var(--chart-3) 45%, var(--card))" },
-  { value: "signe", label: "Signé", couleur: "var(--chart-4)" },
+  { value: "signe", label: "Signé", couleur: "var(--state-signed)" },
   { value: "en_attente", label: "Facturé", couleur: "var(--chart-2)" },
   { value: "paye", label: "Payé", couleur: "var(--chart-1)" },
 ];

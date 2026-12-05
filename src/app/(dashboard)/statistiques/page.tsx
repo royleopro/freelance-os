@@ -1,5 +1,6 @@
 "use client";
 
+import { varCouleurProjet } from "@/lib/projet-couleur";
 import React, { useEffect, useState, useCallback, useMemo } from "react";
 import { Amount } from "@/components/amount";
 import { createClient } from "@/lib/supabase/client";
@@ -112,8 +113,9 @@ export default function RapportPage() {
         return { data: all, error: null };
       }
 
-      const [projetsRes, txRes, sessRes, paramRes, objRes, devisRes] = await Promise.all([
+      const [projetsRes, identitesRes, txRes, sessRes, paramRes, objRes, devisRes] = await Promise.all([
         supabase.from("projets_with_ca").select("*"),
+        supabase.from("projets").select("id, couleur, icone"),
         supabase.from("transactions_ca").select("*"),
         fetchAllSessions(),
         supabase.from("parametres").select("*"),
@@ -121,7 +123,9 @@ export default function RapportPage() {
         supabase.from("devis").select("*"),
       ]);
 
-      setProjets((projetsRes.data as Projet[]) ?? []);
+      // Couleur et icône viennent de la table projets (la vue ne les contient pas)
+      const identites = new Map((identitesRes.data ?? []).map((i) => [i.id as string, i]));
+      setProjets(((projetsRes.data as Projet[]) ?? []).map((p) => ({ ...p, couleur: identites.get(p.id)?.couleur ?? null, icone: identites.get(p.id)?.icone ?? null })));
       setTransactions((txRes.data as TransactionCA[]) ?? []);
       setSessions(sessRes.data ?? []);
       setParametres((paramRes.data as Parametre[]) ?? []);
@@ -680,7 +684,7 @@ export default function RapportPage() {
       cur.value += t.montant;
       map.set(t.projet_id, cur);
     }
-    return [...map.values()].sort((a, b) => b.value - a.value).map((p) => ({ name: p.nom, value: Math.round(p.value) }));
+    return [...map.entries()].sort((a, b) => b[1].value - a[1].value).map(([id, p]) => ({ id, name: p.nom, value: Math.round(p.value) }));
   }, [txInPeriod, projets]);
   const [repartition, setRepartition] = useState<"projets" | "statuts">("projets");
 
@@ -696,7 +700,18 @@ export default function RapportPage() {
     ].filter((x) => x.value > 0);
   }, [txInPeriod]);
   const repartitionDonnees = repartition === "projets" ? caParProjet : caParStatut;
-  const repartitionColors = ["var(--chart-1)", "var(--chart-2)", "var(--chart-4)", "var(--chart-3)", "var(--chart-5)"];
+  const couleurDuProjetId = (id: string) => {
+    const p = projets.find((x) => x.id === id);
+    return p ? varCouleurProjet(p) : "var(--muted-foreground)";
+  };
+  const couleurStatut: Record<string, string> = {
+    "CA payé": "var(--chart-1)",
+    "Facturé en attente": "var(--chart-2)",
+    Signé: "var(--state-signed)",
+  };
+  const repartitionCouleurs = repartitionDonnees.map((d) =>
+    repartition === "projets" && "id" in d ? couleurDuProjetId(d.id as string) : (couleurStatut[d.name] ?? "var(--muted-foreground)"),
+  );
 
   // ───── Période précédente (même durée) pour les variations ─────
   const plagePrec = useMemo(() => plagePrecedente(plage), [plage]);
@@ -901,7 +916,7 @@ export default function RapportPage() {
               <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
                 <li className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-chart-1" aria-hidden />CA payé</li>
                 <li className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-chart-2" aria-hidden />Facturé en attente</li>
-                <li className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-chart-4" aria-hidden />Signé</li>
+                <li className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-[var(--state-signed)]" aria-hidden />Signé</li>
                 <li className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm border border-primary" aria-hidden />Reste à faire pour atteindre l&apos;objectif du mois</li>
               </ul>
               <div className="h-72">
@@ -913,7 +928,7 @@ export default function RapportPage() {
                     <Tooltip cursor={{ fill: "var(--secondary)" }} formatter={(v, nom) => [formatEuro(Number(v)), String(nom)]} contentStyle={{ background: "var(--popover)", border: "1px solid var(--border)", borderRadius: 8 }} />
                     <Bar dataKey="paye" name="CA payé" stackId="ca" fill="var(--chart-1)" />
                     <Bar dataKey="attente" name="Facturé en attente" stackId="ca" fill="var(--chart-2)" />
-                    <Bar dataKey="signe" name="Signé" stackId="ca" fill="var(--chart-4)" />
+                    <Bar dataKey="signe" name="Signé" stackId="ca" fill="var(--state-signed)" />
                     <Bar dataKey="reste" name="Reste à faire" stackId="ca" fill="color-mix(in oklab, var(--primary) 12%, transparent)" stroke="color-mix(in oklab, var(--primary) 55%, transparent)" radius={3} />
                   </BarChart>
                 </ResponsiveContainer>
@@ -938,7 +953,7 @@ export default function RapportPage() {
                     <ResponsiveContainer width="100%" height="100%">
                       <PieChart>
                         <Pie data={repartitionDonnees} dataKey="value" nameKey="name" innerRadius="62%" outerRadius="92%" stroke="none">
-                          {repartitionDonnees.map((_, i) => <Cell key={i} fill={repartitionColors[i % repartitionColors.length]} />)}
+                          {repartitionCouleurs.map((c, i) => <Cell key={i} fill={c} />)}
                         </Pie>
                         <Tooltip formatter={(v) => formatEuro(Number(v))} contentStyle={{ background: "var(--popover)", border: "1px solid var(--border)", borderRadius: 8 }} />
                       </PieChart>
@@ -951,7 +966,7 @@ export default function RapportPage() {
                   <ul className="flex flex-col divide-y divide-border text-sm">
                     {repartitionDonnees.slice(0, 6).map((d, i) => (
                       <li key={d.name} className="flex items-center justify-between gap-2 py-2">
-                        <span className="flex min-w-0 items-center gap-2"><span className="size-2.5 shrink-0 rounded-full" style={{ background: repartitionColors[i % repartitionColors.length] }} aria-hidden /><span className="truncate">{d.name}</span></span>
+                        <span className="flex min-w-0 items-center gap-2"><span className="size-2.5 shrink-0 rounded-full" style={{ background: repartitionCouleurs[i] }} aria-hidden /><span className="truncate">{d.name}</span></span>
                         <span className="flex shrink-0 items-center gap-3 tabular-nums"><span className="font-mono"><Amount value={d.value} /></span><span className="text-muted-foreground">{Math.round((d.value / totalRepartition) * 100)} %</span></span>
                       </li>
                     ))}
@@ -980,7 +995,7 @@ export default function RapportPage() {
                     <ResponsiveContainer width="100%" height="100%">
                       <PieChart>
                         <Pie data={heuresParProjetTous} dataKey="heures" nameKey="nom" innerRadius="62%" outerRadius="92%" stroke="none">
-                          {heuresParProjetTous.map((_, i) => <Cell key={i} fill={repartitionColors[i % repartitionColors.length]} />)}
+                          {heuresParProjetTous.map((p) => <Cell key={p.id} fill={couleurDuProjetId(p.id)} />)}
                         </Pie>
                       </PieChart>
                     </ResponsiveContainer>
@@ -994,7 +1009,7 @@ export default function RapportPage() {
                       const valeur = tjmParProjet.get(p.id) ? p.heures * (((tjmParProjet.get(p.id) ?? 0)) / 8) : null;
                       return (
                         <li key={p.id} className="flex items-center justify-between gap-2 py-2">
-                          <span className="flex min-w-0 items-center gap-2"><span className="size-2.5 shrink-0 rounded-full" style={{ background: repartitionColors[i % repartitionColors.length] }} aria-hidden /><span className="truncate">{p.nom}</span></span>
+                          <span className="flex min-w-0 items-center gap-2"><span className="size-2.5 shrink-0 rounded-full" style={{ background: couleurDuProjetId(p.id) }} aria-hidden /><span className="truncate">{p.nom}</span></span>
                           <span className="flex shrink-0 items-center gap-3 text-right tabular-nums">
                             <span className="flex flex-col items-end">
                               <span>{formatHeures(p.heures)} <span className="text-muted-foreground">{Math.round((p.heures / heuresTotalesProjets) * 100)} %</span></span>

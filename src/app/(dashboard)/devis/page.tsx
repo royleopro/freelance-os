@@ -2,7 +2,8 @@
 
 import { useEffect, useState, useCallback, useMemo } from "react";
 import { createClient } from "@/lib/supabase/client";
-import type { Devis, DevisStatut } from "@/lib/types";
+import type { Devis, DevisStatut, ProjetType } from "@/lib/types";
+import { varCouleurProjet } from "@/lib/projet-couleur";
 import { computeHeuresParDevis, devisCapacityHeures } from "@/lib/heures-par-devis";
 import { formatEuro, formatHeures } from "@/lib/format";
 import { Amount } from "@/components/amount";
@@ -32,7 +33,6 @@ const statutLabel: Record<DevisStatut, string> = {
   refuse: "Refusé",
 };
 
-const PALETTE = ["var(--chart-1)", "var(--chart-2)", "var(--chart-3)", "var(--chart-4)", "var(--chart-5)"];
 
 function dateCourte(d: string | null | undefined) {
   if (!d) return "";
@@ -92,7 +92,7 @@ function BarreSegments({ segments, total }: { segments: { value: number; classNa
 
 export default function DevisPage() {
   const [devisList, setDevisList] = useState<DevisAvecProjet[]>([]);
-  const [projets, setProjets] = useState<{ id: string; nom: string }[]>([]);
+  const [projets, setProjets] = useState<{ id: string; nom: string; couleur: string | null; type: ProjetType; icone: string | null }[]>([]);
   const [paiementsParDevis, setPaiementsParDevis] = useState<Record<string, number>>({});
   const [attenteParDevis, setAttenteParDevis] = useState<Record<string, number>>({});
   const [allSessions, setAllSessions] = useState<{ projet_id: string; date: string; duree: number; facturable: boolean }[]>([]);
@@ -118,7 +118,7 @@ export default function DevisPage() {
       const supabase = createClient();
       const [devisRes, projetsRes, txRes, sessionsRes] = await Promise.all([
         supabase.from("devis").select("*, projets(nom)").order("created_at", { ascending: false }),
-        supabase.from("projets").select("id, nom").order("nom", { ascending: true }),
+        supabase.from("projets").select("id, nom, couleur, type, icone").order("nom", { ascending: true }),
         supabase.from("transactions_ca").select("devis_id, montant, statut").not("devis_id", "is", null),
         supabase.from("sessions_heures").select("projet_id, date, duree, facturable"),
       ]);
@@ -128,7 +128,7 @@ export default function DevisPage() {
         return;
       }
       setDevisList((devisRes.data as DevisAvecProjet[]) ?? []);
-      setProjets((projetsRes.data as { id: string; nom: string }[]) ?? []);
+      setProjets((projetsRes.data as { id: string; nom: string; couleur: string | null; type: ProjetType; icone: string | null }[]) ?? []);
       const map: Record<string, number> = {};
       const attente: Record<string, number> = {};
       for (const tx of (txRes.data as { devis_id: string; montant: number; statut: string }[]) ?? []) {
@@ -158,7 +158,10 @@ export default function DevisPage() {
   }, [devisList]);
 
   const projetOptions = useMemo(() => projets.map((p) => ({ value: p.id, label: p.nom })), [projets]);
-  const couleurProjet = (id: string | null) => PALETTE[Math.max(0, projets.findIndex((p) => p.id === id)) % PALETTE.length];
+  const couleurProjet = (id: string | null) => {
+    const p = projets.find((x) => x.id === id);
+    return p ? varCouleurProjet(p) : "var(--muted-foreground)";
+  };
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();

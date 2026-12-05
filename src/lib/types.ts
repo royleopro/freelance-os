@@ -40,6 +40,9 @@ export interface Projet {
   date_debut: string | null;
   deadline: string | null;
   description: string | null;
+  couleur: string | null; // clé de palette, voir lib/projet-couleur.ts ; null = couleur du type
+  icone: string | null;   // nom d'icône lucide ; null = icône du type
+  logo_path: string | null; // chemin dans le bucket projet-logos ; prioritaire sur couleur et icône
   created_at: string;
   updated_at: string;
   // Computed from projets_with_ca view
@@ -82,7 +85,7 @@ export interface SessionHeure {
 }
 
 export interface SessionHeureAvecProjet extends SessionHeure {
-  projets: { nom: string; type?: string } | null;
+  projets: { nom: string; type?: string; couleur?: string | null; icone?: string | null } | null;
 }
 
 export type TransactionStatut = "paye" | "signe" | "en_attente" | "previsionnel";

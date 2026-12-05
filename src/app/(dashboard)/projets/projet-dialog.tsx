@@ -1,13 +1,15 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { PROJET_LOGO_BUCKET, extensionLogo, urlLogoProjet } from "@/lib/projet-logo";
 import { toast } from "sonner";
 import type { Projet, ProjetStatut, ProjetType } from "@/lib/types";
 import { SidePanel } from "@/components/side-panel";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { IdentiteChoix } from "@/components/projet-identite";
 import {
   Select,
   SelectContent,
@@ -31,6 +33,10 @@ const emptyForm = {
   tjm: "",
   date_debut: "",
   deadline: "",
+  couleur: null as string | null,
+  icone: null as string | null,
+  logo_path: null as string | null,
+  logoFile: null as File | null,
 };
 
 function projetToForm(p: Projet) {
@@ -42,6 +48,10 @@ function projetToForm(p: Projet) {
     tjm: p.tjm ? String(p.tjm) : "",
     date_debut: p.date_debut ?? "",
     deadline: p.deadline ?? "",
+    couleur: p.couleur ?? null,
+    icone: p.icone ?? null,
+    logo_path: p.logo_path ?? null,
+    logoFile: null as File | null,
   };
 }
 
@@ -67,12 +77,49 @@ export function ProjetDialog({
     setForm((prev) => ({ ...prev, [field]: value }));
   }
 
+  function setIdentite(field: "couleur" | "icone", value: string | null) {
+    setForm((prev) => ({ ...prev, [field]: value }));
+  }
+
+  /** Fichier choisi : il sera envoyé à l'enregistrement. null : logo retiré. */
+  function setLogo(fichier: File | null) {
+    setForm((prev) => ({ ...prev, logoFile: fichier, logo_path: fichier ? prev.logo_path : null }));
+  }
+
+  // Aperçu local du fichier choisi, libéré quand il change ou au démontage
+  const apercuLocal = useMemo(() => (form.logoFile ? URL.createObjectURL(form.logoFile) : null), [form.logoFile]);
+  useEffect(() => () => {
+    if (apercuLocal) URL.revokeObjectURL(apercuLocal);
+  }, [apercuLocal]);
+  const logoSrc = apercuLocal ?? urlLogoProjet(form.logo_path);
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!form.nom.trim()) return;
 
     setSaving(true);
     const supabase = createClient();
+    const storage = supabase.storage.from(PROJET_LOGO_BUCKET);
+
+    // 1. Logo choisi : envoi dans le bucket avant d'enregistrer le projet
+    let logoPath = form.logo_path;
+    let logoEnvoye: string | null = null;
+    if (form.logoFile) {
+      const ext = extensionLogo(form.logoFile);
+      if (!ext) {
+        setSaving(false);
+        toast.error("Erreur", { description: "Format de logo non accepté." });
+        return;
+      }
+      logoPath = `${crypto.randomUUID()}.${ext}`;
+      const { error: errLogo } = await storage.upload(logoPath, form.logoFile, { contentType: form.logoFile.type });
+      if (errLogo) {
+        setSaving(false);
+        toast.error("Erreur", { description: "Impossible d'importer le logo." });
+        return;
+      }
+      logoEnvoye = logoPath;
+    }
 
     const payload = {
       nom: form.nom.trim(),
@@ -82,6 +129,9 @@ export function ProjetDialog({
       tjm: parseFloat(form.tjm) || 0,
       date_debut: form.date_debut || null,
       deadline: form.deadline || null,
+      couleur: form.couleur,
+      icone: form.icone,
+      logo_path: logoPath,
     };
 
     const { error } = isEdit
@@ -90,16 +140,23 @@ export function ProjetDialog({
 
     setSaving(false);
     if (error) {
+      // Rien n'a été enregistré : on retire le fichier envoyé pour ne pas laisser de doublon
+      if (logoEnvoye) await storage.remove([logoEnvoye]);
       toast.error("Erreur", {
         description: isEdit
           ? "Impossible de modifier le projet."
           : "Impossible de creer le projet.",
       });
-    } else {
-      toast.success(isEdit ? "Projet modifie" : "Projet cree");
-      onOpenChange(false);
-      onSaved();
+      return;
     }
+
+    // 2. Ancien logo remplacé ou retiré : on supprime le fichier devenu inutile
+    const logoAncien = isEdit ? projet.logo_path : null;
+    if (logoAncien && logoAncien !== logoPath) await storage.remove([logoAncien]);
+
+    toast.success(isEdit ? "Projet modifie" : "Projet cree");
+    onOpenChange(false);
+    onSaved();
   }
 
   return (
@@ -114,15 +171,26 @@ export function ProjetDialog({
                   : "Creer le projet"}
             </Button></>}>
         <form id="formulaire-panneau" onSubmit={handleSubmit} className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="nom">Nom du projet *</Label>
-            <Input
-              id="nom"
-              placeholder="Ex: Refonte site web"
-              value={form.nom}
-              onChange={(e) => update("nom", e.target.value)}
-              required
+          <div className="flex items-end gap-3">
+            <IdentiteChoix
+              couleur={form.couleur}
+              icone={form.icone}
+              type={form.type}
+              logoSrc={logoSrc}
+              onCouleurChange={(c) => setIdentite("couleur", c)}
+              onIconeChange={(i) => setIdentite("icone", i)}
+              onLogoChange={setLogo}
             />
+            <div className="min-w-0 flex-1 space-y-2">
+              <Label htmlFor="nom">Nom du projet *</Label>
+              <Input
+                id="nom"
+                placeholder="Ex: Refonte site web"
+                value={form.nom}
+                onChange={(e) => update("nom", e.target.value)}
+                required
+              />
+            </div>
           </div>
 
           <div className="space-y-2">
