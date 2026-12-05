@@ -82,6 +82,9 @@ export function AddHeuresForm({
   const [etiquette, setEtiquette] = useState<string>(session?.etiquette ?? "projet");
   const [facturable, setFacturable] = useState(session?.facturable ?? true);
   const [saving, setSaving] = useState(false);
+  // Un projet interne n'est jamais facturable : case décochée et désactivée
+  const estInterne = projets.find((p) => p.id === projetId)?.type === "interne";
+  const facturableEffectif = !estInterne && facturable;
 
   const canSubmit = Boolean(projetId && date && minutes && minutes > 0) && !saving;
 
@@ -95,7 +98,7 @@ export function AddHeuresForm({
       date,
       duree: minutes / 60,
       etiquette,
-      facturable,
+      facturable: facturableEffectif,
     };
     const { error } = session
       ? await supabase.from("sessions_heures").update(payload).eq("id", session.id)
@@ -172,14 +175,16 @@ export function AddHeuresForm({
         </Select>
       </div>
 
-      <label className="flex h-10 items-center gap-3 text-sm">
+      <label className={cn("flex h-10 items-center gap-3 text-sm", estInterne && "text-muted-foreground")}>
         <input
           type="checkbox"
-          checked={facturable}
+          checked={facturableEffectif}
+          disabled={estInterne}
           onChange={(e) => setFacturable(e.target.checked)}
-          className="size-4 accent-primary"
+          className="size-4 accent-primary disabled:opacity-50"
         />
         Facturable
+        {estInterne && <span className="text-xs">Projet interne : jamais facturable</span>}
       </label>
 
       <div className="sticky bottom-0 -mx-6 -mb-6 mt-2 flex items-center justify-between gap-2 border-t border-border bg-card px-6 py-4 max-desk:-mx-4 max-desk:-mb-6 max-desk:px-4">
