@@ -11,6 +11,20 @@ Rappel : changements additifs, rétrocompatibles, idempotents. La base est parta
 | 10 | `supabase/20261202-calendrier.sql` puis `supabase/20261203-calendrier-acces.sql` | ⏳ à exécuter dans cet ordre |
 | 10c | `supabase/20261202-jours-a-placer.sql` | ✅ exécuté par Léo |
 | couleur/icône projet | `supabase/20261204-projet-couleur-logo.sql` | ⏳ à exécuter (2 colonnes sur `projets`, rien d'autre) |
+| logo projet | `supabase/20261205-projet-logo.sql` | ✅ exécuté par Léo (1 colonne `logo_path`, bucket public `projet-logos`, 4 règles sur `storage.objects`) |
+
+## Entrée — logo par projet
+
+Pourquoi : importer un logo pour un projet ; il remplace la pastille couleur et icône quand il existe.
+⚠️ À exécuter manuellement dans Supabase SQL Editor (après validation de Léo)
+Fichier : `supabase/20261205-projet-logo.sql`
+Retour arrière : en commentaire en fin de fichier.
+Code qui en dépend : onglet « + Logo » du sélecteur de projet (upload), affichage du logo sur la pastille, la liste, la fiche et les graphiques.
+
+Points de décision :
+- Bucket **public** (choix de Léo : le plus simple). Le logo s'affiche par URL directe, sans URL signée.
+- Écriture, modification et suppression réservées aux utilisateurs connectés ; la lecture est ouverte à tous (bucket public).
+- Aucune modification de la vue `projets_with_ca`.
 
 ## Entrée — couleur et icône par projet
 

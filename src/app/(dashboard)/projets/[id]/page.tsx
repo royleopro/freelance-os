@@ -76,7 +76,7 @@ export default function ProjetDetailPage() {
       const supabase = createClient();
       const [projetRes, identiteRes, sessionsRes, transactionsRes, devisRes, qontoDevisRes] = await Promise.all([
         supabase.from("projets_with_ca").select("*").eq("id", params.id).single(),
-        supabase.from("projets").select("couleur, icone").eq("id", params.id).single(),
+        supabase.from("projets").select("couleur, icone, logo_path").eq("id", params.id).single(),
         supabase.from("sessions_heures").select("*", { count: "exact" }).eq("projet_id", params.id).order("date", { ascending: false }).limit(5000),
         supabase.from("transactions_ca").select("*").eq("projet_id", params.id).order("date", { ascending: false }),
         supabase.from("devis").select("*").eq("projet_id", params.id).order("created_at", { ascending: false }),
@@ -87,7 +87,7 @@ export default function ProjetDetailPage() {
         toast.error("Erreur de chargement", { description: projetRes.error.message });
         return;
       }
-      setProjet(projetRes.data ? { ...(projetRes.data as Projet), couleur: identiteRes.data?.couleur ?? null, icone: identiteRes.data?.icone ?? null } : null);
+      setProjet(projetRes.data ? { ...(projetRes.data as Projet), couleur: identiteRes.data?.couleur ?? null, icone: identiteRes.data?.icone ?? null, logo_path: identiteRes.data?.logo_path ?? null } : null);
       setSessions((sessionsRes.data as SessionHeure[]) ?? []);
       setTransactions((transactionsRes.data as TransactionCA[]) ?? []);
       setDevisList((devisRes.data as Devis[]) ?? []);

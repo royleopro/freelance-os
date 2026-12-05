@@ -6,8 +6,9 @@ import type { ProjetType } from "@/lib/types";
  * Ne jamais utiliser ces couleurs pour représenter un état.
  */
 export const PROJET_COULEURS = {
-  externes: ["rose", "corail", "citron", "turquoise", "cyan", "fuchsia"],
-  internes: ["ardoise", "sauge", "sable", "taupe"],
+  // Ordre d'affichage : externes par teinte (chaud → froid → violet), internes par famille (froids, terre, verts, prune)
+  externes: ["rose", "corail", "peche", "ocre", "citron", "vert", "emeraude", "turquoise", "cyan", "bleu", "indigo", "lilas", "magenta", "fuchsia"],
+  internes: ["ardoise", "brume", "sable", "taupe", "moutarde", "sauge", "olive", "prune"],
 } as const;
 
 export type ProjetCouleur = (typeof PROJET_COULEURS)[keyof typeof PROJET_COULEURS][number];
@@ -23,6 +24,18 @@ export const PROJET_COULEUR_LABELS: Record<ProjetCouleur, string> = {
   sauge: "Sauge",
   sable: "Sable",
   taupe: "Taupe",
+  indigo: "Indigo",
+  bleu: "Bleu",
+  lilas: "Lilas",
+  magenta: "Magenta",
+  peche: "Pêche",
+  ocre: "Ocre",
+  vert: "Vert",
+  emeraude: "Émeraude",
+  brume: "Brume",
+  moutarde: "Moutarde",
+  prune: "Prune",
+  olive: "Olive",
 };
 
 /** Couleur utilisée quand le projet n'en a pas choisi une. */

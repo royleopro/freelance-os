@@ -160,7 +160,7 @@ export default function ProjetsPage() {
       }
       const [projetsRes, identitesRes, sessionsRes, txRes] = await Promise.all([
         supabase.from("projets_with_ca").select("*").order("created_at", { ascending: false }),
-        supabase.from("projets").select("id, couleur, icone"),
+        supabase.from("projets").select("id, couleur, icone, logo_path"),
         fetchAllSessionRows(),
         supabase.from("transactions_ca").select("projet_id, montant, statut, date, date_paiement"),
       ]);
@@ -171,7 +171,7 @@ export default function ProjetsPage() {
       }
       // Couleur et icône viennent de la table projets (la vue ne les contient pas)
       const identites = new Map((identitesRes.data ?? []).map((i) => [i.id as string, i]));
-      setProjets(((projetsRes.data as Projet[]) ?? []).map((p) => ({ ...p, couleur: identites.get(p.id)?.couleur ?? null, icone: identites.get(p.id)?.icone ?? null })));
+      setProjets(((projetsRes.data as Projet[]) ?? []).map((p) => ({ ...p, couleur: identites.get(p.id)?.couleur ?? null, icone: identites.get(p.id)?.icone ?? null, logo_path: identites.get(p.id)?.logo_path ?? null })));
 
       const heures: Record<string, number> = {};
       const derniere: Record<string, string> = {};
