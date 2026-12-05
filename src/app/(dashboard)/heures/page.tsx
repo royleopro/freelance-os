@@ -166,7 +166,7 @@ export default function HeuresPage() {
   }, [filterProjet, filterEtiquette, filterFacturable, periode]);
 
   const projetOptions = useMemo(
-    () => projets.map((p) => ({ id: p.id, nom: p.nom })),
+    () => projets.map((p) => ({ id: p.id, nom: p.nom, type: p.type, statut: p.statut })),
     [projets]
   );
 

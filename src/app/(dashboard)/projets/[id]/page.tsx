@@ -380,7 +380,7 @@ export default function ProjetDetailPage() {
       </div>
 
       <SidePanel open={panel === "heures"} onOpenChange={(o) => setPanel(o ? "heures" : null)} title="Ajouter des heures" description="Une session de travail sur un projet.">
-        <AddHeuresForm projets={[{ id: projet.id, nom: projet.nom }]} defaultProjetId={projet.id} onSaved={() => { setPanel(null); fetchData(); }} />
+        <AddHeuresForm projets={[{ id: projet.id, nom: projet.nom, type: projet.type, statut: projet.statut }]} defaultProjetId={projet.id} onSaved={() => { setPanel(null); fetchData(); }} />
       </SidePanel>
       <ConfirmDialog open={confirm !== null} onOpenChange={(o) => { if (!o) setConfirm(null); }} title={confirm?.title ?? ""} description={confirm?.description} confirmLabel="Confirmer" destructive onConfirm={() => { confirm?.run(); setConfirm(null); }} />
       <DevisDialog projetId={projet.id} open={devisDialogOpen} onOpenChange={setDevisDialogOpen} onSaved={fetchData} />

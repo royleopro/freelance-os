@@ -8,13 +8,34 @@ import { syncSessionToNotion } from "@/lib/sync-notion";
 import { DatePicker } from "@/components/date-picker";
 import { DurationInput } from "@/components/duration-input";
 import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
+import type { ProjetStatut, ProjetType } from "@/lib/types";
 
 export interface ProjetOption {
   id: string;
   nom: string;
+}
+
+/** Projet proposé pour saisir des heures : type et statut nécessaires pour filtrer et grouper. */
+export interface ProjetHeures extends ProjetOption {
+  type: ProjetType;
+  statut: ProjetStatut;
+}
+
+/** Projets où saisir des heures : en cours ou en prospection (même périmètre que le calendrier). */
+function projetActif(p: ProjetHeures): boolean {
+  return p.statut === "en_cours" || p.statut === "prospection";
+}
+
+/** Sections du menu : clients d'un côté, internes de l'autre, chacune triée par nom. */
+function sectionsProjets(projets: ProjetHeures[]) {
+  const trier = (liste: ProjetOption[]) => [...liste].sort((a, b) => a.nom.localeCompare(b.nom, "fr"));
+  return [
+    { label: "Clients", items: trier(projets.filter((p) => p.type !== "interne")) },
+    { label: "Internes", items: trier(projets.filter((p) => p.type === "interne")) },
+  ].filter((s) => s.items.length > 0);
 }
 
 export interface SessionEditable {
@@ -45,7 +66,7 @@ export function AddHeuresForm({
   onDelete,
   className,
 }: {
-  projets: ProjetOption[];
+  projets: ProjetHeures[];
   defaultProjetId?: string;
   session?: SessionEditable | null;
   onSaved: () => void;
@@ -53,6 +74,9 @@ export function AddHeuresForm({
   className?: string;
 }) {
   const [projetId, setProjetId] = useState(session?.projet_id ?? defaultProjetId ?? "");
+  // Projets actifs seulement ; on garde aussi le projet de la session (modification) et le projet d'origine (fiche)
+  const projetsChoisissables = projets.filter((p) => projetActif(p) || p.id === session?.projet_id || p.id === defaultProjetId);
+  const sections = sectionsProjets(projetsChoisissables);
   const [date, setDate] = useState(session?.date ?? todayIso());
   const [minutes, setMinutes] = useState<number | null>(session ? Math.round(session.duree * 60) : null);
   const [etiquette, setEtiquette] = useState<string>(session?.etiquette ?? "projet");
@@ -103,15 +127,20 @@ export function AddHeuresForm({
     <form onSubmit={handleSubmit} className={cn("flex flex-col gap-4", className)}>
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="heures-projet">Projet</Label>
-        <Select value={projetId} items={projets.map((p) => ({ value: p.id, label: p.nom }))} onValueChange={(v) => setProjetId(v ?? "")}>
+        <Select value={projetId} items={projetsChoisissables.map((p) => ({ value: p.id, label: p.nom }))} onValueChange={(v) => setProjetId(v ?? "")}>
           <SelectTrigger id="heures-projet" className="w-full">
             <SelectValue placeholder="Choisir un projet" />
           </SelectTrigger>
           <SelectContent>
-            {projets.map((p) => (
-              <SelectItem key={p.id} value={p.id}>
-                {p.nom}
-              </SelectItem>
+            {sections.map((s) => (
+              <SelectGroup key={s.label}>
+                <SelectLabel>{s.label}</SelectLabel>
+                {s.items.map((p) => (
+                  <SelectItem key={p.id} value={p.id}>
+                    {p.nom}
+                  </SelectItem>
+                ))}
+              </SelectGroup>
             ))}
           </SelectContent>
         </Select>

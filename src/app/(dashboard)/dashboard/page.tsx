@@ -502,7 +502,7 @@ export default function DashboardPage() {
     { label: "Simuler mon URSSAF", icon: Calculator, onSelect: () => setDialog("urssaf") },
   ];
 
-  const projetOptions = projets.map((p) => ({ id: p.id, nom: p.nom }));
+  const projetOptions = projets.map((p) => ({ id: p.id, nom: p.nom, type: p.type, statut: p.statut }));
   const mm = (n: number) => formatEuro(n, { decimales: true });
   const montantSimule = parseFloat(montantUrssaf) || 0;
 
