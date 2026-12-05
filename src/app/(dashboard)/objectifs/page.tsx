@@ -375,7 +375,7 @@ export default function ObjectifsPage() {
                 <Tooltip cursor={{ fill: "var(--secondary)" }} formatter={(v, nom) => [formatEuro(Number(v)), String(nom)]} contentStyle={{ background: "var(--popover)", border: "1px solid var(--border)", borderRadius: 8 }} />
                 <Bar dataKey="vert" name="CA payé" stackId="o" fill="var(--chart-1)" />
                 <Bar dataKey="ambre" name="Au-delà de l'objectif" stackId="o" fill="var(--chart-4)" />
-                <Bar dataKey="reste" name="Objectif du mois" stackId="o" fill="color-mix(in oklab, var(--foreground) 10%, transparent)" radius={3} />
+                <Bar dataKey="reste" name="Objectif du mois" stackId="o" fill="color-mix(in oklab, var(--foreground) 10%, transparent)" radius={[3, 3, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </CardContent>

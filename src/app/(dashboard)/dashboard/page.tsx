@@ -636,7 +636,7 @@ export default function DashboardPage() {
                         dataKey={nom}
                         stackId="heures"
                         fill={couleurProjet(nom)}
-                        radius={i === legendeHeures.length - 1 ? 3 : 0}
+                        radius={i === legendeHeures.length - 1 ? [3, 3, 0, 0] : 0}
                         onClick={(d: unknown) => {
                           const ligne = (d as { payload?: { key?: string; total?: number } }).payload;
                           const key = ligne?.key;

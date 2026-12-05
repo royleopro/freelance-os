@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { bornesTrimestre, estWeekend, grilleMois, type Conge, type JourCalendrier } from "@/lib/calendrier";
-import { DetailConge, DetailJour, InfoBulle, teinteProjet, type EvenementAffiche } from "@/components/calendrier-bandes";
+import { COULEUR_INCONNUE, DetailConge, DetailJour, InfoBulle, couleurDe, styleTeinteProjet, type EvenementAffiche } from "@/components/calendrier-bandes";
 import { cn } from "@/lib/utils";
 
 const JOURS_SEMAINE = ["L", "M", "M", "J", "V", "S", "D"];
@@ -13,8 +13,8 @@ interface Props {
   conges: Conge[];
   /** Événements Google affichés (déjà filtrés selon l'interrupteur). */
   evenements: EvenementAffiche[];
-  /** Index de couleur par projet (même ordre que la vue mois). */
-  indexProjet: Map<string, number>;
+  /** Couleur de chaque projet (var(--project-*)), par id. */
+  couleursProjet: Map<string, string>;
   nomProjet: (id: string) => string;
   onChoisirMois: (iso: string) => void;
   /** Clic sur une case vide ou sur le numéro du jour : ouvre le dialogue du jour. */
@@ -53,8 +53,9 @@ function Moitie({
         onClick={(ev) => { ev.stopPropagation(); if (entree) onEditer(entree); else onCreer(date); }}
         className={cn(
           "min-h-3 w-full flex-1 rounded-sm hover:brightness-110",
-          entree ? couleur : "bg-secondary/50 hover:bg-secondary"
+          !entree && "bg-secondary/50 hover:bg-secondary"
         )}
+        style={entree ? styleTeinteProjet(couleur) : undefined}
         aria-label={`${libelle === "AM" ? "Matin" : "Après-midi"} du ${date}${entree ? ", modifier" : ", ajouter"}`}
       />
     </InfoBulle>
@@ -62,7 +63,7 @@ function Moitie({
 }
 
 /** Vue trimestre : trois mois consécutifs. Matin (AM) et après-midi (PM) visibles, colorés par projet. */
-export function TrimestreVue({ ancre, jours, conges, evenements, indexProjet, nomProjet, onChoisirMois, onOuvrirJour, onEditer, onEditerConge }: Props) {
+export function TrimestreVue({ ancre, jours, conges, evenements, couleursProjet, nomProjet, onChoisirMois, onOuvrirJour, onEditer, onEditerConge }: Props) {
   const { mois } = bornesTrimestre(ancre);
   const aujourdhui = new Date().toISOString().slice(0, 10);
 
@@ -94,7 +95,7 @@ export function TrimestreVue({ ancre, jours, conges, evenements, indexProjet, no
                     const matin = jourComplet ?? entrees.find((e) => e.creneau === "matin");
                     const apres = jourComplet ?? entrees.find((e) => e.creneau === "apres_midi");
                     const weekend = estWeekend(date);
-                    const indexDuJour = (e: JourCalendrier | undefined) => (e ? indexProjet.get(e.projet_id) ?? 0 : 0);
+                    const couleurDuJour = (e: JourCalendrier | undefined) => (e ? couleurDe(couleursProjet, e.projet_id) : COULEUR_INCONNUE);
                     const estAujourdhui = date === aujourdhui;
                     const detailJour = <DetailJour date={date} entrees={entrees} evenements={evts} nomProjet={nomProjet} />;
 
@@ -134,7 +135,7 @@ export function TrimestreVue({ ancre, jours, conges, evenements, indexProjet, no
                               libelle="AM"
                               date={date}
                               entree={matin}
-                              couleur={teinteProjet(indexDuJour(matin))}
+                              couleur={couleurDuJour(matin)}
                               detail={<DetailJour date={date} entrees={entrees} evenements={evts} nomProjet={nomProjet} moitie="AM" />}
                               onEditer={onEditer}
                               onCreer={onOuvrirJour}
@@ -143,7 +144,7 @@ export function TrimestreVue({ ancre, jours, conges, evenements, indexProjet, no
                               libelle="PM"
                               date={date}
                               entree={apres}
-                              couleur={teinteProjet(indexDuJour(apres))}
+                              couleur={couleurDuJour(apres)}
                               detail={<DetailJour date={date} entrees={entrees} evenements={evts} nomProjet={nomProjet} moitie="PM" />}
                               onEditer={onEditer}
                               onCreer={onOuvrirJour}

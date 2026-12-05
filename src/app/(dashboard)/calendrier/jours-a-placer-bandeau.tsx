@@ -1,6 +1,6 @@
 "use client";
 
-import { teinteProjet } from "@/components/calendrier-bandes";
+import { couleurDe } from "@/components/calendrier-bandes";
 import { Button } from "@/components/ui/button";
 import {
   formatJours,
@@ -22,7 +22,7 @@ interface Props {
   jours: JourCalendrier[];
   conges: Conge[];
   projets: ProjetCalendrier[];
-  indexProjet: Map<string, number>;
+  couleursProjet: Map<string, string>;
   /** Filtre client : restreint les pastilles, pas les cartes. */
   filtre: string;
   onGerer: () => void;
@@ -34,7 +34,7 @@ interface Props {
  * Bandeau « À placer » : une pastille par engagement concerné par la période.
  * Un clic ouvre « Ajouter un jour » avec le projet et le premier jour libre du premier mois qui a un reste.
  */
-export function JoursAPlacerBandeau({ moisVue, libelle, aujourdhui, engagements, lignes, jours, conges, projets, indexProjet, filtre, onGerer, onPlacer }: Props) {
+export function JoursAPlacerBandeau({ moisVue, libelle, aujourdhui, engagements, lignes, jours, conges, projets, couleursProjet, filtre, onGerer, onPlacer }: Props) {
   const items = engagements
     .filter((e) => projetPlacable(projets.find((p) => p.id === e.projet_id)))
     .filter((e) => filtre === "tous" || e.projet_id === filtre)
@@ -70,7 +70,7 @@ export function JoursAPlacerBandeau({ moisVue, libelle, aujourdhui, engagements,
             const contenu = (
               <span className="flex min-w-0 flex-col gap-1 text-left">
                 <span className="flex items-center gap-2 text-sm">
-                  <span className={`size-2.5 shrink-0 rounded-full ${teinteProjet(indexProjet.get(e.projet_id) ?? 0)}`} aria-hidden />
+                  <span className="size-2.5 shrink-0 rounded-full" style={{ background: couleurDe(couleursProjet, e.projet_id) }} aria-hidden />
                   <span className="truncate font-medium">{nomProjet(e.projet_id)}</span>
                   <span className="text-muted-foreground tabular-nums">
                     {complet ? "✓ Complet" : `${formatJours(reste)} à placer · sur ${formatJours(prevus)}`}

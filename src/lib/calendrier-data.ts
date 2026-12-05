@@ -10,6 +10,7 @@ export interface ProjetCalendrier {
   type: ProjetType;
   statut: ProjetStatut;
   dispo_token: string | null;
+  couleur: string | null;
 }
 
 /** Projets proposables dans le calendrier. Les projets internes ne sont pas partageables mais restent planifiables. */
@@ -17,7 +18,7 @@ export async function chargerProjets(): Promise<ProjetCalendrier[]> {
   const supabase = createClient();
   const { data, error } = await supabase
     .from("projets")
-    .select("id, nom, client, type, statut, dispo_token")
+    .select("id, nom, client, type, statut, dispo_token, couleur")
     .order("nom");
   if (error) throw error;
   return (data as ProjetCalendrier[]) ?? [];

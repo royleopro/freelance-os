@@ -8,6 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { CongeBande, DemiJournees, DetailConge, DetailJour, InfoBulle, type EvenementAffiche } from "@/components/calendrier-bandes";
 import { ajouterJours, estEnConge, estWeekend, formatJours, lundiDe, plageDates, statsPeriode, valeurCreneau, type Conge, type JourCalendrier } from "@/lib/calendrier";
 import { chargerPeriode, chargerProjets, etatGoogle, evenementsGoogle, type ProjetCalendrier } from "@/lib/calendrier-data";
+import { varCouleurProjet } from "@/lib/projet-couleur";
 
 function aujourdhui(): string {
   return new Date().toISOString().slice(0, 10);
@@ -50,7 +51,7 @@ export function SemaineCalendrierCard() {
     return () => { annule = true; };
   }, [lundi, dimanche]);
 
-  const indexProjet = useMemo(() => new Map(projets.map((p, i) => [p.id, i])), [projets]);
+  const couleursProjet = useMemo(() => new Map(projets.map((p) => [p.id, varCouleurProjet(p)])), [projets]);
   const nomProjet = (id: string) => projets.find((p) => p.id === id)?.nom ?? "Projet supprimé";
 
   const stats = statsPeriode(jours, conges, lundi, dimanche, aujourdhui());
@@ -114,7 +115,7 @@ export function SemaineCalendrierCard() {
                       entrees={entrees}
                       evenements={evts}
                       nomProjet={nomProjet}
-                      indexProjet={indexProjet}
+                      couleursProjet={couleursProjet}
                       weekend={estWeekend(date)}
                     />
                   )}

@@ -929,7 +929,7 @@ export default function RapportPage() {
                     <Bar dataKey="paye" name="CA payé" stackId="ca" fill="var(--chart-1)" />
                     <Bar dataKey="attente" name="Facturé en attente" stackId="ca" fill="var(--chart-2)" />
                     <Bar dataKey="signe" name="Signé" stackId="ca" fill="var(--state-signed)" />
-                    <Bar dataKey="reste" name="Reste à faire" stackId="ca" fill="color-mix(in oklab, var(--primary) 12%, transparent)" stroke="color-mix(in oklab, var(--primary) 55%, transparent)" radius={3} />
+                    <Bar dataKey="reste" name="Reste à faire" stackId="ca" fill="color-mix(in oklab, var(--primary) 12%, transparent)" stroke="color-mix(in oklab, var(--primary) 55%, transparent)" radius={[3, 3, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>

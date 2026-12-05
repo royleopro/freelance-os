@@ -390,7 +390,7 @@ export default function HeuresPage() {
                         formatter={(value) => formatHeures(Number(value))}
                       />
                       <Bar dataKey="facturable" name="Facturable" stackId="h" fill="var(--chart-1)" />
-                      <Bar dataKey="interne" name="Interne" stackId="h" fill="var(--muted-foreground)" radius={3} />
+                      <Bar dataKey="interne" name="Interne" stackId="h" fill="var(--muted-foreground)" radius={[3, 3, 0, 0]} />
                       <ReferenceLine y={moyenneHebdo} stroke="var(--muted-foreground)" strokeDasharray="4 4" />
                     </BarChart>
                   </ResponsiveContainer>

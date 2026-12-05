@@ -12,7 +12,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { CongeBande, CreneauBande, couleurProjet, DemiJournees, DetailConge, DetailJour, InfoBulle } from "@/components/calendrier-bandes";
+import { CongeBande, CreneauBande, COULEUR_INCONNUE, DemiJournees, DetailConge, DetailJour, InfoBulle } from "@/components/calendrier-bandes";
+import { varCouleurProjet } from "@/lib/projet-couleur";
 import {
   ajouterJours,
   bornesMois,
@@ -230,7 +231,8 @@ export default function CalendrierPage() {
     await recharger();
   }, [googleConnecte, debutGrille, finGrille, recharger]);
 
-  const indexProjet = useMemo(() => new Map(projets.map((p, i) => [p.id, i])), [projets]);
+  // Couleur réelle de chaque projet (var(--project-*)), reprise par les plages du calendrier
+  const couleursProjet = useMemo(() => new Map(projets.map((p) => [p.id, varCouleurProjet(p)])), [projets]);
   const nomProjet = useCallback((id: string) => projets.find((p) => p.id === id)?.nom ?? "Projet supprimé", [projets]);
 
   const joursFiltres = useMemo(
@@ -376,7 +378,7 @@ export default function CalendrierPage() {
                 jours={jours}
                 conges={conges}
                 projets={projets}
-                indexProjet={indexProjet}
+                couleursProjet={couleursProjet}
                 filtre={filtre}
                 onGerer={() => setListeAPlacer(true)}
                 onPlacer={(e, date) => ouvrirJour({ date: date ?? undefined, projetDefaut: e.projet_id })}
@@ -389,7 +391,7 @@ export default function CalendrierPage() {
                 ancre={ancre}
                 jours={joursFiltres}
                 conges={conges}
-                indexProjet={indexProjet}
+                couleursProjet={couleursProjet}
                 evenements={afficherGoogle ? evenementsG : []}
                 nomProjet={nomProjet}
                 onChoisirMois={(m) => { setAncre(m); setVue("mois"); }}
@@ -458,7 +460,7 @@ export default function CalendrierPage() {
                                 entrees={entrees}
                                 evenements={evtsG}
                                 nomProjet={nomProjet}
-                                indexProjet={indexProjet}
+                                couleursProjet={couleursProjet}
                                 weekend={weekend}
                                 onEditer={(e) => ouvrirJour({ entree: e })}
                               />
@@ -497,7 +499,7 @@ export default function CalendrierPage() {
                     creneau={e.creneau}
                     lieu={e.lieu}
                     projet={`${nomProjet(e.projet_id)} · ${libelleCreneau(e.creneau)}`}
-                    couleur={couleurProjet(indexProjet.get(e.projet_id) ?? 0)}
+                    couleur={couleursProjet.get(e.projet_id) ?? COULEUR_INCONNUE}
                     note={e.note}
                   />
                 </div>

@@ -1,29 +1,27 @@
 "use client";
 
-import type { MouseEvent, ReactNode } from "react";
+import type { CSSProperties, MouseEvent, ReactNode } from "react";
 import { Building2, Laptop } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { Conge, Creneau, JourCalendrier, Lieu } from "@/lib/calendrier";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
-/** Couleur d'un projet : token chart-N, attribué par ordre dans la liste des projets. */
-const COULEURS = [
-  "border-l-chart-1 bg-chart-1/15",
-  "border-l-chart-2 bg-chart-2/15",
-  "border-l-chart-3 bg-chart-3/15",
-  "border-l-chart-4 bg-chart-4/15",
-  "border-l-chart-5 bg-chart-5/15",
-] as const;
+/** Couleur de repli quand un projet n'est pas connu de la liste. */
+export const COULEUR_INCONNUE = "var(--muted-foreground)";
 
-/** Teinte pleine d'un projet (cases de la vue trimestre), même ordre que COULEURS. */
-const TEINTES = ["bg-chart-1/50", "bg-chart-2/50", "bg-chart-3/50", "bg-chart-4/50", "bg-chart-5/50"] as const;
-
-export function couleurProjet(index: number): string {
-  return COULEURS[index % COULEURS.length];
+/** Couleur d'un projet, par id : la couleur réelle du projet (var(--project-*)). */
+export function couleurDe(couleurs: Map<string, string>, projetId: string): string {
+  return couleurs.get(projetId) ?? COULEUR_INCONNUE;
 }
 
-export function teinteProjet(index: number): string {
-  return TEINTES[index % TEINTES.length];
+/** Plage d'un projet : bord gauche et fond à la couleur du projet. */
+export function styleProjet(couleur: string): CSSProperties {
+  return { borderLeftColor: couleur, backgroundColor: `color-mix(in oklab, ${couleur} 15%, transparent)` };
+}
+
+/** Case pleine d'un projet (vue trimestre, bandeau). */
+export function styleTeinteProjet(couleur: string): CSSProperties {
+  return { backgroundColor: `color-mix(in oklab, ${couleur} 55%, transparent)` };
 }
 
 export function IconeLieu({ lieu, className }: { lieu: Lieu; className?: string }) {
@@ -156,9 +154,9 @@ export function CreneauBande({ creneau, lieu, projet, couleur, note, compact, on
       {!compact && note && <span className="truncate text-xs text-muted-foreground">{note}</span>}
     </>
   );
+  const style = styleProjet(couleur);
   const classes = cn(
     "flex w-full min-w-0 flex-col gap-0.5 rounded-md border-l-2 px-2 py-1 text-left text-xs",
-    couleur,
     creneau === "jour" && "h-full",
     creneau === "matin" && "self-start",
     creneau === "apres_midi" && "self-end",
@@ -166,12 +164,12 @@ export function CreneauBande({ creneau, lieu, projet, couleur, note, compact, on
   );
   if (onClick) {
     return (
-      <button type="button" className={classes} onClick={onClick} aria-label={`${projet}, ${libelleCreneauLong(creneau)}, ${libelleLieu(lieu)}`}>
+      <button type="button" className={classes} style={style} onClick={onClick} aria-label={`${projet}, ${libelleCreneauLong(creneau)}, ${libelleLieu(lieu)}`}>
         {contenu}
       </button>
     );
   }
-  return <div className={classes}>{contenu}</div>;
+  return <div className={classes} style={style}>{contenu}</div>;
 }
 
 /** Bande « Congés » ou « Indisponible » : hachures, sans motif affiché en vue client. */
@@ -224,7 +222,7 @@ export function DemiJournees({
   entrees,
   evenements,
   nomProjet,
-  indexProjet,
+  couleursProjet,
   weekend,
   onEditer,
 }: {
@@ -232,7 +230,7 @@ export function DemiJournees({
   entrees: JourCalendrier[];
   evenements: EvenementAffiche[];
   nomProjet: (id: string) => string;
-  indexProjet: Map<string, number>;
+  couleursProjet: Map<string, string>;
   weekend: boolean;
   onEditer?: (entree: JourCalendrier) => void;
 }) {
@@ -253,9 +251,9 @@ export function DemiJournees({
         {(() => {
           const classes = cn(
             "flex h-full min-h-2 w-full flex-1 items-center rounded-sm border-l-2 px-1.5 text-left text-[11px]",
-            onEditer && "hover:brightness-110",
-            couleurProjet(indexProjet.get(entree.projet_id) ?? 0)
+            onEditer && "hover:brightness-110"
           );
+          const style = styleProjet(couleurDe(couleursProjet, entree.projet_id));
           const contenu = <span className="truncate font-medium">{nomProjet(entree.projet_id)}</span>;
           // Lecture seule (carte du dashboard) : pas de bouton ; sinon clic = modifier.
           return onEditer ? (
@@ -263,12 +261,13 @@ export function DemiJournees({
               type="button"
               onClick={(ev) => { ev.stopPropagation(); onEditer(entree); }}
               className={classes}
+              style={style}
               aria-label={`${nomProjet(entree.projet_id)}, ${libelleCreneauLong(entree.creneau)}`}
             >
               {contenu}
             </button>
           ) : (
-            <div className={classes}>{contenu}</div>
+            <div className={classes} style={style}>{contenu}</div>
           );
         })()}
       </InfoBulle>
